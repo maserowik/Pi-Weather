@@ -130,9 +130,18 @@ async function users() {
     .split("\n")
     .filter(Boolean)
     .map((l) => {
-      const m = l.match(/^(\S+)\s+(\S+)\s+(\S+\s+\S+)(?:\s+\((.+)\))?/);
+      // anchor on the date: the terminal can be one word ("tty1") or two
+      // ("sshd pts/0" on newer Debian), so take everything before the date
+      const m = l.match(
+        /^(\S+)\s+(.*?)\s+(\d{4}-\d{2}-\d{2} \d{2}:\d{2})(?:\s+\((.+)\))?/
+      );
       return m
-        ? { user: m[1], terminal: m[2], since: m[3], from: m[4] || "local" }
+        ? {
+            user: m[1],
+            terminal: m[2].replace(/\s+/g, " "),
+            since: m[3],
+            from: m[4] || "local",
+          }
         : { user: l.trim(), terminal: "", since: "", from: "" };
     });
 }
