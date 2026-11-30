@@ -13,7 +13,6 @@ const settingsAuth = require("./settingsAuth");
 const systemInfo = require("./systemInfo");
 
 const {
-  getSettings,
   setSetting,
   deleteSetting,
   createSettingsFile,

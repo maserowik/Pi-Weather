@@ -18,6 +18,10 @@ Versions before 3.1.0 are [elewin/pi-weather-station](https://github.com/elewin/
 - New read-only `/system` endpoint (`server/systemInfo.js`).
 - Readme: Wi-Fi power-saving setup step, "Updating" and "Troubleshooting" sections.
 
+### Removed
+- `Docker Image` folder and its readme section. That image (`seanriggs/pi-weather-station`, Node 12) runs the original app, not this kiosk edition, so it was misleading here.
+- Unused code from the original app: the old `DailyChart` and `HourlyChart` (replaced by the toggle charts), `CurrentWeather/openweathermap_index.js` (from the OpenWeatherMap days), the never-drawn OpenWeatherMap `WeatherLayer` overlay (which would have sent the Tomorrow.io key to OpenWeatherMap if switched on), and an unused settings import in the server.
+
 ### Fixed
 - Logged-in users now read correctly on Debian 13. It prints SSH logins as two words (`sshd pts/0`), which shifted the columns.
 

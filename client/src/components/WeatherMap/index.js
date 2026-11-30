@@ -201,29 +201,6 @@ WeatherMap.propTypes = {
 };
 
 /**
- * Weather layer
- *
- * @param {Object} props
- * @param {String} props.layer
- * @param {String} props.weatherApiKey
- * @returns {JSX.Element} Weather layer
- */
-const WeatherLayer = ({ layer, weatherApiKey }) => {
-  return (
-    <TileLayer
-      attribution='&amp;copy <a href="https://openweathermap.org/">OpenWeather</a>'
-      url={`https://tile.openweathermap.org/map/${layer}/{z}/{x}/{y}.png?appid=${weatherApiKey}`}
-      apiKey
-    />
-  );
-};
-
-WeatherLayer.propTypes = {
-  layer: PropTypes.string.isRequired,
-  weatherApiKey: PropTypes.string,
-};
-
-/**
  * Determines if truthy, but returns true for 0
  *
  * @param {*} i
