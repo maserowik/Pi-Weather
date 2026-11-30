@@ -1,109 +1,264 @@
-# Changelog
+# Changelog — Pi Weather Station Kiosk Edition
 
-All notable changes to this kiosk edition of Pi Weather Station.
-Versions before 3.1.0 are [elewin/pi-weather-station](https://github.com/elewin/pi-weather-station).
+All notable changes to this project are documented in this file. Entries are organized by date and component. The most recent changes appear first.
 
-## [3.3.0] - 2026-11-30
+---
 
-### Added
-- **Today at a glance:** one plain-words line under the current conditions, built from the hourly forecast. No extra API calls.
-  - Daytime: e.g. *"High 78° at 3 PM · rain 2–6 PM (70%) · gusts to 40 mph"*.
-  - From 5 PM: e.g. *"Tonight: low 42° · clear · no rain"*.
-  - Mentions rain or snow (snow when it's at or below freezing), breezy or gusty wind, and otherwise says it's a quiet day.
-  - Follows your °F/°C, mph/m/s and 12/24-hour settings. Busy days may wrap to a second line, never more.
-- **Sun arc:** under the clock, an arc from sunrise to sunset shows where the sun is now, plus "4 h 40 m daylight left". After sunset it shows "Sunrise in ~11 h 6 m".
-- **Moon phase:** the moon's shape (28 steps), phase name and % lit, next to the sun line.
-  - Calculated on the device from sun and moon positions (no internet).
-  - Checked against an astronomy library: within 2% over 2026, with phase names on the right days.
+## [2026-11-30]
 
-### Changed
-- The 4 charts are 12 px shorter each (73 px) to make room. The clock area now sizes to its contents.
+### Overview
 
-### Fixed
-- Sunrise/sunset is requested for the device's own date. Without it, the service could answer with the UTC date, which in Arizona is already tomorrow from 5 PM. That made the night icon (and now the sun arc) switch early near sunset.
+First release of the kiosk edition, built on elewin's Pi Weather Station v3.0.2. It covers versions 3.1.0 to 3.3.0, all released on this date. The app now runs as an unattended kiosk on a Raspberry Pi Zero 2 W with a 7" 1024×600 touchscreen. Weather is fetched once on the Pi and shared by every screen within the Tomorrow.io free plan, settings are protected by a PIN, and API keys stay on the Pi.
 
-## [3.2.0] - 2026-11-30
+---
 
-### Added
-- **Tap an NWS alert to read it in full.** Tapping the banner opens the alert over the map and shows:
-  - event, severity, urgency and certainty
-  - affected areas, start and end time
-  - headline and the full NWS description
-  - "What to do" instructions
-  - issuing office
-- With several alerts, **‹ ›** page through them ("2 of 3", most severe first). The view opens on whichever alert the banner was showing.
-- Large **▲ ▼** buttons scroll long text, since drag-scrolling is unreliable on the kiosk touchscreen.
-- The banner stops rotating while the view is open, and shows the same alert when it closes.
-- The view closes with ✕, after 2 minutes untouched, or by itself when the alert being read expires.
+### server/weatherCache.js (new)
 
-### Changed
-- The Pi now keeps each alert's full text (description, instructions, areas, onset, urgency, certainty) from the same NWS request. There are no extra calls.
-- The alert banner now accepts taps. Before, taps went through it to the map.
+#### Features Added
 
-## [3.1.1] - 2026-11-30
+**1. Pi-Side Weather Cache**
 
-### Added
-- **System info screen.** Open it with the ⓘ button next to the gear, or at `http://<pi-address>:8080/status` from any browser. It shows:
-  - machine name, uptime, per-core CPU and load, temperature
-  - memory, swap, disk
-  - throttling and under-voltage decoded into plain words
+- The Pi fetches weather on a fixed schedule, and every screen reads from it. Browsers no longer call Tomorrow.io.
+- Current conditions every 5 minutes (:00, :05 … :55), hourly forecast every hour, daily forecast every 6 hours.
+- The cache is saved to `weather-cache.json` (written atomically) and survives restarts. A change to the requested fields triggers a fresh fetch.
+- A place tapped on the map is fetched on demand and kept for 10 minutes.
+
+**2. Weather Call Budget Guard**
+
+- Stops at 22 calls per hour and 470 per day, inside the free plan's 25 and 500, with a reserve kept for scheduled calls.
+- A 429 response from Tomorrow.io pauses calls until the next hour. Screens keep showing the last saved weather.
+- Each 5-minute pull logs the hour and day counts. Normal use is about 13 calls per hour.
+
+**3. Adaptive NWS Alert Checks**
+
+- Alerts come from `api.weather.gov` (no key, separate from the Tomorrow.io budget).
+- Checked every 5 minutes, and every minute while an alert is active, then back to the 5-minute schedule.
+
+**4. Full Alert Text**
+
+- Each alert now keeps its description, instructions, affected areas, onset, urgency and certainty from the same NWS request. There are no extra calls.
+
+**5. Call Counts for the Information Screen**
+
+- New read-only `getBudget()` export with the hour and day counts, limits and the active alert count.
+
+#### Bug Fixes
+
+**6. Expired Alerts Between Checks**
+
+- An alert that expired between two checks stayed on screen until the next check. Alerts are now filtered by their end time when they are served.
+
+---
+
+### server/settingsAuth.js and server/setPin.js (new)
+
+#### Features Added
+
+**1. Settings PIN**
+
+- 4-digit PIN, stored only as a salted scrypt hash in `settings-auth.json`. Set, changed or removed over SSH with `node server/setPin.js` (`--remove` to turn it off).
+- Unlocking issues a token valid for 10 minutes. 5 wrong PINs lock unlocking for 5 minutes.
+- Every settings write (POST/PUT/PATCH/DELETE) is refused without a valid token once a PIN is set. Until a PIN is set, settings behave as before.
+
+**2. Hidden API Keys**
+
+- `GET /settings` returns the Tomorrow.io and LocationIQ keys as `••••••••`. Saving with the dots keeps the stored key, and write replies are masked too.
+
+**3. Place-Name Lookups Through the Pi**
+
+- New `/reverse-geo` route calls LocationIQ on the Pi and returns only the address, so the key never reaches a browser.
+
+**4. Private Files**
+
+- `settings.json`, `settings-auth.json` and `weather-cache.json` are written readable by their owner only (mode 600), and existing files are corrected at start-up.
+
+---
+
+### server/systemInfo.js (new)
+
+#### Features Added
+
+**1. System Information Endpoint**
+
+- New read-only `/system` route:
+  - hostname, uptime, per-core CPU and load, temperature
+  - memory, swap and disk
+  - `vcgencmd` throttle flags decoded into plain words
   - IP address and Wi-Fi signal
   - logged-in users
-  - weather API calls used this hour and today
+  - weather call counts
 
-  It refreshes every 5 seconds only while open, makes no weather API calls, and is read-only (no PIN).
-- New read-only `/system` endpoint (`server/systemInfo.js`).
-- Readme: Wi-Fi power-saving setup step, "Updating" and "Troubleshooting" sections.
+#### Bug Fixes
 
-### Removed
-- `Docker Image` folder and its readme section. That image (`seanriggs/pi-weather-station`, Node 12) runs the original app, not this kiosk edition, so it was misleading here.
-- Unused code from the original app: the old `DailyChart` and `HourlyChart` (replaced by the toggle charts), `CurrentWeather/openweathermap_index.js` (from the OpenWeatherMap days), the never-drawn OpenWeatherMap `WeatherLayer` overlay (which would have sent the Tomorrow.io key to OpenWeatherMap if switched on), and an unused settings import in the server.
+**2. Logged-In Users on Debian 13**
 
-### Fixed
-- Logged-in users now read correctly on Debian 13. It prints SSH logins as two words (`sshd pts/0`), which shifted the columns.
+- Debian 13 prints SSH logins in `who` as two words (`sshd pts/0`), which shifted the columns. The parser now anchors on the date, so both the old and new formats are read correctly.
 
-## [3.1.0] - 2026-11-30
+---
 
-First release of the kiosk edition, built on elewin v3.0.2.
+### server/index.js
 
-### Added
-- **Pi-side weather cache.** The Pi fetches on a fixed schedule and serves every screen from the cache; browsers never call Tomorrow.io directly.
-  - Current conditions every 5 minutes (:00, :05 … :55), hourly every hour, daily every 6 hours.
-  - Budget guard: stops at 22 calls/hour and 470/day (Tomorrow.io free plan is 25/500). Normal use is about 13/hour.
-  - Survives restarts (`weather-cache.json`); a tapped location is fetched on demand and kept for 10 minutes.
-- **NWS alerts banner** (api.weather.gov, US only, no key).
-  - Sorted by severity, rotating 12 s for Extreme/Severe and 5 s for others; Extreme and Severe pulse.
-  - Checked every 5 minutes, and every minute while an alert is active, then back to the 5-minute schedule. Expired alerts drop off on time.
-- **Four charts**, each toggling between 24 hours and 5 days (tap, or automatic every 20 s):
-  - temperature/precipitation
-  - dew point/humidity
-  - wind/gusts
-  - UV/cloud cover
-- Feels-like temperature and UV index badge (Low / Mod / High / V High / Extreme).
-- Radar legend (RainViewer Universal Blue) and chart legends.
-- **Settings PIN.** 4-digit on-screen keypad. 5 wrong tries lock the keypad for 5 minutes, and closing settings locks it again. The PIN is stored hashed (scrypt + salt) in `settings-auth.json` and set over SSH with `node server/setPin.js`.
-- "Show weather here?" confirm box on map taps: the pin moves (and API calls happen) only after ✓. It closes by itself after 5 s.
-- Readme: kiosk setup guide for Raspberry Pi OS Lite (Trixie), Openbox + surf, systemd service.
+#### Features Added
 
-### Changed
-- The server listens on the whole network (port 8080) instead of `localhost` only, for kiosk and remote viewing.
-- Tomorrow.io and LocationIQ keys are no longer sent to browsers: they show as `••••••••`, and saving with the dots keeps the stored key. Reverse geocoding goes through the Pi (`/reverse-geo`).
-- Map tiles load more lightly (`keepBuffer: 1`, update when idle) for the Pi Zero 2 W's 512 MB of RAM.
-- The app's own files are served `Cache-Control: no-store`, so the kiosk browser never shows a stale page after an update.
+**1. Network Access**
 
-### Security
-- The server refuses all settings changes (POST/PUT/PATCH/DELETE) without an unlock token once a PIN is set.
-- `settings.json`, `settings-auth.json` and `weather-cache.json` are written readable by their owner only (mode 600).
-- `.gitignore` covers the keys, the PIN hash, the weather cache and local backups.
+- The server listens on the whole network (port 8080) instead of `localhost` only, for the kiosk and for viewing from other computers.
 
-### Fixed
-- Changing the map position no longer fetches the weather twice.
-- NWS alerts that expire between checks are removed on time.
+**2. New Routes**
 
-## [3.0.2] - 2026-05-04 (elewin)
+- `/weather` and `/alerts` (served from the cache), `/settings/auth-status`, `/settings/unlock`, `/settings/lock`, `/reverse-geo`, `/system`, and `/status` (the information screen as a page of its own).
+
+**3. No Stale Pages**
+
+- The app's own files are served with `Cache-Control: no-store`, so the kiosk browser (surf/WebKit) never shows an old version after an update.
+
+#### Cleanup
+
+**4. Removed Unused Import**
+
+- Removed the unused `getSettings` import. Settings are served by the masked version in `settingsAuth.js`.
+
+---
+
+### Page (client/src)
+
+#### Features Added
+
+**1. Four Toggle Charts**
+
+- Temperature/precipitation, dew point/humidity, wind/gusts, and UV/cloud cover. Each switches between 24 hours and 5 days on a tap, or automatically every 20 seconds, with a legend row.
+
+**2. Feels-Like Temperature and UV Badge**
+
+- Feels-like next to the conditions. The UV badge shows the number and a word (Low, Mod, High, V High, Extreme), so the level is never shown by colour alone.
+
+**3. Radar Legend**
+
+- Rain and snow scales for RainViewer's Universal Blue scheme, at radar opacity 0.3.
+
+**4. NWS Alert Banner**
+
+- Sorted by severity; several alerts take turns (Extreme/Severe 12 s, others 5 s). Extreme and Severe pulse, and reduced-motion settings are honoured.
+
+**5. Tap to Read the Full Alert**
+
+- Opens over the map with severity, urgency, certainty, areas, times, description, "what to do" and issuing office.
+- ‹ › page through several alerts, and ▲ ▼ scroll long text.
+- The banner pauses while the view is open. The view closes with ✕, after 2 minutes untouched, or when its alert expires.
+
+**6. Settings PIN Keypad**
+
+- On-screen 4-digit keypad over the settings page. It shows tries left and the lockout countdown.
+
+**7. "Show Weather Here?" on Map Taps**
+
+- A tap shows a confirm box. The pin moves, and API calls happen, only after ✓. The box closes by itself after 5 seconds. This stops stray touches from using calls.
+
+**8. System Information Screen**
+
+- ⓘ button next to the gear, and a page at `/status`. Refreshes every 5 seconds only while open. Warnings use ⚠ and words.
+
+**9. Today at a Glance**
+
+- One plain-words line from the hourly forecast, e.g. *"High 78° at 3 PM · rain 2–6 PM (70%) · gusts to 40 mph"*. From 5 PM it describes the night, e.g. *"Tonight: low 42° · clear · no rain"*. It follows the unit and clock settings.
+
+**10. Sun Arc**
+
+- Under the clock: where the sun is between sunrise and sunset, with daylight left or time to sunrise.
+
+**11. Moon Phase**
+
+- 28-step moon icon, phase name and % lit, calculated on the device from sun and moon positions. Within 2% of astronomical tables over 2026.
+
+#### Changed
+
+**12. Lighter Map Tiles**
+
+- Leaflet `keepBuffer: 1`, `updateWhenIdle`, and no updates while zooming, for the Pi Zero 2 W's 512 MB.
+
+**13. Layout**
+
+- The clock area sizes to its contents. Charts are 73 px tall, so the panel fits 600 px even when the glance line wraps to two lines.
+
+#### Bug Fixes
+
+**14. Double Fetch on Map Moves**
+
+- Moving the map position fetched the weather twice. It now fetches once.
+
+**15. Sunrise/Sunset Date**
+
+- Sunrise/sunset is requested for the device's own date. Without it, the service could answer for the UTC date, which in Arizona is already tomorrow from 5 PM. That switched the night icon early near sunset.
+
+**16. Alert Banner Accepts Taps**
+
+- Taps on the banner went through to the map. The banner now handles them.
+
+#### Cleanup
+
+**17. Removed Unused Code From the Original App**
+
+- `DailyChart` and `HourlyChart` (replaced by the toggle charts).
+- `CurrentWeather/openweathermap_index.js` (from the OpenWeatherMap days).
+- The never-drawn OpenWeatherMap `WeatherLayer` overlay, which would have sent the Tomorrow.io key to OpenWeatherMap if switched on.
+
+---
+
+### Repository
+
+#### Cleanup
+
+**1. Docker Image Folder Removed**
+
+- The `Docker Image` folder ran the original app (Node 12), not this edition, so it was misleading here.
+
+**2. .gitignore**
+
+- Now also covers `settings-auth.json` (PIN hash), `weather-cache.json`, and local backup files (`*.bak*`, `*.stock`).
+
+---
+
+### Documentation
+
+**README.md — Version 3.3.0**
+
+- Rewritten in a single logical flow: Purpose, Scope, Prerequisites, Installation (9 steps), Verify Installation, Configuration, Usage, Features, Weather Call Budget, Security, Updating, Building, Troubleshooting, Support, Credits, Revision Control, License.
+- Kiosk installation for Raspberry Pi OS Lite (Trixie), including SSH deploy keys, the systemd service, Openbox/surf, swappiness and Wi-Fi power saving.
+- Troubleshooting consolidated into one section by area: network, display, settings, weather data.
+- Elewin's version notes moved from the readme into this changelog.
+
+**CHANGELOG.md**
+
+- Organized by date and component.
+
+---
+
+### Known Limitations
+
+- The touchscreen reports drags as several separate touches, so dragging the map is unreliable on the kiosk. Panning and zooming work best from another computer, or with the + / − buttons.
+- After sunset, "Sunrise in" is estimated from today's sunrise plus 24 hours, which can be off by a minute or two.
+- Expired alerts are not kept. An alert that ended while nobody was looking cannot be reopened.
+- After a quick reboot, avahi may rename the Pi to `Pi-Weather-2.local`. Run `sudo systemctl restart avahi-daemon` to fix it.
+- Sunrise/sunset comes from the version 1 sunrise-sunset.org API. The local-date fix should be checked on the kiosk between 5:00 PM and sunset.
+
+---
+
+## [2026-05-04]
+
+### Overview
+
+Pi Weather Station v3.0.2 by elewin.
+
 - Updated to use the latest [Tomorrow.io](https://www.tomorrow.io/) API, other bug fixes.
 
-## [2.0.0] - 2021-01-22 (elewin)
+---
+
+## [2021-01-22]
+
+### Overview
+
+Pi Weather Station v2.0.0 by elewin.
+
 - Now uses the [Tomorrow.io](https://www.tomorrow.io/) (formerly ClimaCell) API v4. For ClimaCell API v3 keys, use [Pi Weather Station v1](https://github.com/elewin/pi-weather-station/releases/tag/v1.0).
 
 Earlier history: see the original project, [elewin/pi-weather-station](https://github.com/elewin/pi-weather-station).
