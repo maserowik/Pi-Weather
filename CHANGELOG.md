@@ -3,6 +3,24 @@
 All notable changes to this kiosk edition of Pi Weather Station.
 Versions before 3.1.0 are [elewin/pi-weather-station](https://github.com/elewin/pi-weather-station).
 
+## [3.2.0] - 2026-11-30
+
+### Added
+- **Tap an NWS alert to read it in full.** Tapping the banner opens the alert over the map and shows:
+  - event, severity, urgency and certainty
+  - affected areas, start and end time
+  - headline and the full NWS description
+  - "What to do" instructions
+  - issuing office
+- With several alerts, **‹ ›** page through them ("2 of 3", most severe first). The view opens on whichever alert the banner was showing.
+- Large **▲ ▼** buttons scroll long text, since drag-scrolling is unreliable on the kiosk touchscreen.
+- The banner stops rotating while the view is open, and shows the same alert when it closes.
+- The view closes with ✕, after 2 minutes untouched, or by itself when the alert being read expires.
+
+### Changed
+- The Pi now keeps each alert's full text (description, instructions, areas, onset, urgency, certainty) from the same NWS request. There are no extra calls.
+- The alert banner now accepts taps. Before, taps went through it to the map.
+
 ## [3.1.1] - 2026-11-30
 
 ### Added

@@ -12,7 +12,7 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed and when.
   - Current conditions every 5 minutes (:00, :05 … :55), hourly forecast every hour, daily forecast every 6 hours.
   - Budget guard keeps you inside the Tomorrow.io free plan (stops at 22 calls/hour and 470/day). Normal use is about 13 calls/hour.
   - The cache survives restarts (`weather-cache.json`).
-- **NWS alerts banner** (US only, from api.weather.gov, no key needed). Alerts are sorted by severity, rotate when there are several, and Extreme/Severe ones pulse. The Pi checks every 5 minutes, and every minute while an alert is active.
+- **NWS alerts banner** (US only, from api.weather.gov, no key needed). Alerts are sorted by severity, rotate when there are several, and Extreme/Severe ones pulse. **Tap the banner to read the full alert** (description and what to do), with ‹ › to page through several. The Pi checks every 5 minutes, and every minute while an alert is active.
 
 **Display**
 - **4 charts**, each switching between 24 hours and 5 days (tap a chart, or let them change by themselves):

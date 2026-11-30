@@ -284,11 +284,19 @@ async function refreshAlerts(home) {
     const list = (res.data.features || []).map((f) => {
       const p = f.properties || {};
       return {
+        id: p.id,
         event: p.event,
         severity: p.severity,
+        urgency: p.urgency,
+        certainty: p.certainty,
         headline: p.headline,
+        onset: p.onset || p.effective,
         ends: p.ends || p.expires,
         sender: p.senderName,
+        areaDesc: p.areaDesc,
+        // full text for the tap-to-read view (same NWS request, no extra calls)
+        description: p.description,
+        instruction: p.instruction,
       };
     });
     state.alerts = { list, at: Date.now(), homeKey: keyFor(home.lat, home.lon) };

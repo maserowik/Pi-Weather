@@ -4,6 +4,7 @@ import { InlineIcon } from "@iconify/react";
 import warningAlt from "@iconify/icons-carbon/warning-alt";
 import { format } from "date-fns";
 import styles from "./styles.css";
+import AlertDetail from "./AlertDetail";
 
 // Several alerts take turns: urgent ones stay up longer
 const URGENT_MS = 12 * 1000; // Extreme, Severe
@@ -13,6 +14,7 @@ const OTHER_MS = 5 * 1000; // Moderate, Minor, unknown
 const SEVERITY_RANK = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3 };
 const rank = (a) => (a.severity in SEVERITY_RANK ? SEVERITY_RANK[a.severity] : 4);
 const isUrgent = (a) => a.severity === "Extreme" || a.severity === "Severe";
+const keyOf = (a) => a.id || `${a.event}|${a.ends}`;
 
 // NWS severity -> style. Colour is always paired with the icon and the event name.
 const SEVERITY_CLASS = {
@@ -29,8 +31,9 @@ const SEVERITY_CLASS = {
  * @returns {JSX.Element|null} banner
  */
 const AlertBanner = () => {
-  const { weatherAlerts } = useContext(AppContext);
+  const { weatherAlerts, mouseHide } = useContext(AppContext);
   const [index, setIndex] = useState(0);
+  const [detailKey, setDetailKey] = useState(null); // alert open in full view
   const [now, setNow] = useState(Date.now());
 
   // Re-check end times every 5 s so an expired alert leaves right away
@@ -58,11 +61,11 @@ const AlertBanner = () => {
 
   const shown = Math.min(index, Math.max(count - 1, 0));
   useEffect(() => {
-    if (count < 2) return undefined;
+    if (count < 2 || detailKey) return undefined; // paused while reading
     const ms = isUrgent(active[shown]) ? URGENT_MS : OTHER_MS;
     const timer = setTimeout(() => setIndex((shown + 1) % count), ms);
     return () => clearTimeout(timer);
-  }, [shown, count, signature]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shown, count, signature, detailKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!count) {
     return null;
@@ -80,16 +83,43 @@ const AlertBanner = () => {
     .filter(Boolean)
     .join(" · ");
 
+  // full view: follow the open alert by id; if it expired, close the view
+  const detailIndex = detailKey
+    ? active.findIndex((a) => keyOf(a) === detailKey)
+    : -1;
+  const detailAlert = detailIndex >= 0 ? active[detailIndex] : null;
+
   return (
-    <div className={`${styles.banner} ${cls}`}>
-      <div className={styles.icon}>
-        <InlineIcon icon={warningAlt} />
+    <>
+      <div
+        className={`${styles.banner} ${cls} ${!mouseHide ? styles.showMouse : ""}`}
+        onClick={() => setDetailKey(keyOf(alert))}
+      >
+        <div className={styles.icon}>
+          <InlineIcon icon={warningAlt} />
+        </div>
+        <div className={styles.text}>
+          <div className={styles.event}>{alert.event}</div>
+          {details ? <div className={styles.details}>{details}</div> : null}
+        </div>
+        <div className={styles.more}>Tap to read {"\u203A"}</div>
       </div>
-      <div>
-        <div className={styles.event}>{alert.event}</div>
-        {details ? <div className={styles.details}>{details}</div> : null}
-      </div>
-    </div>
+      {detailAlert ? (
+        <AlertDetail
+          alerts={active}
+          index={detailIndex}
+          setIndex={(i) => {
+            setDetailKey(keyOf(active[i]));
+            setIndex(i); // banner shows the same alert when the view closes
+          }}
+          onClose={() => setDetailKey(null)}
+          severityClass={
+            styles[SEVERITY_CLASS[detailAlert.severity] || "minor"]
+          }
+          showMouse={!mouseHide}
+        />
+      ) : null}
+    </>
   );
 };
 
