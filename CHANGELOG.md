@@ -186,17 +186,21 @@ First release of the kiosk edition, built on elewin's Pi Weather Station v3.0.2.
 
 - Moving the map position fetched the weather twice. It now fetches once.
 
-**15. Sunrise/Sunset Date**
+**15. Glance High Uses the Measured Temperature**
+
+- The glance line used only the hourly forecast, so it could say "High 74° at 3 PM" while it was already 77°. When the measured temperature is at or above the forecast high, it now says "High 77° now".
+
+**16. Sunrise/Sunset Date**
 
 - Sunrise/sunset is requested for the device's own date. Without it, the service could answer for the UTC date, which in Arizona is already tomorrow from 5 PM. That switched the night icon early near sunset.
 
-**16. Alert Banner Accepts Taps**
+**17. Alert Banner Accepts Taps**
 
 - Taps on the banner went through to the map. The banner now handles them.
 
 #### Cleanup
 
-**17. Removed Unused Code From the Original App**
+**18. Removed Unused Code From the Original App**
 
 - `DailyChart` and `HourlyChart` (replaced by the toggle charts).
 - `CurrentWeather/openweathermap_index.js` (from the OpenWeatherMap days).

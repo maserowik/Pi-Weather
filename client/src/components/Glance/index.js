@@ -19,10 +19,13 @@ const WINDOW_HOURS = 12;
  * @returns {JSX.Element|null} summary line
  */
 const Glance = () => {
-  const { hourlyWeatherData, tempUnit, speedUnit, clockTime } = useContext(AppContext);
+  const { hourlyWeatherData, currentWeatherData, tempUnit, speedUnit, clockTime } =
+    useContext(AppContext);
   const all = hourlyWeatherData?.data?.timelines?.[0]?.intervals;
   if (!all || !all.length) return null;
-  const text = buildGlance(all, new Date(), { tempUnit, speedUnit, clockTime });
+  const currentTemp =
+    currentWeatherData?.data?.timelines?.[0]?.intervals?.[0]?.values?.temperature;
+  const text = buildGlance(all, new Date(), { tempUnit, speedUnit, clockTime }, currentTemp);
   return text ? <div className={styles.glance}>{text}</div> : null;
 };
 
@@ -30,9 +33,10 @@ const Glance = () => {
  * @param {Array} intervals hourly intervals {startTime, values}
  * @param {Date} now
  * @param {Object} units {tempUnit, speedUnit, clockTime}
+ * @param {Number} [currentTemp] measured temperature now (°C); wins if above the forecast high
  * @returns {String} summary
  */
-export function buildGlance(intervals, now, { tempUnit, speedUnit, clockTime }) {
+export function buildGlance(intervals, now, { tempUnit, speedUnit, clockTime }, currentTemp) {
   const startHour = new Date(now);
   startHour.setMinutes(0, 0, 0);
   const windowEnd = now.getTime() + WINDOW_HOURS * 3600000;
@@ -61,9 +65,13 @@ export function buildGlance(intervals, now, { tempUnit, speedUnit, clockTime }) 
       parts.push(`Tonight: low ${deg(low.values.temperature)}`);
     } else {
       const high = temps.reduce((a, b) => (b.values.temperature > a.values.temperature ? b : a));
-      const isNow = Date.parse(high.startTime) <= startHour.getTime();
+      // already warmer than the forecast high? then the high is now
+      const nowHotter =
+        typeof currentTemp === "number" && currentTemp >= high.values.temperature;
+      const isNow = nowHotter || Date.parse(high.startTime) <= startHour.getTime();
+      const highTemp = nowHotter ? currentTemp : high.values.temperature;
       parts.push(
-        `High ${deg(high.values.temperature)}${isNow ? " now" : ` at ${hourLabel(high.startTime)}`}`
+        `High ${deg(highTemp)}${isNow ? " now" : ` at ${hourLabel(high.startTime)}`}`
       );
     }
   }
