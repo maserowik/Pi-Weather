@@ -1,0 +1,49 @@
+.legend {
+  position: absolute;
+  right: 10px;
+  bottom: 22px;
+  z-index: 1000;
+  width: 230px;
+  padding: 6px 9px 5px;
+  border-radius: 4px;
+  font-family: "Rubik", sans-serif;
+  pointer-events: none;
+}
+
+.dark {
+  background: #343332;
+  border: 1px solid #555;
+  color: #eeeeee;
+}
+
+.light {
+  background: #f2f2ef;
+  border: 1px solid #bbbbbb;
+  color: #333333;
+}
+
+.heading {
+  font-size: 11px;
+  margin: 2px 0 3px;
+}
+
+.scale {
+  display: flex;
+  height: 10px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.scale span {
+  flex: 1;
+}
+
+.labels {
+  display: flex;
+  font-size: 10px;
+  margin-top: 2px;
+}
+
+.ends {
+  justify-content: space-between;
+}

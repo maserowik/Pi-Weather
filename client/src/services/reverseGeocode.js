@@ -9,10 +9,9 @@ let prevResult = null;
  * @param {Object} params
  * @param {Number} params.lat latitude
  * @param {Number} params.lon longitude
- * @param {String} params.apiKey api key
  * @returns {Promise} API result
  */
-function reverseGeocode({ lat, lon, apiKey }) {  
+function reverseGeocode({ lat, lon }) {
   return new Promise((resolve, reject) => {
     if (prevCoords.lat === lat && prevCoords.lon === lon) {
       return resolve(prevResult);
@@ -20,7 +19,7 @@ function reverseGeocode({ lat, lon, apiKey }) {
     
     axios
       .get(
-        `https://us1.locationiq.com/v1/reverse.php?key=${apiKey}&lat=${lat}&lon=${lon}&format=json`
+        `/reverse-geo?lat=${lat}&lon=${lon}` // looked up by the Pi; the key stays there
       )
       .then((res) => {        
         prevCoords = { lat, lon };

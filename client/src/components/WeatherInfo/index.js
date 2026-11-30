@@ -4,42 +4,16 @@ import { AppContext } from "~/AppContext";
 import styles from "./styles.css";
 import LocationName from "~/components/LocationName";
 import CurrentWeather from "~/components/CurrentWeather";
-import DailyChart from "~/components/weatherCharts/DailyChart";
-import HourlyChart from "~/components/weatherCharts/HourlyChart";
+import ToggleChart from "~/components/weatherCharts/ToggleChart";
 
-const CURRENT_WEATHER_DATA_UPDATE_INTERVAL = 10 * 60 * 1000; //every 10 minutes
-const HOURLY_WEATHER_DATA_UPDATE_INTERVAL = 60 * 60 * 1000; //every hour
-const DAILY_WEATHER_DATA_UPDATE_INTERVAL = 24 * 60 * 60 * 1000; //every day
-
-/**
- * Creates an interval to call a weather update callback
- *
- * @param {Object} params
- * @param {Object} params.stateInterval Interval in state
- * @param {Function} params.stateIntervalSetter state interval setter
- * @param {Function} params.cb callback to invoke on each interval
- * @param {Number} params.intervalTime interval frequency, ms
- * @param {String} params.weatherApiKey weather API key
- * @param {Object} params.mapGeo coordinates to get weather for
- */
-function createWeatherUpdateInterval({
-  stateInterval,
-  stateIntervalSetter,
-  cb,
-  intervalTime,
-  weatherApiKey,
-  mapGeo,
-}) {
-  if (stateInterval) {
-    clearInterval(stateInterval);
-    stateIntervalSetter(null);
-  }
-  if (weatherApiKey && mapGeo) {
-    const interval = setInterval(cb, intervalTime);
-    cb();
-    stateIntervalSetter(interval);
-  }
-}
+// Weather comes from the Pi's cache (server/weatherCache.js), which refreshes
+// from Tomorrow.io at :00, :05 ... :55. Screens read it shortly after each mark.
+// Reading from the Pi costs no Tomorrow.io calls.
+const POLL_INTERVAL = 5 * 60 * 1000; //every 5 minutes, on the clock
+const POLL_OFFSET = 30 * 1000; //30 s after the mark, once the Pi has fetched
+const SUNRISE_SUNSET_UPDATE_INTERVAL = 60 * 60 * 1000; //every hour
+const ALERTS_READ_INTERVAL = 30 * 1000; //read the Pi's alert list every 30 s (free, local)
+const CHART_SWITCH_INTERVAL = 20 * 1000; //charts flip 24 hour <-> 5 day every 20 s
 
 /**
  * Displays weather info
@@ -61,28 +35,32 @@ const WeatherInfo = () => {
     darkMode,
     setSettingsMenuOpen,
     currentWeatherData,
-    updateSunriseSunset
+    updateSunriseSunset,
+    updateAlerts,
   } = useContext(AppContext);
 
-  const [
-    currentWeatherUpdateInterval,
-    setCurrentWeatherUpdateInterval,
-  ] = useState(null);
-  const [
-    hourlyWeatherUpdateInterval,
-    setHourlyWeatherUpdateInterval,
-  ] = useState(null);
-  const [dailyWeatherUpdateInterval, setDailyWeatherUpdateInterval] = useState(
-    null
-  );
   const [err, setErr] = useState(null);
+  const [chartRange, setChartRange] = useState("hourly");
+  const [switchTimerKey, setSwitchTimerKey] = useState(0);
+
+  // All three charts flip together; a tap flips now and restarts the 20 s timer
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setChartRange((r) => (r === "hourly" ? "daily" : "hourly"));
+    }, CHART_SWITCH_INTERVAL);
+    return () => clearInterval(timer);
+  }, [switchTimerKey]);
+
+  const onChartTap = useCallback(() => {
+    setChartRange((r) => (r === "hourly" ? "daily" : "hourly"));
+    setSwitchTimerKey((k) => k + 1);
+  }, []);
 
   const hourlyWeatherUpdateCb = useCallback(() => {
-    updateSunriseSunset(mapGeo);
     updateHourlyWeatherData(mapGeo).catch((err) => {
       console.log("err", err);
     });
-  }, [updateHourlyWeatherData, updateSunriseSunset, mapGeo]);
+  }, [updateHourlyWeatherData, mapGeo]);
 
   const dailyWeatherUpdateCb = useCallback(() => {
     updateDailyWeatherData(mapGeo).catch((err) => {
@@ -113,34 +91,38 @@ const WeatherInfo = () => {
   }, [weatherApiKey, reverseGeoApiKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    createWeatherUpdateInterval({
-      stateInterval: currentWeatherUpdateInterval,
-      stateIntervalSetter: setCurrentWeatherUpdateInterval,
-      cb: currentWeatherUpdateCb,
-      intervalTime: CURRENT_WEATHER_DATA_UPDATE_INTERVAL,
-      weatherApiKey,
-      mapGeo,
-    });
-    createWeatherUpdateInterval({
-      stateInterval: hourlyWeatherUpdateInterval,
-      stateIntervalSetter: setHourlyWeatherUpdateInterval,
-      cb: hourlyWeatherUpdateCb,
-      intervalTime: HOURLY_WEATHER_DATA_UPDATE_INTERVAL,
-      weatherApiKey,
-      mapGeo,
-    });
-    createWeatherUpdateInterval({
-      stateInterval: dailyWeatherUpdateInterval,
-      stateIntervalSetter: setDailyWeatherUpdateInterval,
-      cb: dailyWeatherUpdateCb,
-      intervalTime: DAILY_WEATHER_DATA_UPDATE_INTERVAL,
-      weatherApiKey,
-      mapGeo,
-    });
+    if (!weatherApiKey || !mapGeo) {
+      return undefined;
+    }
+    const refreshAll = () => {
+      currentWeatherUpdateCb();
+      hourlyWeatherUpdateCb();
+      dailyWeatherUpdateCb();
+      updateAlerts();
+    };
+    const refreshSun = () => {
+      updateSunriseSunset(mapGeo).catch((err) => {
+        console.log("err", err);
+      });
+    };
+    refreshAll();
+    refreshSun();
+
+    // Line up with the Pi's :00/:05/... schedule
+    let pollInterval = null;
+    const msToNextMark = POLL_INTERVAL - (Date.now() % POLL_INTERVAL) + POLL_OFFSET;
+    const pollTimeout = setTimeout(() => {
+      refreshAll();
+      pollInterval = setInterval(refreshAll, POLL_INTERVAL);
+    }, msToNextMark);
+    const sunInterval = setInterval(refreshSun, SUNRISE_SUNSET_UPDATE_INTERVAL);
+    const alertsInterval = setInterval(updateAlerts, ALERTS_READ_INTERVAL);
+
     return () => {
-      clearInterval(currentWeatherUpdateInterval);
-      clearInterval(hourlyWeatherUpdateInterval);
-      clearInterval(dailyWeatherUpdateInterval);
+      clearTimeout(pollTimeout);
+      clearInterval(pollInterval);
+      clearInterval(sunInterval);
+      clearInterval(alertsInterval);
     };
   }, [weatherApiKey, mapGeo]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -154,10 +136,16 @@ const WeatherInfo = () => {
           <CurrentWeather />
         </div>
         <div className={styles.weatherChart}>
-          <HourlyChart />
+          <ToggleChart kind="temp" range={chartRange} onTap={onChartTap} />
         </div>
         <div className={styles.weatherChart}>
-          <DailyChart />
+          <ToggleChart kind="humidity" range={chartRange} onTap={onChartTap} />
+        </div>
+        <div className={styles.weatherChart}>
+          <ToggleChart kind="wind" range={chartRange} onTap={onChartTap} />
+        </div>
+        <div className={styles.weatherChart}>
+          <ToggleChart kind="uv" range={chartRange} onTap={onChartTap} />
         </div>
       </div>
     );

@@ -24,3 +24,42 @@
     margin-top: 10px;
     word-break: break-word;
   }
+.compact {
+  height: 85px;
+}
+
+.compact {
+  display: flex;
+  flex-direction: column;
+}
+
+.legend-row {
+  height: 15px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-family: "Rubik", sans-serif;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.legend-range {
+  font-weight: 500;
+  margin-right: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  margin-left: 8px;
+}
+
+.legend-item svg {
+  margin-right: 3px;
+}
+
+.chart-box {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}

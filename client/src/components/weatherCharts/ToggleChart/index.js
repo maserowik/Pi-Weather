@@ -1,0 +1,229 @@
+import React, { useContext, useMemo } from "react";
+import PropTypes from "prop-types";
+import { AppContext } from "~/AppContext";
+import styles from "../styles.css";
+import { Line } from "react-chartjs-2";
+import { format } from "date-fns";
+import { convertTemp, convertSpeed } from "~/services/conversions";
+import { fontColor } from "../common";
+
+/**
+ * One chart per topic; `range` switches between 24 hour and 5 day data.
+ * 5 day values from Tomorrow.io are daily highs/maxima, so they are labelled that way.
+ */
+const KINDS = {
+  temp: {
+    title: { hourly: "24 Hour Temp / Precipitation", daily: "5 Day High Temp / Precipitation" },
+    legend: { hourly: ["Temp", "Precip"], daily: ["High Temp", "Precip"] },
+    left: { field: "temperature", unit: "temp", label: "Temp" },
+    right: { field: "precipitationProbability", unit: "percent", label: "Precipitation" },
+  },
+  humidity: {
+    title: { hourly: "24 Hour Dew Point / Humidity", daily: "5 Day Max Dew Point / Humidity" },
+    legend: { hourly: ["Dew Point", "Humidity"], daily: ["Max Dew Pt", "Max Humidity"] },
+    left: { field: "dewPoint", unit: "temp", label: "Dew Point" },
+    right: { field: "humidity", unit: "percent", label: "Humidity" },
+  },
+  wind: {
+    title: { hourly: "24 Hour Wind / Gusts", daily: "5 Day Max Wind / Gusts" },
+    legend: { hourly: ["Wind", "Gusts"], daily: ["Max Wind", "Max Gusts"] },
+    left: { field: "windSpeed", unit: "speed", label: "Wind" },
+    right: { field: "windGust", unit: "speed", label: "Gusts", sameAxis: true },
+  },
+  uv: {
+    title: { hourly: "24 Hour UV / Cloud Cover", daily: "5 Day Max UV / Avg Cloud Cover" },
+    legend: { hourly: ["UV", "Clouds"], daily: ["Max UV", "Avg Clouds"] },
+    left: { field: "uvIndex", unit: "uv", label: "UV" },
+    right: { field: "cloudCover", dailyField: "cloudCoverAvg", unit: "percent", label: "Cloud Cover" },
+  },
+};
+
+const chartColors = {
+  blue: "rgba(63, 127, 191, 0.5)",
+  gray: "rgba(127, 127, 127, 0.5)",
+};
+
+// right-axis numbers match the dashed blue line
+const rightAxisColor = (darkMode) => (darkMode ? "#8fbfef" : "#2f6fb0");
+
+const convert = (val, unit, { tempUnit, speedUnit }) => {
+  if (val === undefined || val === null) return null;
+  if (unit === "temp") return convertTemp(val, tempUnit);
+  if (unit === "speed") return convertSpeed(val, speedUnit);
+  return Math.round(val);
+};
+
+const tickLabel = (val, unit, { tempUnit, speedUnit }) => {
+  if (unit === "temp") return `${val} ${tempUnit.toUpperCase()}`;
+  if (unit === "speed") return `${val} ${speedUnit === "mph" ? "mph" : "m/s"}`;
+  if (unit === "uv") return `UV ${val}`;
+  return `${val}%`;
+};
+
+const xLabel = (startTime, range, clockTime) => {
+  const date = new Date(startTime);
+  if (range === "daily") {
+    // same day-letter labels as the original 5 day chart
+    const adjusted = date.getTime() + date.getTimezoneOffset() * 60 * 1000;
+    return format(new Date(adjusted), "EEEEE");
+  }
+  if (clockTime === "12") {
+    return `${format(date, "h")}${format(date, "aaaaa")}`;
+  }
+  return format(date, "HH");
+};
+
+const chartOptions = ({ kind, range, units, darkMode }) => {
+  const k = KINDS[kind];
+  const tickStyle = {
+    fontColor: fontColor(darkMode),
+    fontFamily: "Rubik, sans-serif",
+    fontSize: 10,
+  };
+  return {
+    maintainAspectRatio: false,
+    legend: { display: false },
+    responsive: true,
+    hoverMode: "index",
+    stacked: false,
+    animation: { duration: 0 },
+    title: {
+      display: false,
+      text: k.title[range],
+      fontColor: fontColor(darkMode),
+      fontFamily: "Rubik, sans-serif",
+      fontSize: 11,
+      padding: 4,
+    },
+    scales: {
+      xAxes: [
+        {
+          ticks: { ...tickStyle, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
+        },
+      ],
+      yAxes: [
+        {
+          type: "linear",
+          display: true,
+          position: "left",
+          id: "y-axis-1",
+          ticks: {
+            ...tickStyle,
+            maxTicksLimit: 4,
+            callback: (val) => tickLabel(val, k.left.unit, units),
+          },
+        },
+        {
+          type: "linear",
+          display: !k.right.sameAxis,
+          position: "right",
+          id: "y-axis-2",
+          ticks: {
+            ...tickStyle,
+            fontColor: rightAxisColor(darkMode),
+            maxTicksLimit: 4,
+            suggestedMin: 0,
+            callback: (val) => tickLabel(val, k.right.unit, units),
+          },
+          gridLines: { drawOnChartArea: false },
+        },
+      ],
+    },
+  };
+};
+
+/**
+ * Toggleable weather chart
+ *
+ * @param {Object} props
+ * @param {String} props.kind temp | humidity | wind
+ * @param {String} props.range hourly | daily
+ * @param {Function} props.onTap called when the chart is tapped
+ * @returns {JSX.Element|null} chart
+ */
+const ToggleChart = ({ kind, range, onTap }) => {
+  const {
+    hourlyWeatherData,
+    dailyWeatherData,
+    tempUnit,
+    speedUnit,
+    darkMode,
+    clockTime,
+  } = useContext(AppContext);
+
+  const source = range === "daily" ? dailyWeatherData : hourlyWeatherData;
+  const units = { tempUnit, speedUnit };
+
+  const chartData = useMemo(() => {
+    const all = source?.data?.timelines?.[0]?.intervals;
+    if (!all) return null;
+    // the 5 day request can return a partial 6th day; show 5 days only
+    const intervals = range === "daily" ? all.slice(0, 5) : all;
+    const k = KINDS[kind];
+    const rightField =
+      range === "daily" && k.right.dailyField ? k.right.dailyField : k.right.field;
+    return {
+      labels: intervals.map((e) => xLabel(e.startTime, range, clockTime)),
+      datasets: [
+        {
+          radius: 0,
+          label: k.left.label,
+          data: intervals.map((e) => convert(e.values[k.left.field], k.left.unit, units)),
+          yAxisID: "y-axis-1",
+          borderColor: chartColors.gray,
+          backgroundColor: chartColors.gray,
+          fill: false,
+        },
+        {
+          radius: 0,
+          label: k.right.label,
+          data: intervals.map((e) => convert(e.values[rightField], k.right.unit, units)),
+          yAxisID: k.right.sameAxis ? "y-axis-1" : "y-axis-2",
+          borderColor: chartColors.blue,
+          backgroundColor: chartColors.blue,
+          borderDash: [5, 3],
+          fill: false,
+        },
+      ],
+    };
+  }, [source, kind, range, clockTime, tempUnit, speedUnit]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!chartData) {
+    return null;
+  }
+  return (
+    <div className={`${styles.container} ${styles.compact}`} onClick={onTap}>
+      <div className={styles.legendRow} style={{ color: fontColor(darkMode) }}>
+        <span className={styles.legendRange}>
+          {range === "daily" ? "5 Day" : "24 Hour"}
+        </span>
+        <span className={styles.legendItem}>
+          <svg width="18" height="6" aria-hidden="true">
+            <line x1="0" y1="3" x2="18" y2="3" stroke={chartColors.gray} strokeWidth="2" />
+          </svg>
+          {KINDS[kind].legend[range][0]}
+        </span>
+        <span className={styles.legendItem} style={{ color: rightAxisColor(darkMode) }}>
+          <svg width="18" height="6" aria-hidden="true">
+            <line x1="0" y1="3" x2="18" y2="3" stroke={chartColors.blue} strokeWidth="2" strokeDasharray="5 3" />
+          </svg>
+          {KINDS[kind].legend[range][1]}
+        </span>
+      </div>
+      <div className={styles.chartBox}>
+        <Line
+          data={chartData}
+          options={chartOptions({ kind, range, units, darkMode })}
+        />
+      </div>
+    </div>
+  );
+};
+
+ToggleChart.propTypes = {
+  kind: PropTypes.oneOf(["temp", "humidity", "wind", "uv"]).isRequired,
+  range: PropTypes.oneOf(["hourly", "daily"]).isRequired,
+  onTap: PropTypes.func,
+};
+
+export default ToggleChart;

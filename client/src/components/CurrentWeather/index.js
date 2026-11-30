@@ -32,7 +32,7 @@ import daySunnyOvercast from "@iconify/icons-wi/day-sunny-overcast";
  * @returns {JSX.Element} Current weather conditions component
  */
 const CurrentWeather = () => {
-  const { currentWeatherData, tempUnit, speedUnit, sunriseTime, sunsetTime } = useContext(
+  const { currentWeatherData, tempUnit, speedUnit, sunriseTime, sunsetTime, darkMode } = useContext(
     AppContext
   );
   const weatherData =
@@ -46,7 +46,14 @@ const CurrentWeather = () => {
       temperature,
       weatherCode,
       windSpeed,
+      temperatureApparent,
+      uvIndex,
     } = weatherData;
+    const uv = uvLevel(uvIndex);
+    const feelsLike =
+      temperatureApparent === undefined || temperatureApparent === null
+        ? null
+        : convertTemp(temperatureApparent, tempUnit);
     const daylight = sunriseTime && sunsetTime ? isDaylight(new Date(sunriseTime), new Date(sunsetTime)) : true;
     const { icon: weatherIcon, desc: weatherDesc } =
       parseWeatherCode(weatherCode, daylight) || {};
@@ -95,15 +102,48 @@ const CurrentWeather = () => {
               </div>
               <div>{parseInt(humidity)}%</div>
             </div>
+            {uv ? (
+              <div className={styles.statItem}>
+                <div className={styles.uviLabel}>UV</div>
+                <div className={`${styles.uvBadge} ${styles[uv.cls]}`}>
+                  {Math.round(uvIndex)} {uv.label}
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
-        <div className={styles.description}>{weatherDesc || ""}</div>
+        <div className={styles.description}>
+          {weatherDesc || ""}
+          {feelsLike !== null ? (
+            <span
+              className={styles.feelsLike}
+              style={{ color: darkMode ? "#fac775" : "#854f0b" }}
+            >
+              {weatherDesc ? " \u00b7 " : ""}Feels {feelsLike}{"\u00b0"}
+            </span>
+          ) : null}
+        </div>
       </div>
     );
   } else {
     return <div></div>;
   }
 };
+
+/**
+ * UV index level (WHO scale). Colour is paired with a word, never colour alone.
+ *
+ * @param {Number} uvi UV index
+ * @returns {Object|null} label and style class
+ */
+function uvLevel(uvi) {
+  if (uvi === undefined || uvi === null) return null;
+  if (uvi < 3) return { label: "Low", cls: "uvLow" };
+  if (uvi < 6) return { label: "Mod", cls: "uvModerate" };
+  if (uvi < 8) return { label: "High", cls: "uvHigh" };
+  if (uvi < 11) return { label: "V High", cls: "uvVeryHigh" };
+  return { label: "Extreme", cls: "uvExtreme" };
+}
 
 /**
  * Parse weather code

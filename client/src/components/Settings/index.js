@@ -9,6 +9,7 @@ import undoIcon from "@iconify/icons-dashicons/undo";
 import closeSharp from "@iconify/icons-ion/close-sharp";
 import PropTypes from "prop-types";
 import "!style-loader!css-loader!./animations.css";
+import PinPad from "~/components/PinPad";
 
 /**
  * Settings page
@@ -26,6 +27,9 @@ const Settings = () => {
     setSettingsMenuOpen,
     mouseHide,
     saveMouseHide,
+    pinRequired,
+    authChecked,
+    settingsToken,
   } = useContext(AppContext);
 
   const [mapsKey, setMapsKey] = useState(null);
@@ -83,6 +87,12 @@ const Settings = () => {
       classNames="animate"
     >
       <div className={styles.container}>
+        {!authChecked || (pinRequired && !settingsToken) ? (
+          <PinPad
+            waiting={!authChecked}
+            onCancel={() => setSettingsMenuOpen(false)}
+          />
+        ) : null}
         <div className={styles.header}>SETTINGS</div>
         <div
           className={styles.closeButton}

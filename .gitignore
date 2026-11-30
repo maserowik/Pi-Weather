@@ -1,2 +1,12 @@
 node_modules/
+
+# private: API keys, PIN hash, cached weather/location
 settings.json
+settings-auth.json
+weather-cache.json
+weather-cache.json.tmp
+
+# local backups
+*.bak
+*.bak[0-9]*
+*.stock

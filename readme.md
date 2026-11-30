@@ -1,4 +1,129 @@
 
+# Pi Weather Station — kiosk edition
+
+A fork of [elewin/pi-weather-station](https://github.com/elewin/pi-weather-station) (MIT license, credit and license below), set up as a stand-alone touchscreen kiosk on a **Raspberry Pi Zero 2 W** with a **Waveshare 7" HDMI touchscreen (1024×600)**. It also runs fine on bigger Pis and any browser on your network.
+
+## What this fork adds
+
+**Weather data and API budget**
+- **Pi-side weather cache.** The Pi fetches weather on a fixed schedule and every screen (the kiosk and any browser on your network) is served from that cache. Screens never call Tomorrow.io themselves.
+  - Current conditions every 5 minutes (:00, :05 … :55), hourly forecast every hour, daily forecast every 6 hours.
+  - Budget guard keeps you inside the Tomorrow.io free plan (stops at 22 calls/hour and 470/day). Normal use is about 13 calls/hour.
+  - The cache survives restarts (`weather-cache.json`).
+- **NWS alerts banner** (US only, from api.weather.gov, no key needed). Alerts are sorted by severity, rotate when there are several, and Extreme/Severe ones pulse. The Pi checks every 5 minutes, and every minute while an alert is active.
+
+**Display**
+- **4 charts**, each switching between 24 hours and 5 days (tap a chart, or let them change by themselves):
+  - temperature/precipitation
+  - dew point/humidity
+  - wind/gusts
+  - UV/cloud cover
+- **Feels-like temperature and UV index badge** in the current conditions.
+- **Radar legend** and chart legends.
+- **"Show weather here?" confirm box** on map taps, so stray touches don't move the pin or use API calls.
+
+**Security**
+- **Settings PIN.** A 4-digit PIN is entered on an on-screen keypad. 5 wrong tries lock the keypad for 5 minutes, and closing settings locks it again.
+  - The server refuses any settings change without the PIN.
+  - The PIN is stored hashed, never in plain text.
+- **API keys stay on the Pi.** The Tomorrow.io and LocationIQ keys are shown as dots and never sent to a browser. Place-name lookups go through the Pi.
+- **Private files.** `settings.json`, `settings-auth.json` and `weather-cache.json` are readable only by the user running the app.
+
+**Kiosk**
+- Built for the Pi Zero 2 W's 512 MB of RAM: lighter map tile loading.
+- The app's own files are served `no-store`, so the kiosk browser never shows an old version after an update.
+
+> The app serves your whole network on port 8080 (`http://<pi-address>:8080`). The PIN and hidden keys are what protect settings, but don't expose port 8080 to the internet.
+
+## Setup on a Raspberry Pi (kiosk)
+
+Tested on **Raspberry Pi OS Lite 64-bit (Debian 13 "Trixie")** with Node.js 26.
+
+1. **User and login.** Create a user (this guide uses `weather`). Set the Pi to boot to the console with auto-login:
+   ```
+   sudo raspi-config nonint do_boot_behaviour B2
+   ```
+2. **Node.js** from NodeSource:
+   ```
+   curl -fsSL https://deb.nodesource.com/setup_26.x | sudo -E bash -
+   sudo apt install -y nodejs git
+   ```
+3. **Get the app:**
+   ```
+   cd ~ && git clone https://github.com/maserowik/Pi-Weather.git pi-weather-station
+   cd pi-weather-station && npm install
+   ```
+   The built page (`client/dist`) is included, so there's no need to build on the Pi.
+4. **Settings.** Copy `settings.example.json` to `settings.json` and fill in your keys and home latitude/longitude, or enter them on the settings screen the first time it opens.
+   - [Mapbox](https://www.mapbox.com/) key: required
+   - [Tomorrow.io](https://www.tomorrow.io/) key: required
+   - [LocationIQ](https://locationiq.com/) key: optional, for the place name
+5. **Set the settings PIN** (over SSH; asked twice, hidden):
+   ```
+   node server/setPin.js            # set or change
+   node server/setPin.js --remove   # turn the PIN off
+   ```
+   Until a PIN is set, settings open without one.
+6. **Run it as a service.** Create `/etc/systemd/system/pi-weather.service`:
+   ```
+   [Unit]
+   Description=Pi Weather Station
+   After=network-online.target
+   Wants=network-online.target
+
+   [Service]
+   User=weather
+   WorkingDirectory=/home/weather/pi-weather-station
+   ExecStart=/usr/bin/node /home/weather/pi-weather-station/server/index.js
+   Restart=always
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+   then
+   ```
+   sudo systemctl daemon-reload && sudo systemctl enable --now pi-weather
+   ```
+7. **Kiosk display** (X, Openbox and the surf browser):
+   ```
+   sudo apt install -y xserver-xorg xinit openbox surf x11-xserver-utils
+   echo "exec openbox-session" > ~/.xinitrc
+   mkdir -p ~/.config/openbox
+   ```
+   `~/.config/openbox/autostart`:
+   ```
+   xset -dpms
+   xset s off
+   xset s noblank
+   sleep 10
+   surf -F http://localhost:8080 &
+   ```
+   Add to the end of `~/.bashrc`, to start the display on the screen's console only:
+   ```
+   if [ -z "$DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
+     startx -- -nocursor
+   fi
+   ```
+8. **Pi Zero 2 W memory tip:** raising swappiness makes the touchscreen much more responsive after idle:
+   ```
+   echo "vm.swappiness=180" | sudo tee /etc/sysctl.d/99-swappiness.conf && sudo sysctl --system
+   ```
+
+Logs: `journalctl -u pi-weather -f`. Each 5-minute pull logs the hour and day call counts.
+
+## Building the page yourself
+
+Only needed if you change the code under `client/src` (use a PC, not a Pi Zero):
+```
+cd client && npm install && npm run prod
+```
+Then copy `client/dist/bundle.min.js` to the Pi.
+
+---
+
+The original project's readme follows.
+
+
 # Pi Weather Station
 
 This is a weather station designed to be used with a Raspberry Pi on the official 7" 800x480 touchscreen.

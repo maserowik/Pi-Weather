@@ -5,6 +5,8 @@ import { AppContext } from "~/AppContext";
 import WeatherMap from "~/components/WeatherMap";
 import InfoPanel from "~/components/InfoPanel";
 import Settings from "~/components/Settings";
+import AlertBanner from "~/components/AlertBanner";
+import RadarLegend from "~/components/RadarLegend";
 
 import "!style-loader!css-loader!./overrides.css";
 
@@ -20,6 +22,7 @@ const App = () => {
     loadStoredData,
     darkMode,
     mouseHide,
+    weatherAlerts,
   } = useContext(AppContext);
 
   useEffect(() => {
@@ -41,8 +44,12 @@ const App = () => {
         <div
           className={`${styles.weatherMap} map-container ${
             mouseHide ? "map-mouse-hide" : ""
-          } ${darkMode ? "map-dark-mode" : ""}`}
+          } ${darkMode ? "map-dark-mode" : ""} ${
+            weatherAlerts && weatherAlerts.length ? "map-alert-active" : ""
+          }`}
         >
+          <AlertBanner />
+          <RadarLegend />
           <WeatherMap zoom={9} dark={darkMode} />
         </div>
         <div className={styles.infoContainer}>

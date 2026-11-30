@@ -1,4 +1,4 @@
-import React, { createContext, useState } from "react";
+import React, { createContext, useState, useEffect } from "react";
 import { getSettings } from "~/settings";
 import PropTypes from "prop-types";
 import { getCoordsFromApi } from "~/services/geolocation";
@@ -50,6 +50,50 @@ export function AppContextProvider({ children }) {
   const [mouseHide, setMouseHide] = useState(false);
   const [sunriseTime, setSunriseTime] = useState(null);
   const [sunsetTime, setSunsetTime] = useState(null);
+  const [weatherAlerts, setWeatherAlerts] = useState([]);
+  const [settingsToken, setSettingsToken] = useState(null);
+  const [pinRequired, setPinRequired] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
+
+  // Each time settings open, ask the Pi whether a PIN is set.
+  // When settings close, end the unlock so the PIN is needed next time.
+  useEffect(() => {
+    if (settingsMenuOpen) {
+      setAuthChecked(false);
+      axios
+        .get("/settings/auth-status")
+        .then((res) => setPinRequired(Boolean(res.data && res.data.pinSet)))
+        .catch(() => setPinRequired(true)) // can't check: ask for the PIN
+        .then(() => setAuthChecked(true));
+    } else if (settingsToken) {
+      axios
+        .post("/settings/lock", null, {
+          headers: { "X-Settings-Token": settingsToken },
+        })
+        .catch(() => null);
+      setSettingsToken(null);
+    }
+  }, [settingsMenuOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /**
+   * Sends the PIN to the Pi
+   *
+   * @param {String} pin 4 digits
+   * @returns {Promise} Resolves {ok, triesLeft, locked, lockedForSec}
+   */
+  function unlockSettings(pin) {
+    return axios
+      .post("/settings/unlock", { pin })
+      .then((res) => {
+        setSettingsToken(res.data.token);
+        return res.data;
+      })
+      .catch((err) =>
+        err && err.response && err.response.data
+          ? err.response.data
+          : { ok: false, error: true }
+      );
+  }
 
   /**
    * Save mouse hide state
@@ -174,9 +218,7 @@ export function AppContextProvider({ children }) {
    * @param {String} coords.longitude
    */
   function setMapPosition(coords) {
-    updateCurrentWeatherData(coords);
-    updateHourlyWeatherData(coords);
-    updateDailyWeatherData(coords);
+    // Weather refreshes via WeatherInfo when mapGeo changes (one fetch, not two)
     setMapGeo(coords);
     setPanToCoords(coords);
   }
@@ -308,17 +350,6 @@ export function AppContextProvider({ children }) {
     setHourlyWeatherDataErr(null);
     setHourlyWeatherDataErrMsg(null);
     const { latitude, longitude } = coords;
-    const fields = [
-      "temperature",
-      "precipitationProbability",
-      "precipitationIntensity",
-      "windSpeed",
-    ].join("%2c");
-
-    const endTime = new Date(
-      new Date().getTime() + 60 * 60 * 23 * 1000
-    ).toISOString();
-
     return new Promise((resolve, reject) => {
       if (!coords) {
         setHourlyWeatherDataErr(true);
@@ -332,7 +363,7 @@ export function AppContextProvider({ children }) {
 
       axios
         .get(
-          `https://api.tomorrow.io/v4/timelines?location=${latitude}%2C${longitude}&fields=${fields}&timesteps=1h&apikey=${weatherApiKey}&endTime=${endTime}`
+          `/weather?type=hourly&lat=${latitude}&lon=${longitude}`
         )
         .then((res) => {
           if (!res) {
@@ -366,17 +397,6 @@ export function AppContextProvider({ children }) {
     setDailyWeatherDataErr(null);
     setDailyWeatherDataErrMsg(null);
     const { latitude, longitude } = coords;
-    const fields = [
-      "temperature",
-      "precipitationProbability",
-      "precipitationIntensity",
-      "windSpeed",
-    ].join("%2c");
-
-    const endTime = new Date(
-      new Date().getTime() + 4 * 60 * 60 * 24 * 1000
-    ).toISOString();
-
     return new Promise((resolve, reject) => {
       if (!coords) {
         setDailyWeatherDataErr(true);
@@ -389,7 +409,7 @@ export function AppContextProvider({ children }) {
       }
       axios
         .get(
-          `https://api.tomorrow.io/v4/timelines?location=${latitude}%2C${longitude}&fields=${fields}&timesteps=1d&apikey=${weatherApiKey}&endTime=${endTime}`
+          `/weather?type=daily&lat=${latitude}&lon=${longitude}`
         )
         .then((res) => {
           if (!res) {
@@ -407,6 +427,24 @@ export function AppContextProvider({ children }) {
           reject(err);
         });
     });
+  }
+
+  /**
+   * Updates active NWS alerts from the Pi's cache (free, not Tomorrow.io)
+   *
+   * @returns {Promise} alerts list
+   */
+  function updateAlerts() {
+    return axios
+      .get("/alerts")
+      .then((res) => {
+        const list = res?.data?.list || [];
+        setWeatherAlerts(list);
+        return list;
+      })
+      .catch((err) => {
+        console.log("could not get alerts", err);
+      });
   }
 
   function updateSunriseSunset(coords) {
@@ -456,16 +494,6 @@ export function AppContextProvider({ children }) {
     setCurrentWeatherDataErrMsg(null);
     const { latitude, longitude } = coords;
 
-    const fields = [
-      "temperature",
-      "humidity",
-      "windSpeed",
-      "precipitationIntensity",
-      "precipitationType",
-      "precipitationProbability",
-      "cloudCover",
-      "weatherCode",
-    ].join("%2c");
     return new Promise((resolve, reject) => {
       if (!coords) {
         setCurrentWeatherDataErr(true);
@@ -479,7 +507,7 @@ export function AppContextProvider({ children }) {
 
       axios
         .get(
-          `https://api.tomorrow.io/v4/timelines?location=${latitude}%2C${longitude}&fields=${fields}&timesteps=current&apikey=${weatherApiKey}`
+          `/weather?type=current&lat=${latitude}&lon=${longitude}`
         )
         .then((res) => {
           if (!res) {
@@ -540,6 +568,8 @@ export function AppContextProvider({ children }) {
           reverseGeoApiKey: geoKey,
           startingLat: lat,
           startingLon: lon,
+        }, {
+          headers: settingsToken ? { "X-Settings-Token": settingsToken } : {},
         })
         .then((res) => {
           resolve(res);
@@ -548,8 +578,22 @@ export function AppContextProvider({ children }) {
           setReverseGeoApiKey(geoKey);
           setCustomLat(lat);
           setCustomLon(lon);
+          // New home takes effect now: same path as the arrow button
+          const newLat = parseFloat(lat);
+          const newLon = parseFloat(lon);
+          if (!Number.isNaN(newLat) && !Number.isNaN(newLon)) {
+            const home = { latitude: newLat, longitude: newLon };
+            setBrowserGeo(home);
+            setMapPosition(home);
+            updateAlerts();
+          }
         })
         .catch((err) => {
+          if (err && err.response && err.response.status === 401) {
+            // unlock expired: ask for the PIN again, the typed values stay
+            setSettingsToken(null);
+            setPinRequired(true);
+          }
           reject(err);
         });
     });
@@ -592,6 +636,10 @@ export function AppContextProvider({ children }) {
     clockTime,
     saveClockTime,
     saveSettingsToJson,
+    settingsToken,
+    pinRequired,
+    authChecked,
+    unlockSettings,
     updateCurrentWeatherData,
     updateDailyWeatherData,
     updateHourlyWeatherData,
@@ -609,6 +657,8 @@ export function AppContextProvider({ children }) {
     updateSunriseSunset,
     sunriseTime,
     sunsetTime,
+    weatherAlerts,
+    updateAlerts,
   };
 
   return (

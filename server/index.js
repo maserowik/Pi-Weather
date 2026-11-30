@@ -8,6 +8,8 @@ const appName = require("../package.json").name;
 
 const settingsCtrl = require("./settingsCtrl");
 const geolocationCtrl = require("./geolocationCtrl");
+const weatherCache = require("./weatherCache");
+const settingsAuth = require("./settingsAuth");
 
 const {
   getSettings,
@@ -37,16 +39,31 @@ const app = express();
 
 app.use(cors());
 app.use(bodyParser.json());
-app.use(express.static(path.join(`${__dirname}/${DIST_DIR}`)));
-app.listen(PORT, "localhost", async () => {
+// no-store: the kiosk browser (surf/WebKit) must never keep an old copy of the page
+app.use(
+  express.static(path.join(`${__dirname}/${DIST_DIR}`), {
+    setHeaders: (res) => res.set("Cache-Control", "no-store"),
+  })
+);
+app.listen(PORT, async () => {
   await open(`http://localhost:${PORT}`);
   console.log(`${appName} v${ver} has started on port ${PORT}`);
 });
 
-app.get("/settings", getSettings);
-app.post("/settings", createSettingsFile);
-app.put("/settings", replaceSettings);
-app.patch("/setting", setSetting);
-app.delete("/setting", deleteSetting);
+const { requireUnlock, keepMaskedKeys } = settingsAuth;
+app.get("/settings/auth-status", settingsAuth.authStatus);
+app.post("/settings/unlock", settingsAuth.unlock);
+app.post("/settings/lock", settingsAuth.lock);
+app.get("/settings", settingsAuth.getSettingsMasked);
+app.post("/settings", requireUnlock, keepMaskedKeys, createSettingsFile);
+app.put("/settings", requireUnlock, keepMaskedKeys, replaceSettings);
+app.patch("/setting", requireUnlock, keepMaskedKeys, setSetting);
+app.delete("/setting", requireUnlock, keepMaskedKeys, deleteSetting);
+app.get("/reverse-geo", settingsAuth.reverseGeo);
 
 app.get("/geolocation", getCoords);
+app.get("/weather", weatherCache.getWeather);
+app.get("/alerts", weatherCache.getAlerts);
+
+weatherCache.start();
+settingsAuth.makeFilesPrivate();

@@ -1,0 +1,96 @@
+import React, { useContext, useEffect, useState } from "react";
+import { AppContext } from "~/AppContext";
+import { InlineIcon } from "@iconify/react";
+import warningAlt from "@iconify/icons-carbon/warning-alt";
+import { format } from "date-fns";
+import styles from "./styles.css";
+
+// Several alerts take turns: urgent ones stay up longer
+const URGENT_MS = 12 * 1000; // Extreme, Severe
+const OTHER_MS = 5 * 1000; // Moderate, Minor, unknown
+
+// Most severe first; same severity keeps the NWS order
+const SEVERITY_RANK = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3 };
+const rank = (a) => (a.severity in SEVERITY_RANK ? SEVERITY_RANK[a.severity] : 4);
+const isUrgent = (a) => a.severity === "Extreme" || a.severity === "Severe";
+
+// NWS severity -> style. Colour is always paired with the icon and the event name.
+const SEVERITY_CLASS = {
+  Extreme: "extreme",
+  Severe: "severe",
+  Moderate: "moderate",
+  Minor: "minor",
+};
+
+/**
+ * National Weather Service alert banner across the top of the map.
+ * Hidden when there are no active alerts.
+ *
+ * @returns {JSX.Element|null} banner
+ */
+const AlertBanner = () => {
+  const { weatherAlerts } = useContext(AppContext);
+  const [index, setIndex] = useState(0);
+  const [now, setNow] = useState(Date.now());
+
+  // Re-check end times every 5 s so an expired alert leaves right away
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 5000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const active = (weatherAlerts || [])
+    .filter((a) => {
+      if (!a.ends) return true;
+      const t = Date.parse(a.ends);
+      return Number.isNaN(t) || t > now;
+    })
+    .map((a, i) => ({ a, i }))
+    .sort((x, y) => rank(x.a) - rank(y.a) || x.i - y.i)
+    .map((x) => x.a);
+  const count = active.length;
+  const signature = active.map((a) => `${a.event}|${a.ends}`).join(";");
+
+  // New or changed list: start again from the most severe
+  useEffect(() => {
+    setIndex(0);
+  }, [signature]);
+
+  const shown = Math.min(index, Math.max(count - 1, 0));
+  useEffect(() => {
+    if (count < 2) return undefined;
+    const ms = isUrgent(active[shown]) ? URGENT_MS : OTHER_MS;
+    const timer = setTimeout(() => setIndex((shown + 1) % count), ms);
+    return () => clearTimeout(timer);
+  }, [shown, count, signature]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!count) {
+    return null;
+  }
+  const alert = active[shown];
+  const cls = styles[SEVERITY_CLASS[alert.severity] || "minor"];
+  let until = "";
+  if (alert.ends) {
+    const d = new Date(alert.ends);
+    if (!Number.isNaN(d.getTime())) {
+      until = `Until ${format(d, "EEE h:mm a")}`;
+    }
+  }
+  const details = [until, alert.sender, count > 1 ? `${shown + 1} of ${count}` : ""]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <div className={`${styles.banner} ${cls}`}>
+      <div className={styles.icon}>
+        <InlineIcon icon={warningAlt} />
+      </div>
+      <div>
+        <div className={styles.event}>{alert.event}</div>
+        {details ? <div className={styles.details}>{details}</div> : null}
+      </div>
+    </div>
+  );
+};
+
+export default AlertBanner;

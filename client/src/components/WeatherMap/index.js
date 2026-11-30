@@ -8,6 +8,16 @@ import React, {
 import { Map, TileLayer, AttributionControl, Marker } from "react-leaflet";
 import PropTypes from "prop-types";
 import { AppContext } from "~/AppContext";
+import { RADAR_SCHEME, RADAR_OPTIONS, RADAR_OPACITY } from "~/services/radar";
+import TapConfirm from "~/components/TapConfirm";
+
+// Pi-friendly tiles: hold fewer off-screen tiles and load after a drag/zoom ends,
+// not continuously during it (the Pi Zero 2 W has 512 MB of RAM)
+const TILE_OPTIONS = {
+  keepBuffer: 1,
+  updateWhenIdle: true,
+  updateWhenZooming: false,
+};
 import debounce from "debounce";
 import axios from "axios";
 import styles from "./styles.css";
@@ -35,14 +45,21 @@ const WeatherMap = ({ zoom, dark }) => {
   } = useContext(AppContext);
   const mapRef = useRef();
 
+  // A tap only asks "Show weather here?"; the pin moves (and weather is
+  // fetched) only after the check mark is tapped. Stops stray touches.
+  const [pendingTap, setPendingTap] = useState(null);
   const mapClickHandler = useCallback(
     debounce((e) => {
-      const { lat: latitude, lng: longitude } = e.latlng;
-      const newCoords = { latitude, longitude };
-      setMapPosition(newCoords);
+      setPendingTap({ lat: e.latlng.lat, lng: e.latlng.lng });
     }, MAP_CLICK_DEBOUNCE_TIME),
-    [setMapPosition],
+    [],
   );
+  const confirmTap = useCallback(() => {
+    const tap = pendingTap;
+    setPendingTap(null);
+    if (tap) setMapPosition({ latitude: tap.lat, longitude: tap.lng });
+  }, [pendingTap, setMapPosition]);
+  const cancelTap = useCallback(() => setPendingTap(null), []);
 
   const [mapTimestamps, setMapTimestamps] = useState(null);
   const [mapTimestamp, setMapTimestamp] = useState(null);
@@ -151,19 +168,28 @@ const WeatherMap = ({ zoom, dark }) => {
         apiKey={mapApiKey}
         tileSize={512}
         zoomOffset={-1}
+        {...TILE_OPTIONS}
       />
       {mapTimestamp ? (
         <TileLayer
           attribution='<a href="https://www.rainviewer.com/">RainViewer</a>'
-          url={`https://tilecache.rainviewer.com${mapTimestamp.path}/512/{z}/{x}/{y}/6/1_1.png`}
-          opacity={0.3}
+          url={`https://tilecache.rainviewer.com${mapTimestamp.path}/512/{z}/{x}/{y}/${RADAR_SCHEME}/${RADAR_OPTIONS}.png`}
+          opacity={RADAR_OPACITY}
           tileSize={512}
           zoomOffset={-1}
           maxNativeZoom={8}
+          {...TILE_OPTIONS}
         />
       ) : null}
       {markerIsVisible && markerPosition ? (
         <Marker position={markerPosition} opacity={0.65}></Marker>
+      ) : null}
+      {pendingTap ? (
+        <TapConfirm
+          latlng={pendingTap}
+          onConfirm={confirmTap}
+          onCancel={cancelTap}
+        />
       ) : null}
     </Map>
   );

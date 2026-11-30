@@ -64,3 +64,21 @@
   margin-left: 2px;
   font-size: 8px;
 }
+
+.feels-like {
+  color: #fac775;
+}
+
+.uv-badge {
+  white-space: nowrap;
+  font-size: 11px;
+  padding: 0 4px;
+  border-radius: 3px;
+  line-height: 15px;
+}
+
+.uv-low { background: #b5d4f4; color: #042c53; }
+.uv-moderate { background: #fac775; color: #412402; }
+.uv-high { background: #ef9f27; color: #412402; }
+.uv-very-high { background: #d85a30; color: #ffffff; }
+.uv-extreme { background: #7f77dd; color: #ffffff; }
