@@ -10,6 +10,7 @@ const settingsCtrl = require("./settingsCtrl");
 const geolocationCtrl = require("./geolocationCtrl");
 const weatherCache = require("./weatherCache");
 const settingsAuth = require("./settingsAuth");
+const systemInfo = require("./systemInfo");
 
 const {
   getSettings,
@@ -64,6 +65,13 @@ app.get("/reverse-geo", settingsAuth.reverseGeo);
 app.get("/geolocation", getCoords);
 app.get("/weather", weatherCache.getWeather);
 app.get("/alerts", weatherCache.getAlerts);
+
+// info screen: read-only Pi facts, and a page of its own at /status
+app.get("/system", systemInfo.getSystem);
+app.get("/status", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.sendFile(path.join(`${__dirname}/${DIST_DIR}`, "index.html"));
+});
 
 weatherCache.start();
 settingsAuth.makeFilesPrivate();

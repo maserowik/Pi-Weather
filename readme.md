@@ -21,6 +21,7 @@ A fork of [elewin/pi-weather-station](https://github.com/elewin/pi-weather-stati
 - **Feels-like temperature and UV index badge** in the current conditions.
 - **Radar legend** and chart legends.
 - **"Show weather here?" confirm box** on map taps, so stray touches don't move the pin or use API calls.
+- **System info screen** (ⓘ button, or `http://<pi-address>:8080/status` from any browser): CPU per core and load, temperature, memory, swap, disk, uptime, throttling/under-voltage decoded, IP and Wi-Fi signal, logged-in users, and weather API calls used. Refreshes every 5 s while open. Read-only, no PIN.
 
 **Security**
 - **Settings PIN.** A 4-digit PIN is entered on an on-screen keypad. 5 wrong tries lock the keypad for 5 minutes, and closing settings locks it again.

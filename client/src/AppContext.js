@@ -45,6 +45,7 @@ export function AppContextProvider({ children }) {
   const [clockTime, setClockTime] = useState("12"); // 12h or 24h time for clock
   const [animateWeatherMap, setAnimateWeatherMap] = useState(false);
   const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   const [customLat, setCustomLat] = useState(null);
   const [customLon, setCustomLon] = useState(null);
   const [mouseHide, setMouseHide] = useState(false);
@@ -545,7 +546,16 @@ export function AppContextProvider({ children }) {
    * Toggles settings menu open/closed
    */
   function toggleSettingsMenuOpen() {
+    if (!settingsMenuOpen) setInfoOpen(false);
     setSettingsMenuOpen(!settingsMenuOpen);
+  }
+
+  /**
+   * Toggles the system info screen (closes settings when opening)
+   */
+  function toggleInfoOpen() {
+    if (!infoOpen) setSettingsMenuOpen(false);
+    setInfoOpen(!infoOpen);
   }
 
   /**
@@ -629,6 +639,9 @@ export function AppContextProvider({ children }) {
     settingsMenuOpen,
     setSettingsMenuOpen,
     toggleSettingsMenuOpen,
+    infoOpen,
+    setInfoOpen,
+    toggleInfoOpen,
     getCustomLatLon,
     customLat,
     customLon,

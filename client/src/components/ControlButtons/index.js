@@ -9,6 +9,7 @@ import roundLocationOn from "@iconify/icons-ic/round-location-on";
 import roundLocationOff from "@iconify/icons-ic/round-location-off";
 import playFilledAlt from "@iconify/icons-carbon/play-filled-alt";
 import stopFilledAlt from "@iconify/icons-carbon/stop-filled-alt";
+import baselineInfo from "@iconify/icons-ic/baseline-info";
 
 /**
  * Buttons group component
@@ -27,6 +28,8 @@ const ControlButtons = () => {
     toggleSettingsMenuOpen,
     settingsMenuOpen,
     mouseHide,
+    infoOpen,
+    toggleInfoOpen,
   } = useContext(AppContext);
 
   return (
@@ -51,6 +54,12 @@ const ControlButtons = () => {
       </div>
       <div onClick={() => setDarkMode(!darkMode)}>
         <InlineIcon icon={contrastIcon} />
+      </div>
+      <div
+        onClick={toggleInfoOpen}
+        className={`${infoOpen ? styles.buttonDown : ""}`}
+      >
+        <InlineIcon icon={baselineInfo} />
       </div>
       <div
         onClick={toggleSettingsMenuOpen}

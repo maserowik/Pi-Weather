@@ -475,8 +475,21 @@ async function getWeather(req, res) {
   }
 }
 
+/** Call budget for the info screen (read-only). */
+function getBudget() {
+  rollWindows();
+  return {
+    hour: state.hourCount,
+    hourLimit: HOUR_LIMIT,
+    day: state.dayCount,
+    dayLimit: DAY_LIMIT,
+    alerts: activeAlerts().length,
+  };
+}
+
 module.exports = {
   start,
   getWeather,
   getAlerts,
+  getBudget,
 };

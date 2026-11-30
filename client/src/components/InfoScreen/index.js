@@ -1,0 +1,276 @@
+import React, { useContext, useEffect, useState } from "react";
+import PropTypes from "prop-types";
+import axios from "axios";
+import { CSSTransition } from "react-transition-group";
+import { InlineIcon } from "@iconify/react";
+import closeSharp from "@iconify/icons-ion/close-sharp";
+import { AppContext } from "~/AppContext";
+import styles from "./styles.css";
+import "!style-loader!css-loader!../Settings/animations.css";
+
+const REFRESH_MS = 5000;
+
+/**
+ * Read-only system information about the Pi. Refreshes every 5 s while open;
+ * does nothing while closed. No PIN: it cannot change anything.
+ *
+ * @param {Object} props
+ * @param {Boolean} [props.standalone] full-page version at /status
+ * @returns {JSX.Element} Info screen
+ */
+const InfoScreen = ({ standalone }) => {
+  const { infoOpen, setInfoOpen, mouseHide } = useContext(AppContext);
+  const open = standalone || infoOpen;
+
+  return (
+    <CSSTransition
+      in={open}
+      unmountOnExit
+      timeout={standalone ? 0 : 300}
+      classNames="animate"
+    >
+      <div
+        className={`${styles.container} ${standalone ? styles.standalone : ""}`}
+      >
+        <div className={styles.header}>SYSTEM INFO</div>
+        {!standalone ? (
+          <div
+            className={`${styles.closeButton} ${
+              !mouseHide ? styles.showMouse : ""
+            }`}
+            onClick={() => setInfoOpen(false)}
+          >
+            <InlineIcon icon={closeSharp} />
+          </div>
+        ) : null}
+        <InfoBody />
+      </div>
+    </CSSTransition>
+  );
+};
+
+InfoScreen.propTypes = {
+  standalone: PropTypes.bool,
+};
+
+/**
+ * Fetches /system every 5 s while mounted
+ *
+ * @returns {JSX.Element} info content
+ */
+const InfoBody = () => {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      axios
+        .get("/system")
+        .then((res) => {
+          if (alive) {
+            setData(res.data);
+            setError(false);
+          }
+        })
+        .catch(() => alive && setError(true));
+    load();
+    const t = setInterval(load, REFRESH_MS);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+
+  if (!data) {
+    return (
+      <div className={styles.loading}>
+        {error ? "Could not reach the Pi" : "Loading…"}
+      </div>
+    );
+  }
+
+  const m = data.memory || {};
+  const memUsed = m.memTotal - m.memAvailable;
+  const swapUsed = m.swapTotal - m.swapFree;
+  const b = data.weatherBudget || {};
+  const wifi = (data.network && data.network.wifi) || {};
+  const addrs = (data.network && data.network.addresses) || [];
+  const thr = data.throttled || {};
+
+  return (
+    <div className={styles.grid}>
+      <Section title="SYSTEM">
+        <Row label="Name" value={data.hostname} />
+        <Row label="Up" value={formatUptime(data.uptimeSec)} />
+        <Row
+          label="Updated"
+          value={`${new Date(data.at).toLocaleTimeString()}${
+            error ? " (connection lost)" : ""
+          }`}
+        />
+      </Section>
+
+      <Section title="POWER / THROTTLING">
+        {!thr.available ? (
+          <Row label="Status" value="Not available" />
+        ) : thr.flags.length === 0 ? (
+          <Row label="Status" value="OK – no problems since boot" />
+        ) : (
+          thr.flags.map((f) => (
+            <div key={f} className={styles.warn}>
+              {"⚠"} {f}
+            </div>
+          ))
+        )}
+        <Row label="Code" value={thr.raw || "–"} />
+      </Section>
+
+      <Section title="CPU">
+        {data.cpu.map((p, i) => (
+          <Bar key={i} label={`Core ${i}`} pct={p} text={`${p}%`} />
+        ))}
+        <Row label="Load" value={data.load.join("  ")} />
+        <Row
+          label="Temp"
+          value={
+            data.tempC === null
+              ? "–"
+              : `${data.tempC} °C / ${Math.round(
+                  (data.tempC * 9) / 5 + 32
+                )} °F`
+          }
+        />
+      </Section>
+
+      <Section title="MEMORY">
+        <Bar
+          label="RAM"
+          pct={pct(memUsed, m.memTotal)}
+          text={`${mb(memUsed)} / ${mb(m.memTotal)} MB`}
+        />
+        <Bar
+          label="Swap"
+          pct={pct(swapUsed, m.swapTotal)}
+          text={
+            m.swapTotal
+              ? `${mb(swapUsed)} / ${mb(m.swapTotal)} MB`
+              : "none"
+          }
+        />
+        {data.disk ? (
+          <Bar
+            label="Disk"
+            pct={pct(data.disk.used, data.disk.total)}
+            text={`${gb(data.disk.used)} / ${gb(data.disk.total)} GB`}
+          />
+        ) : null}
+      </Section>
+
+      <Section title="NETWORK">
+        {addrs.map((a) => (
+          <Row key={a.iface} label={a.iface} value={a.address} />
+        ))}
+        <Row label="Wi-Fi" value={wifi.ssid || "–"} />
+        <Row
+          label="Signal"
+          value={
+            wifi.signal === null || wifi.signal === undefined
+              ? "–"
+              : `${wifi.signal} dBm (${signalWord(wifi.signal)})`
+          }
+        />
+      </Section>
+
+      <Section title="WEATHER API">
+        <Bar
+          label="Hour"
+          pct={pct(b.hour, b.hourLimit)}
+          text={`${b.hour} / ${b.hourLimit}`}
+        />
+        <Bar
+          label="Today"
+          pct={pct(b.day, b.dayLimit)}
+          text={`${b.day} / ${b.dayLimit}`}
+        />
+        <Row label="NWS alerts" value={String(b.alerts)} />
+      </Section>
+
+      <Section title="LOGGED IN" wide>
+        {data.users.length === 0 ? (
+          <Row label="" value="nobody" />
+        ) : (
+          data.users.map((u, i) => (
+            <Row
+              key={i}
+              label={u.user}
+              value={`${u.terminal}  since ${u.since}  from ${u.from}`}
+            />
+          ))
+        )}
+      </Section>
+    </div>
+  );
+};
+
+const Section = ({ title, children, wide }) => (
+  <div className={`${styles.section} ${wide ? styles.wide : ""}`}>
+    <div className={styles.sectionTitle}>{title}</div>
+    {children}
+  </div>
+);
+Section.propTypes = {
+  title: PropTypes.string,
+  children: PropTypes.node,
+  wide: PropTypes.bool,
+};
+
+const Row = ({ label, value }) => (
+  <div className={styles.row}>
+    <span className={styles.label}>{label}</span>
+    <span className={styles.value}>{value}</span>
+  </div>
+);
+Row.propTypes = { label: PropTypes.string, value: PropTypes.string };
+
+const Bar = ({ label, pct: p, text }) => (
+  <div className={styles.row}>
+    <span className={styles.label}>{label}</span>
+    <span className={styles.barTrack}>
+      <span
+        className={styles.barFill}
+        style={{ width: `${Math.max(0, Math.min(100, p))}%` }}
+      />
+    </span>
+    <span className={styles.barText}>{text}</span>
+  </div>
+);
+Bar.propTypes = {
+  label: PropTypes.string,
+  pct: PropTypes.number,
+  text: PropTypes.string,
+};
+
+function pct(a, b) {
+  return b ? Math.round((100 * a) / b) : 0;
+}
+function mb(bytes) {
+  return Math.round((bytes || 0) / 1048576);
+}
+function gb(bytes) {
+  return ((bytes || 0) / 1073741824).toFixed(1);
+}
+function formatUptime(sec) {
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const mi = Math.floor((sec % 3600) / 60);
+  return `${d ? `${d} d ` : ""}${h} h ${mi} m`;
+}
+function signalWord(dbm) {
+  if (dbm >= -55) return "excellent";
+  if (dbm >= -67) return "good";
+  if (dbm >= -75) return "fair";
+  return "weak";
+}
+
+export default InfoScreen;

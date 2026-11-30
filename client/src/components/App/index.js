@@ -5,6 +5,7 @@ import { AppContext } from "~/AppContext";
 import WeatherMap from "~/components/WeatherMap";
 import InfoPanel from "~/components/InfoPanel";
 import Settings from "~/components/Settings";
+import InfoScreen from "~/components/InfoScreen";
 import AlertBanner from "~/components/AlertBanner";
 import RadarLegend from "~/components/RadarLegend";
 
@@ -25,11 +26,20 @@ const App = () => {
     weatherAlerts,
   } = useContext(AppContext);
 
+  // http://<pi>:8080/status shows only the info screen
+  const statusPage =
+    typeof window !== "undefined" && window.location.pathname === "/status";
+
   useEffect(() => {
+    if (statusPage) return;
     getCustomLatLon();
     getBrowserGeo();
     loadStoredData();
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (statusPage) {
+    return <InfoScreen standalone />;
+  }
 
   return (
     <div
@@ -40,6 +50,7 @@ const App = () => {
       <div className={styles.container}>
         <div className={styles.settingsContainer}>
           <Settings />
+          <InfoScreen />
         </div>
         <div
           className={`${styles.weatherMap} map-container ${
