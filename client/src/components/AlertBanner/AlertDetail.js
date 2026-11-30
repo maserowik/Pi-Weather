@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { format } from "date-fns";
 import styles from "./detail.css";
+import { endsIn } from "./timeLeft";
 
 const IDLE_CLOSE_MS = 2 * 60 * 1000; // back to the map if nobody touches it
 
@@ -32,14 +33,28 @@ const AlertDetail = ({
   const alert = alerts[index];
   const count = alerts.length;
 
+  const deadlineRef = useRef(Date.now() + IDLE_CLOSE_MS);
+  const [now, setNow] = useState(Date.now());
+
   const touch = () => {
     clearTimeout(idleRef.current);
+    deadlineRef.current = Date.now() + IDLE_CLOSE_MS;
+    setNow(Date.now());
     idleRef.current = setTimeout(onClose, IDLE_CLOSE_MS);
   };
   useEffect(() => {
     touch();
-    return () => clearTimeout(idleRef.current);
+    // 1-second tick for the "Closes in" countdown (only while this view is open)
+    const tick = setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      clearTimeout(idleRef.current);
+      clearInterval(tick);
+    };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const closeSec = Math.max(0, Math.ceil((deadlineRef.current - now) / 1000));
+  const closesIn = `Closes in ${Math.floor(closeSec / 60)}:${String(closeSec % 60).padStart(2, "0")}`;
+  const left = endsIn(alert.ends, now);
 
   // new alert shown: back to the top of its text
   useEffect(() => {
@@ -85,6 +100,7 @@ const AlertDetail = ({
             {from ? `From ${from}` : ""}
             {from && until ? "  →  " : ""}
             {until ? `Until ${until}` : ""}
+            {left ? `  \u00B7  ${left}` : ""}
           </div>
         ) : null}
         {alert.areaDesc ? <div>Areas: {alert.areaDesc}</div> : null}
@@ -127,6 +143,9 @@ const AlertDetail = ({
         ) : (
           <div />
         )}
+        <div className={styles.closes} aria-live="off">
+          {closesIn}
+        </div>
         <div className={styles.group}>
           <div className={btn} onClick={() => scroll(-1)} aria-label="Scroll up">
             {"▲"}

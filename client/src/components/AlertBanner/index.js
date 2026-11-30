@@ -5,6 +5,7 @@ import warningAlt from "@iconify/icons-carbon/warning-alt";
 import { format } from "date-fns";
 import styles from "./styles.css";
 import AlertDetail from "./AlertDetail";
+import { endsIn } from "./timeLeft";
 
 // Several alerts take turns: urgent ones stay up longer
 const URGENT_MS = 12 * 1000; // Extreme, Severe
@@ -77,6 +78,8 @@ const AlertBanner = () => {
     const d = new Date(alert.ends);
     if (!Number.isNaN(d.getTime())) {
       until = `Until ${format(d, "EEE h:mm a")}`;
+      const left = endsIn(alert.ends, now);
+      if (left) until += ` \u00B7 ${left}`;
     }
   }
   const details = [until, alert.sender, count > 1 ? `${shown + 1} of ${count}` : ""]

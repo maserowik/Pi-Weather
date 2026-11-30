@@ -214,7 +214,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.3.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.4.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -300,6 +300,7 @@ Open `http://pi-weather:8080` in any browser on the home network. The system inf
 - Banner across the top of the map, sorted by severity; several alerts take turns (Extreme/Severe 12 s, others 5 s)
 - Extreme and Severe alerts pulse
 - Tap the banner for the full text: severity, urgency, certainty, areas, times, description, "what to do", and issuing office
+- The banner and full view show how long each alert has left ("ends in 31 h 6 m"); the full view shows "Closes in 1:55" and closes itself after 2 minutes untouched
 - The Pi checks every 5 minutes, and every minute while an alert is active
 - Expired alerts leave the banner within 5 seconds
 
@@ -454,7 +455,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** November 2026  
-**Version:** 3.3.0
+**Version:** 3.4.0
 
 ---
 

@@ -8,7 +8,7 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-First release of the kiosk edition, built on elewin's Pi Weather Station v3.0.2. It covers versions 3.1.0 to 3.3.0, all released on this date. The app now runs as an unattended kiosk on a Raspberry Pi Zero 2 W with a 7" 1024×600 touchscreen. Weather is fetched once on the Pi and shared by every screen within the Tomorrow.io free plan, settings are protected by a PIN, and API keys stay on the Pi.
+First release of the kiosk edition, built on elewin's Pi Weather Station v3.0.2. It covers versions 3.1.0 to 3.4.0, all released on this date. The app now runs as an unattended kiosk on a Raspberry Pi Zero 2 W with a 7" 1024×600 touchscreen. Weather is fetched once on the Pi and shared by every screen within the Tomorrow.io free plan, settings are protected by a PIN, and API keys stay on the Pi.
 
 ---
 
@@ -146,61 +146,66 @@ First release of the kiosk edition, built on elewin's Pi Weather Station v3.0.2.
 - ‹ › page through several alerts, and ▲ ▼ scroll long text.
 - The banner pauses while the view is open. The view closes with ✕, after 2 minutes untouched, or when its alert expires.
 
-**6. Settings PIN Keypad**
+**6. Alert Countdowns**
+
+- The banner and the full view show how long each alert has left, e.g. "ends in 31 h 6 m" (minutes only under an hour, days and hours from 2 days).
+- The full view shows its auto-close timer, "Closes in 1:55", counting down from 2:00. Tapping ‹ › ▲ ▼ restarts it.
+
+**7. Settings PIN Keypad**
 
 - On-screen 4-digit keypad over the settings page. It shows tries left and the lockout countdown.
 
-**7. "Show Weather Here?" on Map Taps**
+**8. "Show Weather Here?" on Map Taps**
 
 - A tap shows a confirm box. The pin moves, and API calls happen, only after ✓. The box closes by itself after 5 seconds. This stops stray touches from using calls.
 
-**8. System Information Screen**
+**9. System Information Screen**
 
 - ⓘ button next to the gear, and a page at `/status`. Refreshes every 5 seconds only while open. Warnings use ⚠ and words.
 
-**9. Today at a Glance**
+**10. Today at a Glance**
 
 - One plain-words line from the hourly forecast, e.g. *"High 78° at 3 PM · rain 2–6 PM (70%) · gusts to 40 mph"*. From 5 PM it describes the night, e.g. *"Tonight: low 42° · clear · no rain"*. It follows the unit and clock settings.
 
-**10. Sun Arc**
+**11. Sun Arc**
 
 - Under the clock: where the sun is between sunrise and sunset, with daylight left or time to sunrise.
 
-**11. Moon Phase**
+**12. Moon Phase**
 
 - 28-step moon icon, phase name and % lit, calculated on the device from sun and moon positions. Within 2% of astronomical tables over 2026.
 
 #### Changed
 
-**12. Lighter Map Tiles**
+**13. Lighter Map Tiles**
 
 - Leaflet `keepBuffer: 1`, `updateWhenIdle`, and no updates while zooming, for the Pi Zero 2 W's 512 MB.
 
-**13. Layout**
+**14. Layout**
 
 - The clock area sizes to its contents. Charts are 73 px tall, so the panel fits 600 px even when the glance line wraps to two lines.
 
 #### Bug Fixes
 
-**14. Double Fetch on Map Moves**
+**15. Double Fetch on Map Moves**
 
 - Moving the map position fetched the weather twice. It now fetches once.
 
-**15. Glance High Uses the Measured Temperature**
+**16. Glance High Uses the Measured Temperature**
 
 - The glance line used only the hourly forecast, so it could say "High 74° at 3 PM" while it was already 77°. When the measured temperature is at or above the forecast high, it now says "High 77° now".
 
-**16. Sunrise/Sunset Date**
+**17. Sunrise/Sunset Date**
 
 - Sunrise/sunset is requested for the device's own date. Without it, the service could answer for the UTC date, which in Arizona is already tomorrow from 5 PM. That switched the night icon early near sunset.
 
-**17. Alert Banner Accepts Taps**
+**18. Alert Banner Accepts Taps**
 
 - Taps on the banner went through to the map. The banner now handles them.
 
 #### Cleanup
 
-**18. Removed Unused Code From the Original App**
+**19. Removed Unused Code From the Original App**
 
 - `DailyChart` and `HourlyChart` (replaced by the toggle charts).
 - `CurrentWeather/openweathermap_index.js` (from the OpenWeatherMap days).
@@ -224,7 +229,7 @@ First release of the kiosk edition, built on elewin's Pi Weather Station v3.0.2.
 
 ### Documentation
 
-**README.md — Version 3.3.0**
+**README.md — Version 3.4.0**
 
 - Rewritten in a single logical flow: Purpose, Scope, Prerequisites, Installation (9 steps), Verify Installation, Configuration, Usage, Features, Weather Call Budget, Security, Updating, Building, Troubleshooting, Support, Credits, Revision Control, License.
 - Kiosk installation for Raspberry Pi OS Lite (Trixie), including SSH deploy keys, the systemd service, Openbox/surf, swappiness and Wi-Fi power saving.
