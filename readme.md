@@ -151,7 +151,7 @@ Then copy `client/dist/bundle.min.js` to the Pi.
 
 ---
 
-The original project's readme follows.
+The original project's readme follows. Some of it doesn't apply to this edition: the app already serves your whole network (no need to edit `server/index.js`), API keys are no longer readable from the settings page, and setup on the Pi is covered above.
 
 
 # Pi Weather Station
