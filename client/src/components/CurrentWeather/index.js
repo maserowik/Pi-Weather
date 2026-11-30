@@ -1,5 +1,6 @@
 import React, { useContext } from "react";
 import { AppContext } from "~/AppContext";
+import Glance from "~/components/Glance";
 import styles from "./styles.css";
 import {
   convertTemp,
@@ -122,6 +123,7 @@ const CurrentWeather = () => {
               {weatherDesc ? " \u00b7 " : ""}Feels {feelsLike}{"\u00b0"}
             </span>
           ) : null}
+          <Glance />
         </div>
       </div>
     );

@@ -6,6 +6,13 @@ import axios from "axios";
 
 export const AppContext = createContext();
 
+/** today's date on this device, YYYY-MM-DD */
+function localDate() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 const TEMP_UNIT_STORAGE_KEY = "tempUnit";
 const SPEED_UNIT_STORAGE_KEY = "speedUnit";
 const LENGTH_UNIT_STORAGE_KEY = "lengthUnit";
@@ -459,7 +466,9 @@ export function AppContextProvider({ children }) {
 
       axios
         .get(
-          `https://api.sunrise-sunset.org/json?lat=${latitude}&lng=${longitude}&formatted=0`
+          // explicit local date: without it the service may use the UTC date,
+          // which in Arizona is already tomorrow from 5 PM
+          `https://api.sunrise-sunset.org/json?lat=${latitude}&lng=${longitude}&formatted=0&date=${localDate()}`
         )
         .then((res) => {
           const { results } = res?.data;

@@ -21,6 +21,7 @@ See [CHANGELOG.md](CHANGELOG.md) for what changed and when.
   - wind/gusts
   - UV/cloud cover
 - **Feels-like temperature and UV index badge** in the current conditions.
+- **Today at a glance** line (e.g. *"High 78° at 3 PM · rain 2–6 PM (70%)"*, or *"Tonight: low 42° · clear"* from 5 PM), a **sun arc** showing daylight left or time to sunrise, and the **moon phase** with % lit. None of these use API calls.
 - **Radar legend** and chart legends.
 - **"Show weather here?" confirm box** on map taps, so stray touches don't move the pin or use API calls.
 - **System info screen** (ⓘ button, or `http://<pi-address>:8080/status` from any browser): CPU per core and load, temperature, memory, swap, disk, uptime, throttling/under-voltage decoded, IP and Wi-Fi signal, logged-in users, and weather API calls used. Refreshes every 5 s while open. Read-only, no PIN.

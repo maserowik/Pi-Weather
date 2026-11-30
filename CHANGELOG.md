@@ -3,6 +3,25 @@
 All notable changes to this kiosk edition of Pi Weather Station.
 Versions before 3.1.0 are [elewin/pi-weather-station](https://github.com/elewin/pi-weather-station).
 
+## [3.3.0] - 2026-11-30
+
+### Added
+- **Today at a glance:** one plain-words line under the current conditions, built from the hourly forecast. No extra API calls.
+  - Daytime: e.g. *"High 78° at 3 PM · rain 2–6 PM (70%) · gusts to 40 mph"*.
+  - From 5 PM: e.g. *"Tonight: low 42° · clear · no rain"*.
+  - Mentions rain or snow (snow when it's at or below freezing), breezy or gusty wind, and otherwise says it's a quiet day.
+  - Follows your °F/°C, mph/m/s and 12/24-hour settings. Busy days may wrap to a second line, never more.
+- **Sun arc:** under the clock, an arc from sunrise to sunset shows where the sun is now, plus "4 h 40 m daylight left". After sunset it shows "Sunrise in ~11 h 6 m".
+- **Moon phase:** the moon's shape (28 steps), phase name and % lit, next to the sun line.
+  - Calculated on the device from sun and moon positions (no internet).
+  - Checked against an astronomy library: within 2% over 2026, with phase names on the right days.
+
+### Changed
+- The 4 charts are 12 px shorter each (73 px) to make room. The clock area now sizes to its contents.
+
+### Fixed
+- Sunrise/sunset is requested for the device's own date. Without it, the service could answer with the UTC date, which in Arizona is already tomorrow from 5 PM. That made the night icon (and now the sun arc) switch early near sunset.
+
 ## [3.2.0] - 2026-11-30
 
 ### Added
