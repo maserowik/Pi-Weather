@@ -100,6 +100,10 @@ First release of the kiosk edition, built on elewin v3.0.2.
 - Changing the map position no longer fetches the weather twice.
 - NWS alerts that expire between checks are removed on time.
 
-## [3.0.2] and earlier
+## [3.0.2] - 2026-05-04 (elewin)
+- Updated to use the latest [Tomorrow.io](https://www.tomorrow.io/) API, other bug fixes.
 
-See the original project: [elewin/pi-weather-station](https://github.com/elewin/pi-weather-station).
+## [2.0.0] - 2021-01-22 (elewin)
+- Now uses the [Tomorrow.io](https://www.tomorrow.io/) (formerly ClimaCell) API v4. For ClimaCell API v3 keys, use [Pi Weather Station v1](https://github.com/elewin/pi-weather-station/releases/tag/v1.0).
+
+Earlier history: see the original project, [elewin/pi-weather-station](https://github.com/elewin/pi-weather-station).
