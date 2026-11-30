@@ -3,6 +3,8 @@
 
 A fork of [elewin/pi-weather-station](https://github.com/elewin/pi-weather-station) (MIT license, credit and license below), set up as a stand-alone touchscreen kiosk on a **Raspberry Pi Zero 2 W** with a **Waveshare 7" HDMI touchscreen (1024×600)**. It also runs fine on bigger Pis and any browser on your network.
 
+See [CHANGELOG.md](CHANGELOG.md) for what changed and when.
+
 ## What this fork adds
 
 **Weather data and API budget**
@@ -110,7 +112,34 @@ Tested on **Raspberry Pi OS Lite 64-bit (Debian 13 "Trixie")** with Node.js 26.
    echo "vm.swappiness=180" | sudo tee /etc/sysctl.d/99-swappiness.conf && sudo sysctl --system
    ```
 
+9. **Keep Wi-Fi awake.** With Wi-Fi power saving on, the Pi can drop off the network for other devices (no SSH or VNC) while the screen keeps working. Turn it off for good:
+   ```
+   printf '[connection]\nwifi.powersave = 2\n' | sudo tee /etc/NetworkManager/conf.d/wifi-powersave-off.conf
+   ```
+   After the next reboot, `iw wlan0 get power_save` should say `off`.
+
 Logs: `journalctl -u pi-weather -f`. Each 5-minute pull logs the hour and day call counts.
+
+## Updating
+
+```
+cd ~/pi-weather-station && git pull
+sudo systemctl restart pi-weather   # if anything under server/ changed
+sudo reboot                         # if the page (client/dist) changed, so the kiosk loads it
+```
+Your `settings.json`, `settings-auth.json` (PIN) and `weather-cache.json` are never touched by `git pull`: they're listed in `.gitignore`.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| Other computers can't find `pi-weather` by name after a reboot, but its IP address works | Avahi saw a name conflict and renamed the Pi (check `journalctl -u avahi-daemon -b \| grep "Host name is"`, which shows `Pi-Weather-2.local`). Fix: `sudo systemctl restart avahi-daemon` |
+| Can't SSH, VNC or ping the Pi on and off, while the screen keeps working | Wi-Fi power saving. See setup step 9 |
+| Touchscreen is slow (1–3 s) after sitting idle | Normal on 512 MB. Swappiness 180 (setup step 8) makes it much better |
+| Kiosk still shows an old version after an update | Reboot. If it was installed before the `no-store` change: `pkill surf; rm -rf ~/.surf/cache; sudo reboot` |
+| Info screen says throttling "Not available" | The app's user can't run `vcgencmd`. Add it to the `video` group: `sudo usermod -aG video weather`, then reboot |
+| Settings keypad says "Locked: try again in …" | 5 wrong PINs. Wait out the 5 minutes, or reset the PIN over SSH with `node server/setPin.js` |
+| Weather stops updating, log says "budget reached" | The hourly or daily Tomorrow.io limit was hit, often from map taps on other places. It resumes at the next hour (or at 00:00 UTC for the daily limit) |
 
 ## Building the page yourself
 

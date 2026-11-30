@@ -1,0 +1,64 @@
+# Changelog
+
+All notable changes to this kiosk edition of Pi Weather Station.
+Versions before 3.1.0 are [elewin/pi-weather-station](https://github.com/elewin/pi-weather-station).
+
+## [3.1.1] - 2026-11-30
+
+### Added
+- **System info screen.** Open it with the ⓘ button next to the gear, or at `http://<pi-address>:8080/status` from any browser. It shows:
+  - machine name, uptime, per-core CPU and load, temperature
+  - memory, swap, disk
+  - throttling and under-voltage decoded into plain words
+  - IP address and Wi-Fi signal
+  - logged-in users
+  - weather API calls used this hour and today
+
+  It refreshes every 5 seconds only while open, makes no weather API calls, and is read-only (no PIN).
+- New read-only `/system` endpoint (`server/systemInfo.js`).
+- Readme: Wi-Fi power-saving setup step, "Updating" and "Troubleshooting" sections.
+
+### Fixed
+- Logged-in users now read correctly on Debian 13. It prints SSH logins as two words (`sshd pts/0`), which shifted the columns.
+
+## [3.1.0] - 2026-11-30
+
+First release of the kiosk edition, built on elewin v3.0.2.
+
+### Added
+- **Pi-side weather cache.** The Pi fetches on a fixed schedule and serves every screen from the cache; browsers never call Tomorrow.io directly.
+  - Current conditions every 5 minutes (:00, :05 … :55), hourly every hour, daily every 6 hours.
+  - Budget guard: stops at 22 calls/hour and 470/day (Tomorrow.io free plan is 25/500). Normal use is about 13/hour.
+  - Survives restarts (`weather-cache.json`); a tapped location is fetched on demand and kept for 10 minutes.
+- **NWS alerts banner** (api.weather.gov, US only, no key).
+  - Sorted by severity, rotating 12 s for Extreme/Severe and 5 s for others; Extreme and Severe pulse.
+  - Checked every 5 minutes, and every minute while an alert is active, then back to the 5-minute schedule. Expired alerts drop off on time.
+- **Four charts**, each toggling between 24 hours and 5 days (tap, or automatic every 20 s):
+  - temperature/precipitation
+  - dew point/humidity
+  - wind/gusts
+  - UV/cloud cover
+- Feels-like temperature and UV index badge (Low / Mod / High / V High / Extreme).
+- Radar legend (RainViewer Universal Blue) and chart legends.
+- **Settings PIN.** 4-digit on-screen keypad. 5 wrong tries lock the keypad for 5 minutes, and closing settings locks it again. The PIN is stored hashed (scrypt + salt) in `settings-auth.json` and set over SSH with `node server/setPin.js`.
+- "Show weather here?" confirm box on map taps: the pin moves (and API calls happen) only after ✓. It closes by itself after 5 s.
+- Readme: kiosk setup guide for Raspberry Pi OS Lite (Trixie), Openbox + surf, systemd service.
+
+### Changed
+- The server listens on the whole network (port 8080) instead of `localhost` only, for kiosk and remote viewing.
+- Tomorrow.io and LocationIQ keys are no longer sent to browsers: they show as `••••••••`, and saving with the dots keeps the stored key. Reverse geocoding goes through the Pi (`/reverse-geo`).
+- Map tiles load more lightly (`keepBuffer: 1`, update when idle) for the Pi Zero 2 W's 512 MB of RAM.
+- The app's own files are served `Cache-Control: no-store`, so the kiosk browser never shows a stale page after an update.
+
+### Security
+- The server refuses all settings changes (POST/PUT/PATCH/DELETE) without an unlock token once a PIN is set.
+- `settings.json`, `settings-auth.json` and `weather-cache.json` are written readable by their owner only (mode 600).
+- `.gitignore` covers the keys, the PIN hash, the weather cache and local backups.
+
+### Fixed
+- Changing the map position no longer fetches the weather twice.
+- NWS alerts that expire between checks are removed on time.
+
+## [3.0.2] and earlier
+
+See the original project: [elewin/pi-weather-station](https://github.com/elewin/pi-weather-station).
