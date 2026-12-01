@@ -196,6 +196,11 @@ Raise swappiness, which makes the touchscreen much more responsive after the kio
 echo "vm.swappiness=180" | sudo tee /etc/sysctl.d/99-swappiness.conf
 sudo sysctl --system
 ```
+Double the compressed swap (zram), from 1× to 2× RAM, for headroom on a 512 MB Pi. It is compressed memory, not swap on the SD card:
+```bash
+sudo mkdir -p /etc/rpi/swap.conf.d
+printf '[Zram]\nRamMultiplier=2\n' | sudo tee /etc/rpi/swap.conf.d/90-zram-size.conf
+```
 Turn off Wi-Fi power saving, so the Pi stays reachable over SSH and VNC:
 ```bash
 printf '[connection]\nwifi.powersave = 2\n' | sudo tee /etc/NetworkManager/conf.d/wifi-powersave-off.conf
@@ -214,7 +219,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.4.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.5.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -227,6 +232,13 @@ Expected: `page 200`. From another computer, open `http://pi-weather:8080`.
 iw wlan0 get power_save
 ```
 Expected: `Power save: off`. From another computer, `ping pi-weather` should get replies.
+
+### Memory Check
+```bash
+swapon --show
+free -m
+```
+Expected: `/dev/zram0` about `830M` in size (after Step 9 and a reboot), and a few dozen MB or more under `available`.
 
 ---
 
@@ -318,6 +330,12 @@ One plain-words line from the hourly forecast, e.g. *"High 78° at 3 PM · rain 
 - An arc from sunrise to sunset shows where the sun is now, with daylight left, or time to sunrise after sunset
 - The moon's shape, phase name and % lit, calculated on the Pi (within 2% of astronomical tables)
 
+### Radar Animation and Nightly Refresh
+- ▶ animates the last radar frames; ■ stops it. The setting is remembered in the browser, so it survives reloads and reboots
+- The page reloads itself every night at 3:00 AM (a few seconds of blank screen). This hands back memory the animation builds up over a day
+
+> **Note:** On a Pi Zero 2 W, a running radar animation makes the kiosk browser's memory grow by about 30 MB a night. The nightly reload returns it. With the animation stopped, memory stays flat.
+
 ### System Information Screen
 Read-only, refreshed every 5 seconds while open:
 - Machine name, uptime, CPU per core and load, temperature
@@ -403,6 +421,11 @@ Commit the rebuilt `client/dist/bundle.min.js`, then update the Pi.
 - Normal on 512 MB of memory
 - Swappiness 180 ([Step 9](#step-9--performance-and-network-tuning)) makes it much better
 
+**Memory or swap nearly full (`free -m` shows little available, `swapon --show` near its size)**
+- Usually from the radar animation running for many hours. The nightly 3:00 AM reload returns the memory
+- To free it now without rebooting: `pkill -HUP surf` (reloads the kiosk page)
+- Make sure zram is doubled ([Step 9](#step-9--performance-and-network-tuning))
+
 **Kiosk still shows the old version after an update**
 - Reboot the Pi
 - If it was installed before version 3.1.0: `pkill surf; rm -rf ~/.surf/cache; sudo reboot`
@@ -455,7 +478,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** November 2026  
-**Version:** 3.4.0
+**Version:** 3.5.0
 
 ---
 

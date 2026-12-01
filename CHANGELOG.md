@@ -4,6 +4,54 @@ All notable changes to this project are documented in this file. Entries are org
 
 ---
 
+## [2026-12-01]
+
+### Overview
+
+Version 3.5.0. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting is remembered across reloads. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
+
+---
+
+### Page (client/src)
+
+#### Features Added
+
+**1. Nightly Page Reload**
+
+- The page reloads itself every night at 3:00 AM local time (a few seconds of blank screen).
+- Measured on the Pi: a reload returned the kiosk page from 190 MB to 146 MB (RAM plus swap) after a night of radar animation. That's the same size as a fresh start.
+
+**2. Radar Animation Remembered**
+
+- The ▶/■ setting is saved in the browser, like the unit and clock settings. The animation keeps running after the nightly reload or a reboot. Before, a reload always turned it off.
+
+---
+
+### Documentation
+
+**README.md — Version 3.5.0**
+
+- Step 9: double the zram swap (`RamMultiplier=2` in a drop-in file).
+- New Memory Check under Verify Installation.
+- New Features section: Radar Animation and Nightly Refresh.
+- New troubleshooting entry: memory or swap nearly full.
+
+---
+
+### Testing Notes
+
+**Memory on the Pi Zero 2 W (kiosk page = WebKitWebProcess, RAM plus swap)**
+
+- Radar animation off: flat at 147 MB over 2 hours.
+- Radar animation on overnight: 152 MB → 190 MB over about 13.5 hours (fastest in the first hours). No crashes or out-of-memory kills, but swap reached 82% full.
+- zram compresses this memory about 5.6 to 1: 328 MB of swapped data used only 59 MB of RAM. That is why doubling zram is cheap.
+
+**Sunrise/Sunset Date Fix Confirmed**
+
+- After 5 PM Arizona time, the request without a date returned the next day's sunset (`2026-12-02T00:20 UTC`). The request with the local date returned today's (`2026-12-01T00:20 UTC`). The bug was real and the fix works.
+
+---
+
 ## [2026-11-30]
 
 ### Overview
@@ -248,7 +296,8 @@ First release of the kiosk edition, built on elewin's Pi Weather Station v3.0.2.
 - After sunset, "Sunrise in" is estimated from today's sunrise plus 24 hours, which can be off by a minute or two.
 - Expired alerts are not kept. An alert that ended while nobody was looking cannot be reopened.
 - After a quick reboot, avahi may rename the Pi to `Pi-Weather-2.local`. Run `sudo systemctl restart avahi-daemon` to fix it.
-- Sunrise/sunset comes from the version 1 sunrise-sunset.org API. The local-date fix should be checked on the kiosk between 5:00 PM and sunset.
+- Sunrise/sunset comes from the version 1 sunrise-sunset.org API. The local-date fix was confirmed on 2026-12-01.
+- A running radar animation makes the kiosk page's memory grow slowly. See 2026-12-01 for the nightly reload.
 
 ---
 

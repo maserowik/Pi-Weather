@@ -11,6 +11,22 @@ import RadarLegend from "~/components/RadarLegend";
 
 import "!style-loader!css-loader!./overrides.css";
 
+// The radar animation makes the kiosk browser's memory grow slowly (about
+// 30 MB a night on a Pi Zero 2 W). A reload hands it all back, so the page
+// reloads itself once a night while nobody is looking.
+const NIGHTLY_RELOAD_HOUR = 3; // 3 AM local time
+
+/**
+ * @param {Date} now
+ * @returns {Number} ms until the next NIGHTLY_RELOAD_HOUR:00
+ */
+export function msUntilNightlyReload(now = new Date()) {
+  const next = new Date(now);
+  next.setHours(NIGHTLY_RELOAD_HOUR, 0, 0, 0);
+  if (next <= now) next.setDate(next.getDate() + 1);
+  return next - now;
+}
+
 /**
  * Main component
  *
@@ -29,6 +45,11 @@ const App = () => {
   // http://<pi>:8080/status shows only the info screen
   const statusPage =
     typeof window !== "undefined" && window.location.pathname === "/status";
+
+  useEffect(() => {
+    const t = setTimeout(() => window.location.reload(), msUntilNightlyReload());
+    return () => clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     if (statusPage) return;

@@ -18,6 +18,7 @@ const SPEED_UNIT_STORAGE_KEY = "speedUnit";
 const LENGTH_UNIT_STORAGE_KEY = "lengthUnit";
 const CLOCK_UNIT_STORAGE_KEY = "clockTime";
 const MOUSE_HIDE_STORAGE_KEY = "mouseHide";
+const ANIMATE_STORAGE_KEY = "animateWeatherMap";
 
 /**
  * App context provider
@@ -50,7 +51,14 @@ export function AppContextProvider({ children }) {
   const [speedUnit, setSpeedUnit] = useState("mph"); // mph or ms for m/s
   const [lengthUnit, setLengthUnit] = useState("in"); // in or mm
   const [clockTime, setClockTime] = useState("12"); // 12h or 24h time for clock
-  const [animateWeatherMap, setAnimateWeatherMap] = useState(false);
+  // remembered in the browser, so the nightly reload keeps the radar animating
+  const [animateWeatherMap, setAnimateWeatherMap] = useState(() => {
+    try {
+      return window.localStorage.getItem(ANIMATE_STORAGE_KEY) === "true";
+    } catch (e) {
+      return false;
+    }
+  });
   const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [customLat, setCustomLat] = useState(null);
@@ -548,7 +556,13 @@ export function AppContextProvider({ children }) {
    * Toggles weather map animation on/off
    */
   function toggleAnimateWeatherMap() {
-    setAnimateWeatherMap(!animateWeatherMap);
+    const next = !animateWeatherMap;
+    setAnimateWeatherMap(next);
+    try {
+      window.localStorage.setItem(ANIMATE_STORAGE_KEY, String(next));
+    } catch (e) {
+      // storage unavailable: the setting just isn't remembered
+    }
   }
 
   /**
