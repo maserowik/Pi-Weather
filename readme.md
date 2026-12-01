@@ -13,16 +13,17 @@ A stand-alone weather kiosk for a Raspberry Pi Zero 2 W with a 7" 1024×600 HDMI
 5. [Verify Installation](#verify-installation)
 6. [Configuration](#configuration)
 7. [Usage](#usage)
-8. [Features](#features)
-9. [Weather Call Budget](#weather-call-budget)
-10. [Security](#security)
-11. [Updating](#updating)
-12. [Building the Page from Source](#building-the-page-from-source)
-13. [Troubleshooting](#troubleshooting)
-14. [Support](#support)
-15. [Credits](#credits)
-16. [Revision Control](#revision-control)
-17. [License](#license)
+8. [Everyday Commands](#everyday-commands)
+9. [Features](#features)
+10. [Weather Call Budget](#weather-call-budget)
+11. [Security](#security)
+12. [Updating](#updating)
+13. [Building the Page from Source](#building-the-page-from-source)
+14. [Troubleshooting](#troubleshooting)
+15. [Support](#support)
+16. [Credits](#credits)
+17. [Revision Control](#revision-control)
+18. [License](#license)
 
 ---
 
@@ -299,6 +300,102 @@ On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit
 Open `http://pi-weather:8080` in any browser on the home network. The system information page is at `http://pi-weather:8080/status`.
 
 > **Note:** Every screen is served from the Pi's weather cache. Opening more screens does not use more Tomorrow.io calls, except when a screen moves the pin to another place.
+
+---
+
+## Everyday Commands
+
+Run these on the Pi over SSH unless marked **PC**. Replace `192.168.77.227` with your Pi's address (or use `pi-weather`).
+
+### Screenshot of the Kiosk Screen
+Install once:
+```bash
+sudo apt install -y scrot
+```
+Take a screenshot of what the touchscreen shows:
+```bash
+DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority scrot -o /tmp/kiosk.png && ls -l /tmp/kiosk.png
+```
+A normal screenshot is a few hundred KB. A file of only a few KB is a blank screen, usually because the page was still loading.
+
+**PC (Windows PowerShell)** — copy it to Downloads and open it:
+```powershell
+scp weather@192.168.77.227:/tmp/kiosk.png $HOME\Downloads\kiosk.png
+start $HOME\Downloads\kiosk.png
+```
+
+### Did the Pi Reboot?
+```bash
+uptime
+who -b
+last -x reboot | head -3
+journalctl -u pi-weather -b | grep started
+```
+`uptime` shows how long since the last start, `who -b` the time it started, `last` the recent reboots, and the journal line the app version that started.
+
+### Memory and Swap
+```bash
+free -m
+swapon --show
+zramctl
+for p in $(pgrep -f WebKitWebProcess); do awk -v p=$p '/^VmRSS|^VmSwap/{s+=$2} END{printf "kiosk page %s: %d MB (RAM + swap)\n", p, s/1024}' /proc/$p/status; done
+ps -eo pid,rss,comm --sort=-rss | head -8
+```
+The kiosk page (WebKitWebProcess) is normally about 150 MB right after a start or the nightly reload. `zramctl` shows how well swap is compressed (DATA vs COMPR).
+
+### Pi Health
+```bash
+vcgencmd measure_temp
+vcgencmd get_throttled
+uptime
+iw wlan0 link | grep -E "SSID|signal"
+df -h /
+```
+`get_throttled` should be `throttled=0x0`. Anything else means low power or overheating. The info screen (ⓘ) shows the same facts decoded into plain words.
+
+### Kiosk Display
+Reload the kiosk page (frees its memory, picks up a new page after `git pull`):
+```bash
+pkill -HUP surf
+```
+Check which display the kiosk uses (it should be `:0`):
+```bash
+ls /tmp/.X11-unix/
+for p in $(pgrep surf); do tr '\0' '\n' < /proc/$p/environ | grep -E "^DISPLAY"; done
+```
+
+### Weather App
+```bash
+systemctl is-active pi-weather
+journalctl -u pi-weather -n 20 --no-pager      # last 20 log lines
+journalctl -u pi-weather -f                    # follow the log live, Ctrl+C to stop
+sudo systemctl restart pi-weather              # restart the server only
+cd ~/pi-weather-station && git log --oneline -1 && sha256sum client/dist/bundle.min.js | cut -c1-8
+```
+Update status (the same data as the info screen's UPDATES section):
+```bash
+curl -s localhost:8080/system | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin)['updates'], indent=1))"
+```
+
+### Network
+**PC (Windows)** — check the Pi answers, forcing IPv4:
+```powershell
+ping -4 pi-weather
+```
+On the Pi:
+```bash
+hostname -I
+iw wlan0 get power_save
+journalctl -u avahi-daemon -b | grep "Host name is"
+sudo systemctl restart avahi-daemon            # if the name became Pi-Weather-2
+```
+
+### Restart and Shut Down
+```bash
+sudo reboot
+sudo shutdown -h now
+```
+After `shutdown`, wait until the green light stops blinking before unplugging the power.
 
 ---
 
