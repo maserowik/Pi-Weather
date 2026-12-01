@@ -8,7 +8,7 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.5.0 and 3.6.0. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
+Versions 3.5.0 to 3.7.0. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
 
 ---
 
@@ -30,16 +30,36 @@ Versions 3.5.0 and 3.6.0. Overnight testing on the Pi Zero 2 W showed the radar 
 - The map's centre and zoom are saved whenever it stops moving. A reload or reboot opens the map exactly where it was left, e.g. a whole-USA view. Before, it always returned to zoom 9 around home.
 - The home arrow still pans back to home and keeps the current zoom.
 
+**4. Updates on the Info Screen**
+
+- New UPDATES section: Pi system packages waiting (and how many are security updates, with the date of the package list), and whether GitHub has a newer version of this app (version and number of commits).
+- Display only. Nothing is installed or pulled.
+
+---
+
+### server/updateCheck.js (new)
+
+#### Features Added
+
+**1. Background Update Check**
+
+- Pi system: counts `apt list --upgradable` at the lowest CPU priority. It takes about 20 seconds on a Pi Zero 2 W, so it only runs when the package list or the installed packages change (checked every 10 minutes by file date).
+- Weather app: `git fetch` every 6 hours, then counts commits on GitHub this copy doesn't have. SSH runs in batch mode, so it never waits for a password.
+- First check 2 minutes after start, to leave the Pi alone while it boots. A failed check keeps the last answer and reports the error.
+- `/system` (info screen data) now includes the update status.
+
 ---
 
 ### Documentation
 
-**README.md — Version 3.6.0**
+**README.md — Version 3.7.0**
 
 - Step 9: double the zram swap (`RamMultiplier=2` in a drop-in file).
 - New Memory Check under Verify Installation.
 - New Features section: Radar Animation and Nightly Refresh.
 - New troubleshooting entry: memory or swap nearly full.
+- Step 9: let the daily apt timer refresh the package list (`APT::Periodic::Update-Package-Lists "1"`). It was off on Raspberry Pi OS, so the list was days old.
+- System Information Screen and Updating: waiting updates, and how to install Pi system updates.
 
 ---
 

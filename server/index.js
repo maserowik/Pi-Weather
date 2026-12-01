@@ -11,6 +11,7 @@ const geolocationCtrl = require("./geolocationCtrl");
 const weatherCache = require("./weatherCache");
 const settingsAuth = require("./settingsAuth");
 const systemInfo = require("./systemInfo");
+const updateCheck = require("./updateCheck");
 
 const {
   setSetting,
@@ -73,4 +74,5 @@ app.get("/status", (req, res) => {
 });
 
 weatherCache.start();
+updateCheck.start();
 settingsAuth.makeFilesPrivate();

@@ -196,6 +196,11 @@ const InfoBody = () => {
         <Row label="NWS alerts" value={String(b.alerts)} />
       </Section>
 
+      <Section title="UPDATES" wide>
+        <Row label="Pi system" value={systemUpdateText(data.updates)} />
+        <Row label="App" value={appUpdateText(data.updates)} />
+      </Section>
+
       <Section title="LOGGED IN" wide>
         {data.users.length === 0 ? (
           <Row label="" value="nobody" />
@@ -265,6 +270,41 @@ function formatUptime(sec) {
   const h = Math.floor((sec % 86400) / 3600);
   const mi = Math.floor((sec % 3600) / 60);
   return `${d ? `${d} d ` : ""}${h} h ${mi} m`;
+}
+function shortDate(iso) {
+  return iso
+    ? new Date(iso).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+      })
+    : "?";
+}
+function systemUpdateText(u) {
+  const s = u && u.system;
+  if (!s || s.waiting === undefined) {
+    return s && s.error ? `check failed: ${s.error}` : "checking…";
+  }
+  const count = s.waiting
+    ? `${s.waiting} waiting (${s.security} security)`
+    : "up to date";
+  return `${count} · list from ${shortDate(s.listsDate)}${
+    s.error ? " · last check failed" : ""
+  }`;
+}
+function appUpdateText(u) {
+  const a = u && u.app;
+  if (!a) return "checking…";
+  if (a.behind === null) {
+    return a.error ? `check failed: ${a.error}` : `v${a.running} · checking…`;
+  }
+  const status = a.behind
+    ? `${a.latest ? `v${a.latest}` : "newer version"} available (${
+        a.behind
+      } commit${a.behind === 1 ? "" : "s"}) · running v${a.running}`
+    : `up to date (v${a.running})`;
+  return `${status} · GitHub checked ${shortDate(a.fetchedAt)}${
+    a.error ? " · last check failed" : ""
+  }`;
 }
 function signalWord(dbm) {
   if (dbm >= -55) return "excellent";

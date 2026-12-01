@@ -205,6 +205,10 @@ Turn off Wi-Fi power saving, so the Pi stays reachable over SSH and VNC:
 ```bash
 printf '[connection]\nwifi.powersave = 2\n' | sudo tee /etc/NetworkManager/conf.d/wifi-powersave-off.conf
 ```
+Let the daily apt timer refresh the package list, so the info screen's update count stays current. This only downloads the list; it never installs anything:
+```bash
+echo 'APT::Periodic::Update-Package-Lists "1";' | sudo tee /etc/apt/apt.conf.d/20refresh-lists
+```
 Reboot:
 ```bash
 sudo reboot
@@ -219,7 +223,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.6.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.7.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -345,6 +349,7 @@ Read-only, refreshed every 5 seconds while open:
 - IP address and Wi-Fi signal
 - Logged-in users
 - Weather API calls used this hour and today
+- Updates waiting: Pi system packages (with how many are security updates) and newer versions of this app on GitHub. Display only; nothing is installed. The Pi count is refreshed when the package list changes, and GitHub is checked every 6 hours
 
 ---
 
@@ -385,6 +390,11 @@ cd ~/pi-weather-station
 git pull
 sudo systemctl restart pi-weather   # if anything under server/ changed
 sudo reboot                         # if the page (client/dist) changed
+```
+
+Pi system updates, when the info screen shows some waiting:
+```bash
+sudo apt update && sudo apt full-upgrade
 ```
 
 > **Note:** `git pull` never touches `settings.json`, `settings-auth.json` or `weather-cache.json`. They are listed in `.gitignore`.
@@ -478,8 +488,8 @@ For issues or questions:
 
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
-**Last Updated:** November 2026  
-**Version:** 3.6.0
+**Last Updated:** December 2026  
+**Version:** 3.7.0
 
 ---
 
