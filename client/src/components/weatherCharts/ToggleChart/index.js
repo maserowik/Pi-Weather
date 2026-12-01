@@ -45,6 +45,9 @@ const lineColors = (darkMode) =>
     ? { main: "#f0a04b", second: "#5aa9e6" }
     : { main: "#ba7517", second: "#2f6fb0" };
 
+// fixed axis widths (px) so every chart's plot starts and ends at the same place
+const AXIS_WIDTH = { left: 48, right: 30 };
+
 // right-axis numbers match the dashed blue line
 const rightAxisColor = (darkMode) => lineColors(darkMode).second;
 
@@ -109,9 +112,13 @@ const chartOptions = ({ kind, range, units, darkMode }) => {
           display: true,
           position: "left",
           id: "y-axis-1",
+          afterFit: (scale) => {
+            scale.width = AXIS_WIDTH.left;
+          },
           ticks: {
             ...tickStyle,
             maxTicksLimit: 3,
+            precision: 0, // whole numbers only, so labels fit the fixed width
             callback: (val) => tickLabel(val, k.left.unit, units),
           },
         },
@@ -120,10 +127,15 @@ const chartOptions = ({ kind, range, units, darkMode }) => {
           display: !k.right.sameAxis,
           position: "right",
           id: "y-axis-2",
+          // keeps its width even when hidden (wind), so all four charts line up
+          afterFit: (scale) => {
+            scale.width = AXIS_WIDTH.right;
+          },
           ticks: {
             ...tickStyle,
             fontColor: rightAxisColor(darkMode),
             maxTicksLimit: 3,
+            precision: 0,
             suggestedMin: 0,
             callback: (val) => tickLabel(val, k.right.unit, units),
           },
