@@ -378,6 +378,7 @@ journalctl -u pi-weather -n 20 --no-pager      # last 20 log lines
 journalctl -u pi-weather -f                    # follow the log live, Ctrl+C to stop
 journalctl -u pi-weather -b --no-pager         # everything since the last start
 journalctl -u pi-weather --since "1 hour ago" --no-pager
+journalctl -u pi-weather -b --no-pager | grep "\[settings\]"   # PIN lockouts and file-permission problems
 sudo systemctl restart pi-weather              # restart the server only
 cd ~/pi-weather-station && git log --oneline -1 && sha256sum client/dist/bundle.min.js | cut -c1-8
 ```
@@ -584,6 +585,7 @@ Commit the rebuilt `client/dist/bundle.min.js`, then update the Pi.
 
 **Keypad says "Locked: try again in …"**
 - 5 wrong PINs were entered. Wait out the 5 minutes
+- The log shows each lockout: `journalctl -u pi-weather -b --no-pager | grep "\[settings\]"` (look for `5 wrong PINs: unlocking blocked for 300 s`)
 - Forgotten PIN: set a new one over SSH with `node server/setPin.js`
 
 **System information says throttling "Not available"**
