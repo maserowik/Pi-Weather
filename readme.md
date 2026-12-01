@@ -545,6 +545,11 @@ Commit the rebuilt `client/dist/bundle.min.js`, then update the Pi.
 - Reboot the Pi
 - If it was installed before version 3.1.0: `pkill surf; rm -rf ~/.surf/cache; sudo reboot`
 
+**Kiosk screenshot is blank (the file is only a few KB)**
+- It was taken while the page was still loading, e.g. right after a reboot or `pkill -HUP surf`
+- Wait about a minute and take it again ([Everyday Commands](#everyday-commands))
+- If it is still blank, run the display check there: the kiosk should be on `:0`
+
 **Place name shows coordinates instead of the town**
 - No LocationIQ key is set, or the key is invalid
 - Test on the Pi: `curl -s "http://localhost:8080/reverse-geo?lat=33.4484&lon=-112.0740"`
@@ -558,6 +563,11 @@ Commit the rebuilt `client/dist/bundle.min.js`, then update the Pi.
 **System information says throttling "Not available"**
 - The app's user cannot run `vcgencmd`
 - Fix: `sudo usermod -aG video weather`, then reboot
+
+**System information shows "checking…" under UPDATES**
+- Normal for about 3 minutes after a start: the first check waits 2 minutes, then the Pi count takes about 20 seconds
+- If it stays that way, run the update status command ([Everyday Commands](#everyday-commands)) and look at `error`
+- "check failed: Permission denied (publickey)" means the Pi's SSH key no longer works with GitHub ([Step 4](#step-4--repository-access-ssh))
 
 ### Weather Data Issues
 
