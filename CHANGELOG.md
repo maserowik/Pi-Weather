@@ -8,7 +8,7 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Version 3.5.0. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting is remembered across reloads. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
+Versions 3.5.0 and 3.6.0. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
 
 ---
 
@@ -25,11 +25,16 @@ Version 3.5.0. Overnight testing on the Pi Zero 2 W showed the radar animation m
 
 - The ▶/■ setting is saved in the browser, like the unit and clock settings. The animation keeps running after the nightly reload or a reboot. Before, a reload always turned it off.
 
+**3. Map View Remembered**
+
+- The map's centre and zoom are saved whenever it stops moving. A reload or reboot opens the map exactly where it was left, e.g. a whole-USA view. Before, it always returned to zoom 9 around home.
+- The home arrow still pans back to home and keeps the current zoom.
+
 ---
 
 ### Documentation
 
-**README.md — Version 3.5.0**
+**README.md — Version 3.6.0**
 
 - Step 9: double the zram swap (`RamMultiplier=2` in a drop-in file).
 - New Memory Check under Verify Installation.

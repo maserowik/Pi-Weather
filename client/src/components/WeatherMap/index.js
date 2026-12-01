@@ -22,6 +22,8 @@ import debounce from "debounce";
 import axios from "axios";
 import styles from "./styles.css";
 
+const MAP_VIEW_STORAGE_KEY = "mapView"; // remembered centre and zoom
+
 /**
  * Weather map
  *
@@ -44,6 +46,30 @@ const WeatherMap = ({ zoom, dark }) => {
     animateWeatherMap,
   } = useContext(AppContext);
   const mapRef = useRef();
+
+  // Remember the map's centre and zoom in the browser, so a reload or reboot
+  // (including the nightly 3 AM reload) opens the map where it was left.
+  const [savedView] = useState(() => {
+    try {
+      const v = JSON.parse(window.localStorage.getItem(MAP_VIEW_STORAGE_KEY));
+      return v && Number.isFinite(v.lat) && Number.isFinite(v.lng) && Number.isFinite(v.zoom)
+        ? v
+        : null;
+    } catch (e) {
+      return null;
+    }
+  });
+  const saveView = useCallback((e) => {
+    try {
+      const c = e.target.getCenter();
+      window.localStorage.setItem(
+        MAP_VIEW_STORAGE_KEY,
+        JSON.stringify({ lat: c.lat, lng: c.lng, zoom: e.target.getZoom() })
+      );
+    } catch (err) {
+      // storage unavailable: the view just isn't remembered
+    }
+  }, []);
 
   // A tap only asks "Show weather here?"; the pin moves (and weather is
   // fetched) only after the check mark is tapped. Stops stray touches.
@@ -150,8 +176,9 @@ const WeatherMap = ({ zoom, dark }) => {
   return (
     <Map
       ref={mapRef}
-      center={[latitude, longitude]}
-      zoom={zoom}
+      center={savedView ? [savedView.lat, savedView.lng] : [latitude, longitude]}
+      zoom={savedView ? savedView.zoom : zoom}
+      onMoveend={saveView}
       style={{ width: "100%", height: "100%" }}
       attributionControl={false}
       touchZoom={true}

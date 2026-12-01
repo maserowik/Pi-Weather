@@ -219,7 +219,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.5.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.6.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -333,6 +333,7 @@ One plain-words line from the hourly forecast, e.g. *"High 78° at 3 PM · rain 
 ### Radar Animation and Nightly Refresh
 - ▶ animates the last radar frames; ■ stops it. The setting is remembered in the browser, so it survives reloads and reboots
 - The page reloads itself every night at 3:00 AM (a few seconds of blank screen). This hands back memory the animation builds up over a day
+- The map's zoom and position are also remembered, so it reopens where you left it after the reload or a reboot
 
 > **Note:** On a Pi Zero 2 W, a running radar animation makes the kiosk browser's memory grow by about 30 MB a night. The nightly reload returns it. With the animation stopped, memory stays flat.
 
@@ -478,7 +479,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** November 2026  
-**Version:** 3.5.0
+**Version:** 3.6.0
 
 ---
 
