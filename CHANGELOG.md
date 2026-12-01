@@ -60,7 +60,7 @@ Versions 3.5.0 to 3.7.0. Overnight testing on the Pi Zero 2 W showed the radar a
 - New troubleshooting entry: memory or swap nearly full.
 - Step 9: let the daily apt timer refresh the package list (`APT::Periodic::Update-Package-Lists "1"`). It was off on Raspberry Pi OS, so the list was days old.
 - System Information Screen and Updating: waiting updates, and how to install Pi system updates.
-- New Everyday Commands section: kiosk screenshot and copying it to a PC, checking a reboot, memory and swap (including the kiosk page size), Pi health, reloading the kiosk, app logs and version, update status, network checks, and restart/shut down.
+- New Everyday Commands section: kiosk screenshot and copying it to a PC, checking a reboot, crash and out-of-memory check, memory and swap (including the kiosk page size), Pi health, reloading the kiosk, app logs and version, update status, network checks, and restart/shut down.
 
 ---
 

@@ -328,10 +328,17 @@ start $HOME\Downloads\kiosk.png
 ```bash
 uptime
 who -b
-last -x reboot | head -3
 journalctl -u pi-weather -b | grep started
 ```
-`uptime` shows how long since the last start, `who -b` the time it started, `last` the recent reboots, and the journal line the app version that started.
+`uptime` shows how long since the last start, `who -b` the time it started, and the journal line the app version that started.
+
+### Crash and Out-of-Memory Check
+```bash
+journalctl -b -k --no-pager | grep -iE "out of memory|oom-kill|killed process" || echo "no OOM kills"
+journalctl -u pi-weather -b --no-pager | grep -iE "error|exited|failed" || echo "no app errors"
+systemctl show pi-weather -p NRestarts
+```
+Expected: `no OOM kills`, `no app errors` and `NRestarts=0`. These cover the time since the last start only: the Pi's log is kept in memory and cleared by a reboot.
 
 ### Memory and Swap
 ```bash
