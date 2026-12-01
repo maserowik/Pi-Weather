@@ -7,7 +7,6 @@ import {
 } from "~/services/conversions";
 
 import { InlineIcon } from "@iconify/react";
-import degreesIcon from "@iconify/icons-wi/degrees";
 import nightClear from "@iconify/icons-wi/night-clear";
 import daySunny from "@iconify/icons-wi/day-sunny";
 import dayCloudy from "@iconify/icons-wi/day-cloudy";
@@ -64,8 +63,7 @@ const CurrentWeather = () => {
           className={styles.currentTemp}
           style={{ color: tempColor(temperature, darkMode) }}
         >
-          {convertTemp(temperature, tempUnit)}
-          <InlineIcon icon={degreesIcon} />
+          {convertTemp(temperature, tempUnit)}°
         </div>
         <div className={styles.iconContainer}>
           <div className={styles.weatherIcon}>

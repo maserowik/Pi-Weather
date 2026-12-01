@@ -8,7 +8,7 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.5.0 to 3.8.0. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates, and the right-hand panel has a new framed look. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
+Versions 3.5.0 to 3.8.1. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates, and the right-hand panel has a new framed look. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
 
 ---
 
@@ -44,6 +44,12 @@ Versions 3.5.0 to 3.8.0. Overnight testing on the Pi Zero 2 W showed the radar a
 - Charts: solid orange main line and dashed blue second line (no red or green, and told apart by line style too), and 3 axis labels instead of 4.
 - The four charts share the space left over, so a two-line glance still fits. Charts are about 59–63 px tall instead of 73.
 
+#### Bugs Fixed
+
+**1. Gap Between the Temperature and the ° (3.8.1)**
+
+- The ° after the big temperature was an icon whose drawing starts 43% of the way across its box, so there was a 23 px empty gap before it, and the ring was only 6 px. It is now a typed °, right next to the number, like "Feels 73°".
+
 ---
 
 ### server/updateCheck.js (new)
@@ -69,7 +75,7 @@ Versions 3.5.0 to 3.8.0. Overnight testing on the Pi Zero 2 W showed the radar a
 
 ### Documentation
 
-**README.md — Version 3.8.0**
+**README.md — Version 3.8.1**
 
 - Step 9: double the zram swap (`RamMultiplier=2` in a drop-in file).
 - New Memory Check under Verify Installation.
