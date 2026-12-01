@@ -38,13 +38,15 @@ const KINDS = {
   },
 };
 
-const chartColors = {
-  blue: "rgba(63, 127, 191, 0.5)",
-  gray: "rgba(127, 127, 127, 0.5)",
-};
+// solid orange main line, dashed blue second line: told apart by colour
+// and by line style, never by red/green
+const lineColors = (darkMode) =>
+  darkMode
+    ? { main: "#f0a04b", second: "#5aa9e6" }
+    : { main: "#ba7517", second: "#2f6fb0" };
 
 // right-axis numbers match the dashed blue line
-const rightAxisColor = (darkMode) => (darkMode ? "#8fbfef" : "#2f6fb0");
+const rightAxisColor = (darkMode) => lineColors(darkMode).second;
 
 const convert = (val, unit, { tempUnit, speedUnit }) => {
   if (val === undefined || val === null) return null;
@@ -109,7 +111,7 @@ const chartOptions = ({ kind, range, units, darkMode }) => {
           id: "y-axis-1",
           ticks: {
             ...tickStyle,
-            maxTicksLimit: 4,
+            maxTicksLimit: 3,
             callback: (val) => tickLabel(val, k.left.unit, units),
           },
         },
@@ -121,7 +123,7 @@ const chartOptions = ({ kind, range, units, darkMode }) => {
           ticks: {
             ...tickStyle,
             fontColor: rightAxisColor(darkMode),
-            maxTicksLimit: 4,
+            maxTicksLimit: 3,
             suggestedMin: 0,
             callback: (val) => tickLabel(val, k.right.unit, units),
           },
@@ -170,8 +172,9 @@ const ToggleChart = ({ kind, range, onTap }) => {
           label: k.left.label,
           data: intervals.map((e) => convert(e.values[k.left.field], k.left.unit, units)),
           yAxisID: "y-axis-1",
-          borderColor: chartColors.gray,
-          backgroundColor: chartColors.gray,
+          borderColor: lineColors(darkMode).main,
+          backgroundColor: lineColors(darkMode).main,
+          borderWidth: 2,
           fill: false,
         },
         {
@@ -179,14 +182,15 @@ const ToggleChart = ({ kind, range, onTap }) => {
           label: k.right.label,
           data: intervals.map((e) => convert(e.values[rightField], k.right.unit, units)),
           yAxisID: k.right.sameAxis ? "y-axis-1" : "y-axis-2",
-          borderColor: chartColors.blue,
-          backgroundColor: chartColors.blue,
+          borderColor: lineColors(darkMode).second,
+          backgroundColor: lineColors(darkMode).second,
+          borderWidth: 1.5,
           borderDash: [5, 3],
           fill: false,
         },
       ],
     };
-  }, [source, kind, range, clockTime, tempUnit, speedUnit]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [source, kind, range, clockTime, tempUnit, speedUnit, darkMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!chartData) {
     return null;
@@ -199,13 +203,13 @@ const ToggleChart = ({ kind, range, onTap }) => {
         </span>
         <span className={styles.legendItem}>
           <svg width="18" height="6" aria-hidden="true">
-            <line x1="0" y1="3" x2="18" y2="3" stroke={chartColors.gray} strokeWidth="2" />
+            <line x1="0" y1="3" x2="18" y2="3" stroke={lineColors(darkMode).main} strokeWidth="2" />
           </svg>
           {KINDS[kind].legend[range][0]}
         </span>
         <span className={styles.legendItem} style={{ color: rightAxisColor(darkMode) }}>
           <svg width="18" height="6" aria-hidden="true">
-            <line x1="0" y1="3" x2="18" y2="3" stroke={chartColors.blue} strokeWidth="2" strokeDasharray="5 3" />
+            <line x1="0" y1="3" x2="18" y2="3" stroke={lineColors(darkMode).second} strokeWidth="2" strokeDasharray="5 3" />
           </svg>
           {KINDS[kind].legend[range][1]}
         </span>

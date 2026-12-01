@@ -1,6 +1,5 @@
 import React, { useContext } from "react";
 import { AppContext } from "~/AppContext";
-import Glance from "~/components/Glance";
 import styles from "./styles.css";
 import {
   convertTemp,
@@ -61,56 +60,46 @@ const CurrentWeather = () => {
 
     return (
       <div className={styles.container}>
-        <div className={styles.currentTemp}>
+        <div
+          className={styles.currentTemp}
+          style={{ color: tempColor(temperature, darkMode) }}
+        >
           {convertTemp(temperature, tempUnit)}
           <InlineIcon icon={degreesIcon} />
         </div>
         <div className={styles.iconContainer}>
           <div className={styles.weatherIcon}>
-            {weatherIcon ? <InlineIcon icon={weatherIcon} /> : null}
+            {weatherIcon ? (
+              <InlineIcon
+                icon={weatherIcon}
+                style={
+                  weatherIcon === daySunny
+                    ? { color: darkMode ? "#fac775" : "#ba7517" }
+                    : undefined
+                }
+              />
+            ) : null}
           </div>
         </div>
         <div className={styles.stats}>
-          <div>
-            <div className={styles.statItem}>
-              <div>
-                <InlineIcon
-                  icon={precipitationType === 2 ? snowIcon : rainIcon}
-                />
-              </div>
-              <div>{precipitationProbability}%</div>
-            </div>
-            <div className={styles.statItem}>
-              <div>
-                <InlineIcon icon={cloudIcon} />
-              </div>
-              <div>{parseInt(cloudCover)}%</div>
-            </div>
-            <div className={styles.statItem}>
-              <div>
-                <InlineIcon icon={strongWind} />
-              </div>
-              <div className={styles.textUnit}>
-                <div>{convertSpeed(windSpeed, speedUnit)}</div>
-                <div className={styles.statUnit}>
-                  {speedUnit === "mph" ? " mph" : " m/s"}
-                </div>
-              </div>
-            </div>
-            <div className={styles.statItem}>
-              <div>
-                <InlineIcon icon={humidityAlt} />
-              </div>
-              <div>{parseInt(humidity)}%</div>
-            </div>
-            {uv ? (
-              <div className={styles.statItem}>
-                <div className={styles.uviLabel}>UV</div>
-                <div className={`${styles.uvBadge} ${styles[uv.cls]}`}>
-                  {Math.round(uvIndex)} {uv.label}
-                </div>
-              </div>
-            ) : null}
+          <div className={styles.statGrid}>
+            <InlineIcon icon={precipitationType === 2 ? snowIcon : rainIcon} />
+            <span className={styles.statLabel}>
+              {precipitationType === 2 ? "Snow" : "Rain"}
+            </span>
+            <span>{precipitationProbability}%</span>
+            <InlineIcon icon={cloudIcon} />
+            <span className={styles.statLabel}>Clouds</span>
+            <span>{parseInt(cloudCover)}%</span>
+            <InlineIcon icon={strongWind} />
+            <span className={styles.statLabel}>Wind</span>
+            <span className={styles.textUnit}>
+              {convertSpeed(windSpeed, speedUnit)}
+              <span>{speedUnit === "mph" ? " mph" : " m/s"}</span>
+            </span>
+            <InlineIcon icon={humidityAlt} />
+            <span className={styles.statLabel}>Humid</span>
+            <span>{parseInt(humidity)}%</span>
           </div>
         </div>
         <div className={styles.description}>
@@ -123,7 +112,11 @@ const CurrentWeather = () => {
               {weatherDesc ? " \u00b7 " : ""}Feels {feelsLike}{"\u00b0"}
             </span>
           ) : null}
-          <Glance />
+          {uv ? (
+            <span className={`${styles.uvBadge} ${styles[uv.cls]}`}>
+              UV {Math.round(uvIndex)} {uv.label}
+            </span>
+          ) : null}
         </div>
       </div>
     );
@@ -131,6 +124,29 @@ const CurrentWeather = () => {
     return <div></div>;
   }
 };
+
+/**
+ * Big temperature tint: blue when cold, plain from 50-60 °F, warming to
+ * orange by 90 °F. Blue and orange only (no red/green), and the number
+ * itself always carries the meaning.
+ *
+ * @param {Number} celsius temperature from the API
+ * @param {Boolean} darkMode dark or light panel
+ * @returns {String} css colour
+ */
+function tempColor(celsius, darkMode) {
+  if (celsius === undefined || celsius === null) return undefined;
+  const f = (celsius * 9) / 5 + 32;
+  const cold = darkMode ? [133, 183, 235] : [24, 95, 165];
+  const plain = darkMode ? [246, 246, 244] : [58, 57, 56];
+  const hot = darkMode ? [240, 160, 75] : [186, 117, 23];
+  const mix = (a, b, t) =>
+    a.map((v, i) => Math.round(v + (b[i] - v) * Math.min(1, Math.max(0, t))));
+  let c = plain;
+  if (f < 50) c = mix(plain, cold, (50 - f) / 10);
+  else if (f > 60) c = mix(plain, hot, (f - 60) / 30);
+  return `rgb(${c.join(", ")})`;
+}
 
 /**
  * UV index level (WHO scale). Colour is paired with a word, never colour alone.

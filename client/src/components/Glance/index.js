@@ -26,7 +26,7 @@ const Glance = () => {
   const currentTemp =
     currentWeatherData?.data?.timelines?.[0]?.intervals?.[0]?.values?.temperature;
   const text = buildGlance(all, new Date(), { tempUnit, speedUnit, clockTime }, currentTemp);
-  return text ? <div className={styles.glance}>{text}</div> : null;
+  return text ? <div className={`${styles.glance} panel-frame`}>{text}</div> : null;
 };
 
 /**

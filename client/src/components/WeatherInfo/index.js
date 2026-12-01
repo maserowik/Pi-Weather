@@ -4,6 +4,7 @@ import { AppContext } from "~/AppContext";
 import styles from "./styles.css";
 import LocationName from "~/components/LocationName";
 import CurrentWeather from "~/components/CurrentWeather";
+import Glance from "~/components/Glance";
 import ToggleChart from "~/components/weatherCharts/ToggleChart";
 
 // Weather comes from the Pi's cache (server/weatherCache.js), which refreshes
@@ -129,22 +130,23 @@ const WeatherInfo = () => {
   if (currentWeatherData) {
     return (
       <div className={styles.container}>
-        <div className={styles.location}>
-          <LocationName />
-        </div>
-        <div>
+        <div className="panel-frame">
+          <div className={styles.location}>
+            <LocationName />
+          </div>
           <CurrentWeather />
         </div>
-        <div className={styles.weatherChart}>
+        <Glance />
+        <div className={`${styles.weatherChart} panel-frame`}>
           <ToggleChart kind="temp" range={chartRange} onTap={onChartTap} />
         </div>
-        <div className={styles.weatherChart}>
+        <div className={`${styles.weatherChart} panel-frame`}>
           <ToggleChart kind="humidity" range={chartRange} onTap={onChartTap} />
         </div>
-        <div className={styles.weatherChart}>
+        <div className={`${styles.weatherChart} panel-frame`}>
           <ToggleChart kind="wind" range={chartRange} onTap={onChartTap} />
         </div>
-        <div className={styles.weatherChart}>
+        <div className={`${styles.weatherChart} panel-frame`}>
           <ToggleChart kind="uv" range={chartRange} onTap={onChartTap} />
         </div>
       </div>

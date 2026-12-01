@@ -1,5 +1,8 @@
 .container {
-  padding: 0px 10px;
+  padding: 0;
+  height: calc(100% - 12px); /* stay clear of the buttons, which overlap the last 10 px row */
+  display: flex;
+  flex-direction: column;
 }
 
 .location {
@@ -9,6 +12,14 @@
 .weather-chart {
   display: flex;
   justify-content: center;
+  padding: 1px 4px 0;
+  /* the four charts share what is left, so a two-line glance still fits */
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.weather-chart:last-child {
+  margin-bottom: 0;
 }
 
 .loading-container {

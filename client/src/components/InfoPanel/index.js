@@ -16,7 +16,7 @@ const InfoPanel = () => {
   return (
     <div className={`${darkMode ? styles.dark : styles.light} ${styles.panel}`}>
       <div className={styles.container}>
-        <div className={styles.clockContainer}>
+        <div className={`${styles.clockContainer} panel-frame`}>
           <Clock />
         </div>
         <div className={styles.weatherInfoContainer}>

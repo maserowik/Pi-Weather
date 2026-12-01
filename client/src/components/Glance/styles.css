@@ -1,9 +1,6 @@
 .glance {
-  margin-top: 3px;
-  padding: 3px 6px;
   font-size: 13px;
   line-height: 17px;
-  background-color: rgba(127, 127, 127, 0.12);
   /* quiet days fit one line; busy days may take two, never more */
   display: -webkit-box;
   -webkit-box-orient: vertical;

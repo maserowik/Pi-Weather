@@ -8,7 +8,7 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.5.0 to 3.7.1. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
+Versions 3.5.0 to 3.8.0. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates, and the right-hand panel has a new framed look. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
 
 ---
 
@@ -35,6 +35,15 @@ Versions 3.5.0 to 3.7.1. Overnight testing on the Pi Zero 2 W showed the radar a
 - New UPDATES section: Pi system packages waiting (and how many are security updates, with the date of the package list), and whether GitHub has a newer version of this app (version and number of commits).
 - Display only. Nothing is installed or pulled.
 
+**5. Framed Panel Look (3.8.0)**
+
+- Every section of the right-hand panel sits in its own square frame: clock and sun/moon, current weather, today at a glance, and each chart. Works in dark and light mode.
+- The big temperature is tinted by value: blue below 50 °F, plain from 50 to 60 °F, warming to orange by 90 °F.
+- The sun icon is yellow on clear days.
+- Rain, clouds, wind and humidity have small labels next to their icons. UV moved to a badge on the conditions line.
+- Charts: solid orange main line and dashed blue second line (no red or green, and told apart by line style too), and 3 axis labels instead of 4.
+- The four charts share the space left over, so a two-line glance still fits. Charts are about 59–63 px tall instead of 73.
+
 ---
 
 ### server/updateCheck.js (new)
@@ -60,7 +69,7 @@ Versions 3.5.0 to 3.7.1. Overnight testing on the Pi Zero 2 W showed the radar a
 
 ### Documentation
 
-**README.md — Version 3.7.1**
+**README.md — Version 3.8.0**
 
 - Step 9: double the zram swap (`RamMultiplier=2` in a drop-in file).
 - New Memory Check under Verify Installation.
@@ -70,6 +79,7 @@ Versions 3.5.0 to 3.7.1. Overnight testing on the Pi Zero 2 W showed the radar a
 - System Information Screen and Updating: waiting updates, and how to install Pi system updates.
 - New Everyday Commands section: kiosk screenshot and copying it to a PC, checking a reboot, crash and out-of-memory check, memory and swap (including the kiosk page size), Pi health, reloading the kiosk, app logs and version, update status, network checks, and restart/shut down.
 - New troubleshooting entries: blank kiosk screenshot, and "checking…" under UPDATES on the info screen.
+- Kiosk Screen Layout describes the framed panel.
 
 ---
 
