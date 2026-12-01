@@ -8,7 +8,7 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.5.0 to 3.7.0. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
+Versions 3.5.0 to 3.7.1. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
 
 ---
 
@@ -48,11 +48,19 @@ Versions 3.5.0 to 3.7.0. Overnight testing on the Pi Zero 2 W showed the radar a
 - First check 2 minutes after start, to leave the Pi alone while it boots. A failed check keeps the last answer and reports the error.
 - `/system` (info screen data) now includes the update status.
 
+#### Changes
+
+**2. Pi List Date Shows When the Pi Last Checked (3.7.1)**
+
+- The date is now the newer of the daily apt job's marker (`/var/lib/apt/periodic/update-stamp`) and the newest list file, so a manual `sudo apt update` counts too. Before, it was the date Debian or Raspberry Pi published the newest list, which can be days old even right after a check.
+- If the daily job finds no new lists, the date still moves forward without re-running the slow count.
+- Info screen wording: "list from Dec 1" is now "checked Dec 1".
+
 ---
 
 ### Documentation
 
-**README.md — Version 3.7.0**
+**README.md — Version 3.7.1**
 
 - Step 9: double the zram swap (`RamMultiplier=2` in a drop-in file).
 - New Memory Check under Verify Installation.

@@ -224,7 +224,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.7.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.7.1 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -453,7 +453,7 @@ Read-only, refreshed every 5 seconds while open:
 - IP address and Wi-Fi signal
 - Logged-in users
 - Weather API calls used this hour and today
-- Updates waiting: Pi system packages (with how many are security updates) and newer versions of this app on GitHub. Display only; nothing is installed. The Pi count is refreshed when the package list changes, and GitHub is checked every 6 hours
+- Updates waiting: Pi system packages (with how many are security updates) and newer versions of this app on GitHub. Display only; nothing is installed. The Pi count is refreshed when the package list changes and shows when the list was last checked; GitHub is checked every 6 hours
 
 ---
 
@@ -593,7 +593,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.7.0
+**Version:** 3.7.1
 
 ---
 

@@ -287,7 +287,7 @@ function systemUpdateText(u) {
   const count = s.waiting
     ? `${s.waiting} waiting (${s.security} security)`
     : "up to date";
-  return `${count} · list from ${shortDate(s.listsDate)}${
+  return `${count} · checked ${shortDate(s.listsDate)}${
     s.error ? " · last check failed" : ""
   }`;
 }

@@ -18,6 +18,8 @@ const APP_DIR = path.join(__dirname, "..");
 const RUNNING_VERSION = require("../package.json").version;
 const APT_LISTS_DIR = "/var/lib/apt/lists";
 const DPKG_STATUS = "/var/lib/dpkg/status";
+// touched by the daily apt job each time it refreshes the lists
+const APT_UPDATE_STAMP = "/var/lib/apt/periodic/update-stamp";
 
 const FIRST_CHECK_MS = 2 * 60 * 1000; // leave the Pi alone while it boots
 const TICK_MS = 10 * 60 * 1000; // cheap checks: file dates, local git
@@ -62,7 +64,11 @@ function run(cmd, args, opts) {
   });
 }
 
-/** newest change time of the apt lists and of the installed-package list */
+/**
+ * key: newest change of the apt lists or the installed packages (a change
+ * means re-count). checkedDate: when the lists were last refreshed, by the
+ * daily job (update-stamp) or by hand (list file dates), whichever is newer.
+ */
 function readAptStamp() {
   let listsDate = 0;
   try {
@@ -79,7 +85,17 @@ function readAptStamp() {
   } catch (e) {
     /* keep lists date only */
   }
-  return { key: String(newest), listsDate };
+  let checkedDate = listsDate;
+  try {
+    checkedDate = Math.max(checkedDate, fs.statSync(APT_UPDATE_STAMP).mtimeMs);
+  } catch (e) {
+    /* no daily job stamp yet */
+  }
+  return { key: String(newest), checkedDate };
+}
+
+function isoOrNull(ms) {
+  return ms ? new Date(ms).toISOString() : null;
 }
 
 /** e.g. "pkg/trixie-security 1.2 arm64 [upgradable from: 1.1]" */
@@ -97,7 +113,11 @@ async function checkSystem() {
     state.system = { ...(state.system || {}), error: "apt not found" };
     return;
   }
-  if (stamp.key === aptStamp) return; // nothing changed since last count
+  if (stamp.key === aptStamp) {
+    // nothing to re-count, but a refresh with no new lists still moves the date
+    state.system = { ...state.system, listsDate: isoOrNull(stamp.checkedDate) };
+    return;
+  }
   try {
     const out = await run(
       "nice",
@@ -106,7 +126,7 @@ async function checkSystem() {
     );
     state.system = {
       ...parseUpgradable(out),
-      listsDate: stamp.listsDate ? new Date(stamp.listsDate).toISOString() : null,
+      listsDate: isoOrNull(stamp.checkedDate),
       checkedAt: new Date().toISOString(),
       error: null,
     };
