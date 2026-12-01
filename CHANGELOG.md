@@ -86,6 +86,7 @@ Versions 3.5.0 to 3.8.1. Overnight testing on the Pi Zero 2 W showed the radar a
 - New Everyday Commands section: kiosk screenshot and copying it to a PC, checking a reboot, crash and out-of-memory check, memory and swap (including the kiosk page size), Pi health, reloading the kiosk, app logs and version, update status, network checks, and restart/shut down.
 - New troubleshooting entries: blank kiosk screenshot, and "checking…" under UPDATES on the info screen.
 - Kiosk Screen Layout describes the framed panel.
+- Everyday Commands: new Weather API Calls and NWS Alerts sections (counts, log lines, live watch, current alerts), and more ways to read the app's log.
 
 ---
 

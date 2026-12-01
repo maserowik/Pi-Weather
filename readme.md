@@ -376,6 +376,8 @@ for p in $(pgrep surf); do tr '\0' '\n' < /proc/$p/environ | grep -E "^DISPLAY";
 systemctl is-active pi-weather
 journalctl -u pi-weather -n 20 --no-pager      # last 20 log lines
 journalctl -u pi-weather -f                    # follow the log live, Ctrl+C to stop
+journalctl -u pi-weather -b --no-pager         # everything since the last start
+journalctl -u pi-weather --since "1 hour ago" --no-pager
 sudo systemctl restart pi-weather              # restart the server only
 cd ~/pi-weather-station && git log --oneline -1 && sha256sum client/dist/bundle.min.js | cut -c1-8
 ```
@@ -383,6 +385,30 @@ Update status (the same data as the info screen's UPDATES section):
 ```bash
 curl -s localhost:8080/system | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin)['updates'], indent=1))"
 ```
+
+### Weather API Calls
+How many Tomorrow.io calls have been used, against the limits of 22 an hour and 470 a day:
+```bash
+curl -s localhost:8080/system | python3 -c "import json,sys; b=json.load(sys.stdin)['weatherBudget']; print(f\"this hour {b['hour']}/{b['hourLimit']}, today {b['day']}/{b['dayLimit']}, NWS alerts {b['alerts']}\")"
+```
+Every 5-minute update writes a `tick done` line with the same counts:
+```bash
+journalctl -u pi-weather -b --no-pager | grep "tick done" | tail -5     # the last five
+journalctl -u pi-weather -f | grep --line-buffered "tick done"          # watch live, Ctrl+C to stop
+journalctl -u pi-weather -b --no-pager | grep -E "429|skipped|limit"   # calls refused or held back
+```
+The info screen (ⓘ) shows the same counts under WEATHER API.
+
+### NWS Alerts
+The alerts the Pi has right now (reading them is free, it does not call the NWS):
+```bash
+curl -s localhost:8080/alerts | python3 -c "import json,sys; L=json.load(sys.stdin)['list']; print('\n'.join(f\"{a['event']} | {a['severity']} | ends {a['ends']} | {a['sender']}\" for a in L) or 'no active alerts')"
+```
+When alerts start, stop, or a check fails:
+```bash
+journalctl -u pi-weather -b --no-pager | grep "NWS"
+```
+While an alert is active the Pi checks the NWS every minute; with none it checks every 5 minutes.
 
 ### Network
 **PC (Windows)** — check the Pi answers, forcing IPv4:
