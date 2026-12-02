@@ -8,7 +8,7 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.5.0 to 3.9.0. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates, and the right-hand panel has a new framed look. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
+Versions 3.5.0 to 3.9.1. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates, and the right-hand panel has a new framed look. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
 
 ---
 
@@ -73,6 +73,10 @@ Versions 3.5.0 to 3.9.0. Overnight testing on the Pi Zero 2 W showed the radar a
 - All charts now use fixed axis widths (48 px left, 30 px right; the wind chart keeps an empty right axis), so all four plots start and end at the same place.
 - Axis labels are whole numbers only, so they always fit (no "12.5 mph" cut off to ".5 mph").
 
+**3. "100%" Cut Off on the Right Axis (3.9.1)**
+
+- The 30 px right axis from 3.8.2 left "100%" only about 1 px of room, and on the Pi's screen the % was clipped. It is now 38 px. All four charts still line up; each plot is 8 px narrower.
+
 ---
 
 ### server/updateCheck.js (new)
@@ -98,7 +102,7 @@ Versions 3.5.0 to 3.9.0. Overnight testing on the Pi Zero 2 W showed the radar a
 
 ### Documentation
 
-**README.md — Version 3.9.0**
+**README.md — Version 3.9.1**
 
 - Step 9: double the zram swap (`RamMultiplier=2` in a drop-in file).
 - New Memory Check under Verify Installation.

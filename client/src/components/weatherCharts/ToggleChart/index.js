@@ -46,7 +46,7 @@ const lineColors = (darkMode) =>
     : { main: "#ba7517", second: "#2f6fb0" };
 
 // fixed axis widths (px) so every chart's plot starts and ends at the same place
-const AXIS_WIDTH = { left: 48, right: 30 };
+const AXIS_WIDTH = { left: 48, right: 38 }; // right fits "100%" with room for the Pi's font
 
 // right-axis numbers match the dashed blue line
 const rightAxisColor = (darkMode) => lineColors(darkMode).second;
