@@ -8,7 +8,7 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.5.0 to 3.9.1. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates, and the right-hand panel has a new framed look. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
+Versions 3.5.0 to 3.10.0. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates, and the right-hand panel has a new framed look. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
 
 ---
 
@@ -102,7 +102,7 @@ Versions 3.5.0 to 3.9.1. Overnight testing on the Pi Zero 2 W showed the radar a
 
 ### Documentation
 
-**README.md — Version 3.9.1**
+**README.md — Version 3.10.0**
 
 - Step 9: double the zram swap (`RamMultiplier=2` in a drop-in file).
 - New Memory Check under Verify Installation.
@@ -116,6 +116,20 @@ Versions 3.5.0 to 3.9.1. Overnight testing on the Pi Zero 2 W showed the radar a
 - Everyday Commands: new Quick Health Check at the top (one line for uptime, memory, power, temperature, crashes, the weather-call limit and the biggest programs).
 - Everyday Commands: new Info Screen as Text section.
 - Radar time, the three-line banner, and the `[page]` log line (with the command to check the nightly reload).
+- NWS Alerts commands: the full `[nws]` alert log, and alerts for your location over the last 24 hours straight from the NWS.
+
+### server/weatherCache.js — Alerts in the Log (3.10.0)
+
+#### Features Added
+
+**1. Every NWS Alert Written to the Log in Full**
+
+- Each new alert is written once, tagged `[nws]`: event, severity/urgency/certainty, start and end in local time, sender, headline, areas, the full description and "what to do".
+- `[nws] ENDED …` when an alert ends or the NWS drops it (within 1 minute while alerts are active, otherwise within 5).
+- After a restart, alerts still active are written again, so the log matches the screen. Uses the data already downloaded: no extra NWS requests.
+- Read with `journalctl -u pi-weather -b --no-pager | grep "\[nws\]"`.
+
+---
 
 ### health.sh and info.sh (new)
 

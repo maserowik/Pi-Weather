@@ -224,7 +224,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.9.1 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.10.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -432,6 +432,25 @@ curl -s localhost:8080/alerts | python3 -c "import json,sys; L=json.load(sys.std
 When alerts start, stop, or a check fails:
 ```bash
 journalctl -u pi-weather -b --no-pager | grep "NWS"
+```
+Every alert in full (event, severity, times, sender, headline, areas, description and what to do), and when each one ended:
+```bash
+journalctl -u pi-weather -b --no-pager | grep "\[nws\]"
+```
+Alerts the NWS issued for your location in the last 24 hours, even before a reboot (asks the NWS directly; free):
+```bash
+python3 - <<'EOF'
+import json, urllib.request, datetime
+s = json.load(open('/home/weather/pi-weather-station/settings.json'))
+lat, lon = float(s['startingLat']), float(s['startingLon'])
+start = (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=24)).strftime('%Y-%m-%dT%H:%M:%SZ')
+req = urllib.request.Request(f"https://api.weather.gov/alerts?point={lat:.4f},{lon:.4f}&start={start}", headers={"User-Agent": "(pi-weather-station, home kiosk)"})
+feats = json.load(urllib.request.urlopen(req, timeout=20))["features"]
+for f in feats:
+    p = f["properties"]
+    print(p["event"], "|", p["effective"][:16], "to", (p["ends"] or p["expires"] or "")[:16], "|", p["senderName"])
+print(len(feats), "alert(s) in the last 24 hours")
+EOF
 ```
 While an alert is active the Pi checks the NWS every minute; with none it checks every 5 minutes.
 
@@ -657,7 +676,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.9.1
+**Version:** 3.10.0
 
 ---
 

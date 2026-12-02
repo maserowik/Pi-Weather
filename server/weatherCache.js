@@ -312,6 +312,53 @@ async function refreshAlerts(home) {
         : "NWS: no active alerts, back to 5-minute checks"
     );
   }
+  logAlertChanges();
+}
+
+// ids of the alerts already written to the log in full, and their names
+const loggedAlerts = new Map();
+
+/** Local time for the log, e.g. "Tue 11:11 PM" */
+function logTime(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? "?"
+    : d.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
+}
+
+/**
+ * Write each new alert to the log in full (one line per line of text, tagged
+ * [nws]), and one line when an alert ends or the NWS drops it. Uses the data
+ * already downloaded: no extra requests.
+ */
+function logAlertChanges() {
+  const active = activeAlerts();
+  const nwsLog = (text) => console.log(`[nws] ${text}`);
+  const block = (label, text) =>
+    String(text || "")
+      .split("\n")
+      .forEach((line, i) => nwsLog(`  ${i === 0 && label ? `${label}: ` : ""}${line}`));
+
+  active.forEach((a) => {
+    const key = a.id || `${a.event}|${a.onset}|${a.ends}`;
+    if (loggedAlerts.has(key)) return;
+    loggedAlerts.set(key, `${a.event} (${a.sender || "NWS"})`);
+    nwsLog(
+      `NEW ${a.event} | ${[a.severity, a.urgency, a.certainty].filter(Boolean).join(", ")} | ` +
+        `${logTime(a.onset)} to ${a.ends ? logTime(a.ends) : "until further notice"} | ${a.sender || "NWS"}`
+    );
+    if (a.headline) block("Headline", a.headline);
+    if (a.areaDesc) block("Areas", a.areaDesc);
+    if (a.description) block("", a.description);
+    if (a.instruction) block("What to do", a.instruction);
+  });
+
+  const activeKeys = new Set(active.map((a) => a.id || `${a.event}|${a.onset}|${a.ends}`));
+  [...loggedAlerts.keys()].forEach((key) => {
+    if (activeKeys.has(key)) return;
+    nwsLog(`ENDED ${loggedAlerts.get(key)}`);
+    loggedAlerts.delete(key);
+  });
 }
 
 /** Alerts whose end time has not passed (alerts with no end time count as active). */
