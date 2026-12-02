@@ -307,6 +307,18 @@ Open `http://pi-weather:8080` in any browser on the home network. The system inf
 
 Run these on the Pi over SSH unless marked **PC**. Replace `192.168.77.227` with your Pi's address (or use `pi-weather`).
 
+### Quick Health Check
+One line for the everyday check: uptime, memory, power, temperature, crashes, the weather-call limit, and the biggest programs with their RAM and swap:
+```bash
+date; uptime; free -m; vcgencmd get_throttled; vcgencmd measure_temp; systemctl show pi-weather -p NRestarts; echo "OOM kills: $(journalctl -k -b | grep -ci 'out of memory\|oom')"; echo "budget reached (24 h): $(journalctl -u pi-weather --since '24 hours ago' | grep -c 'budget reached')"; for p in $(ps -eo pid --sort=-rss | sed -n 2,7p); do [ -r /proc/$p/status ] || continue; awk '/^Name/{n=$2} /^VmRSS/{r=$2} /^VmSwap/{s=$2} END{printf "%5d MB RAM %5d MB swap  %s\n", r/1024, s/1024, n}' /proc/$p/status; done
+```
+What a healthy result looks like:
+- `throttled=0x0`, `NRestarts=0`, `OOM kills: 0` and `budget reached (24 h): 0`
+- `up` counts from the last time you rebooted; an earlier start time you don't recognize means the Pi crashed or lost power
+- **WebKitWebProces** (the kiosk page), RAM plus swap, about 150 MB after a start or the nightly reload
+
+The counts start over at every reboot, because the Pi keeps its log in memory.
+
 ### Screenshot of the Kiosk Screen
 Install once:
 ```bash
