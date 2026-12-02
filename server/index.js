@@ -68,6 +68,23 @@ app.get("/alerts", weatherCache.getAlerts);
 
 // info screen: read-only Pi facts, and a page of its own at /status
 app.get("/system", systemInfo.getSystem);
+
+// the page reports each load, so the log shows starts and the 3 AM reload
+const LOCAL = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+let lastPageLog = { key: "", at: 0 }; // drop repeats within 5 s
+app.get("/page-loaded", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const addr = req.socket.remoteAddress || "";
+  const who = LOCAL.has(addr) ? "kiosk" : addr.replace(/^::ffff:/, "");
+  const reason = String(req.query.reason || "start").slice(0, 20).replace(/[^a-z ]/gi, "");
+  const now = Date.now();
+  const key = `${who}|${reason}`;
+  if (key !== lastPageLog.key || now - lastPageLog.at > 5000) {
+    console.log(`[page] ${who} page loaded (${reason})`);
+    lastPageLog = { key, at: now };
+  }
+  res.sendStatus(204);
+});
 app.get("/status", (req, res) => {
   res.set("Cache-Control", "no-store");
   res.sendFile(path.join(`${__dirname}/${DIST_DIR}`, "index.html"));

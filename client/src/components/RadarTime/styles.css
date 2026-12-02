@@ -1,0 +1,30 @@
+.label {
+  position: absolute;
+  right: 10px;
+  z-index: 1000; /* above the map, below the alert banner (1100) */
+  pointer-events: none; /* taps go through to the map */
+  font-family: "Rubik", sans-serif;
+  font-size: 13px;
+  line-height: 16px;
+  padding: 3px 8px;
+  border: 1px solid;
+  border-radius: 0;
+  white-space: nowrap;
+  /* fixed width (fits "Radar 12:40 PM · 1 h 54 m ago" and "… · latest"),
+     so the banner beside it does not change width with every frame */
+  box-sizing: border-box;
+  width: 236px;
+  text-align: center;
+}
+
+.dark {
+  color: #f6f6f4;
+  background-color: rgba(43, 42, 41, 0.85);
+  border-color: rgba(246, 246, 244, 0.28);
+}
+
+.light {
+  color: #3a3938;
+  background-color: rgba(246, 246, 244, 0.9);
+  border-color: rgba(58, 57, 56, 0.25);
+}

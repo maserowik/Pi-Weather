@@ -8,7 +8,7 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.5.0 to 3.8.2. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates, and the right-hand panel has a new framed look. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
+Versions 3.5.0 to 3.9.0. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates, and the right-hand panel has a new framed look. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
 
 ---
 
@@ -34,6 +34,23 @@ Versions 3.5.0 to 3.8.2. Overnight testing on the Pi Zero 2 W showed the radar a
 
 - New UPDATES section: Pi system packages waiting (and how many are security updates, with the date of the package list), and whether GitHub has a newer version of this app (version and number of commits).
 - Display only. Nothing is installed or pulled.
+
+**6. Radar Time on the Map (3.9.0)**
+
+- Top-right of the map: "Radar 6:40 AM · 4 min ago", from the time RainViewer gives each frame (13 frames, 10 minutes apart).
+- While the radar animates, the time steps with each frame and the newest says "· latest". Follows the 12/24-hour clock setting.
+- Fixed width, so the banner beside it does not change size with every frame. Taps go through it to the map.
+
+**7. Alert Banner Beside the Radar Time, Three Lines (3.9.0)**
+
+- The banner stops short of the radar time instead of covering the top of the map edge to edge.
+- Three lines: the alert, "Until … · ends in …", and the issuing office ("· 1 of 2" with several). Each line stays one line ("…" if very long), so the banner is always the same height.
+- Zoom buttons moved down to 74 px while an alert shows, to stay clear of the taller banner.
+
+**8. Page Loads Written to the Log (3.9.0)**
+
+- On each load the page tells the app, which logs `[page] kiosk page loaded (start)` or `(nightly reload)` for the 3:00 AM reload. Other computers show their IP address instead of "kiosk".
+- Repeats of the same line within 5 seconds are dropped.
 
 **5. Framed Panel Look (3.8.0)**
 
@@ -81,7 +98,7 @@ Versions 3.5.0 to 3.8.2. Overnight testing on the Pi Zero 2 W showed the radar a
 
 ### Documentation
 
-**README.md — Version 3.8.2**
+**README.md — Version 3.9.0**
 
 - Step 9: double the zram swap (`RamMultiplier=2` in a drop-in file).
 - New Memory Check under Verify Installation.
@@ -94,6 +111,7 @@ Versions 3.5.0 to 3.8.2. Overnight testing on the Pi Zero 2 W showed the radar a
 - Kiosk Screen Layout describes the framed panel.
 - Everyday Commands: new Quick Health Check at the top (one line for uptime, memory, power, temperature, crashes, the weather-call limit and the biggest programs).
 - Everyday Commands: new Info Screen as Text section.
+- Radar time, the three-line banner, and the `[page]` log line (with the command to check the nightly reload).
 
 ### health.sh and info.sh (new)
 

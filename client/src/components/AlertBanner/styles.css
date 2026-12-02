@@ -2,7 +2,7 @@
   position: absolute;
   top: 0;
   left: 0;
-  right: 0;
+  right: var(--radar-time-space, 0px); /* leave room for the radar time, top-right */
   z-index: 1100;
   display: flex;
   align-items: center;
@@ -35,11 +35,19 @@
 
 .event {
   font-size: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+/* each line stays one line (two detail lines), so the banner height is
+   fixed and the zoom buttons below it stay clear */
 .details {
   font-size: 13px;
   opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .extreme {

@@ -82,7 +82,8 @@ const AlertBanner = () => {
       if (left) until += ` \u00B7 ${left}`;
     }
   }
-  const details = [until, alert.sender, count > 1 ? `${shown + 1} of ${count}` : ""]
+  // line 2: time left; line 3: who sent it, and which of several
+  const source = [alert.sender, count > 1 ? `${shown + 1} of ${count}` : ""]
     .filter(Boolean)
     .join(" · ");
 
@@ -103,7 +104,8 @@ const AlertBanner = () => {
         </div>
         <div className={styles.text}>
           <div className={styles.event}>{alert.event}</div>
-          {details ? <div className={styles.details}>{details}</div> : null}
+          {until ? <div className={styles.details}>{until}</div> : null}
+          {source ? <div className={styles.details}>{source}</div> : null}
         </div>
         <div className={styles.more}>Tap to read {"\u203A"}</div>
       </div>

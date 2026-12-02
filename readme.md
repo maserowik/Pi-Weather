@@ -224,7 +224,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.8.2 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.9.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -402,6 +402,7 @@ journalctl -u pi-weather -f                    # follow the log live, Ctrl+C to 
 journalctl -u pi-weather -b --no-pager         # everything since the last start
 journalctl -u pi-weather --since "1 hour ago" --no-pager
 journalctl -u pi-weather -b --no-pager | grep "\[settings\]"   # PIN lockouts and file-permission problems
+journalctl -u pi-weather -b --no-pager | grep "\[page\]"       # page loads: (start) and the 3 AM (nightly reload)
 sudo systemctl restart pi-weather              # restart the server only
 cd ~/pi-weather-station && git log --oneline -1 && sha256sum client/dist/bundle.min.js | cut -c1-8
 ```
@@ -467,7 +468,7 @@ After `shutdown`, wait until the green light stops blinking before unplugging th
 - A place tapped on the map is fetched on demand and kept for 10 minutes
 
 ### NWS Alerts
-- Banner across the top of the map, sorted by severity; several alerts take turns (Extreme/Severe 12 s, others 5 s)
+- Banner across the top of the map (left of the radar time), three lines: the alert, the time left, and the issuing office ("1 of 2" with several). Sorted by severity; several alerts take turns (Extreme/Severe 12 s, others 5 s)
 - Extreme and Severe alerts pulse
 - Tap the banner for the full text: severity, urgency, certainty, areas, times, description, "what to do", and issuing office
 - The banner and full view show how long each alert has left ("ends in 31 h 6 m"); the full view shows "Closes in 1:55" and closes itself after 2 minutes untouched
@@ -492,6 +493,8 @@ One plain-words line from the hourly forecast, e.g. *"High 78° at 3 PM · rain 
 - ▶ animates the last radar frames; ■ stops it. The setting is remembered in the browser, so it survives reloads and reboots
 - The page reloads itself every night at 3:00 AM (a few seconds of blank screen). This hands back memory the animation builds up over a day
 - The map's zoom and position are also remembered, so it reopens where you left it after the reload or a reboot
+- The radar time is shown top-right, e.g. "Radar 6:40 AM · 4 min ago". While animating it steps with each frame, and the newest frame says "· latest". It follows the 12/24-hour clock setting
+- Each page load is written to the app's log, so you can check the nightly reload ran: `journalctl -u pi-weather -b --no-pager | grep "\[page\]"` shows `[page] kiosk page loaded (nightly reload)` at 3:00 AM (`(start)` after a boot or a manual reload)
 
 > **Note:** On a Pi Zero 2 W, a running radar animation makes the kiosk browser's memory grow by about 30 MB a night. The nightly reload returns it. With the animation stopped, memory stays flat.
 
@@ -654,7 +657,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.8.2
+**Version:** 3.9.0
 
 ---
 

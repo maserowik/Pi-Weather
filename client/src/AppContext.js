@@ -61,6 +61,8 @@ export function AppContextProvider({ children }) {
   });
   const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  // radar frame on screen: { time (s), latest } from the map, for its time label
+  const [radarFrame, setRadarFrame] = useState(null);
   const [customLat, setCustomLat] = useState(null);
   const [customLon, setCustomLon] = useState(null);
   const [mouseHide, setMouseHide] = useState(false);
@@ -664,6 +666,8 @@ export function AppContextProvider({ children }) {
     toggleSettingsMenuOpen,
     infoOpen,
     setInfoOpen,
+    radarFrame,
+    setRadarFrame,
     toggleInfoOpen,
     getCustomLatLon,
     customLat,

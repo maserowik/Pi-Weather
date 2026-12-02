@@ -44,6 +44,7 @@ const WeatherMap = ({ zoom, dark }) => {
     getMapApiKey,
     markerIsVisible,
     animateWeatherMap,
+    setRadarFrame,
   } = useContext(AppContext);
   const mapRef = useRef();
 
@@ -138,8 +139,17 @@ const WeatherMap = ({ zoom, dark }) => {
   useEffect(() => {
     if (mapTimestamps) {
       setMapTimestamp(mapTimestamps[currentMapTimestampIdx]);
+      const frame = mapTimestamps[currentMapTimestampIdx];
+      setRadarFrame(
+        frame
+          ? {
+              time: frame.time,
+              latest: currentMapTimestampIdx === mapTimestamps.length - 1,
+            }
+          : null
+      );
     }
-  }, [currentMapTimestampIdx, mapTimestamps]);
+  }, [currentMapTimestampIdx, mapTimestamps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // cycle through weather maps when animated is enabled
   useEffect(() => {
