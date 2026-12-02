@@ -93,6 +93,17 @@ Versions 3.5.0 to 3.8.2. Overnight testing on the Pi Zero 2 W showed the radar a
 - New troubleshooting entries: blank kiosk screenshot, and "checking…" under UPDATES on the info screen.
 - Kiosk Screen Layout describes the framed panel.
 - Everyday Commands: new Quick Health Check at the top (one line for uptime, memory, power, temperature, crashes, the weather-call limit and the biggest programs).
+- Everyday Commands: new Info Screen as Text section.
+
+### health.sh and info.sh (new)
+
+#### Features Added
+
+**1. Two Check Scripts in the App Folder**
+
+- `health.sh`: the Quick Health Check as a script.
+- `info.sh`: the info screen as text, read from `/system`. Prints a clear message if the app is not running.
+- Both are read-only and come down with `git pull`. Run as `~/pi-weather-station/health.sh` or `~/pi-weather-station/info.sh`.
 - Everyday Commands: new Weather API Calls and NWS Alerts sections (counts, log lines, live watch, current alerts), and more ways to read the app's log, including PIN lockouts.
 
 ---
