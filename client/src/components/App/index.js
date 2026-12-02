@@ -8,7 +8,6 @@ import Settings from "~/components/Settings";
 import InfoScreen from "~/components/InfoScreen";
 import AlertBanner from "~/components/AlertBanner";
 import RadarLegend from "~/components/RadarLegend";
-import RadarTime from "~/components/RadarTime";
 
 import "!style-loader!css-loader!./overrides.css";
 
@@ -105,7 +104,6 @@ const App = () => {
           }`}
         >
           <AlertBanner />
-          <RadarTime />
           <RadarLegend />
           <WeatherMap zoom={9} dark={darkMode} />
         </div>

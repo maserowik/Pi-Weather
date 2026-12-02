@@ -8,7 +8,7 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.5.0 to 3.10.0. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates, and the right-hand panel has a new framed look. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
+Versions 3.5.0 to 3.10.1. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates, and the right-hand panel has a new framed look. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
 
 ---
 
@@ -73,6 +73,12 @@ Versions 3.5.0 to 3.10.0. Overnight testing on the Pi Zero 2 W showed the radar 
 - All charts now use fixed axis widths (48 px left, 30 px right; the wind chart keeps an empty right axis), so all four plots start and end at the same place.
 - Axis labels are whole numbers only, so they always fit (no "12.5 mph" cut off to ".5 mph").
 
+**4. Radar Time Made the Pi Work Much Harder (3.10.1)**
+
+- In 3.9.0 the radar frame went through the app-wide state, so during the animation the whole page re-rendered every second, and the label re-set its width each time. On the Pi Zero 2 W the load went from about 0.5 to about 3, with all four charts redrawn every second.
+- The map now hands the frame straight to the label, the label sets its width once, and "… min ago" updates every 15 seconds.
+- Measured over 10 s while animating: 0.16 s CPU and 40 chart redraws before, 0.05–0.07 s and none after (3.8.2, before the radar time: 0.06 s and none). The label and banner look and behave the same.
+
 **3. "100%" Cut Off on the Right Axis (3.9.1)**
 
 - The 30 px right axis from 3.8.2 left "100%" only about 1 px of room, and on the Pi's screen the % was clipped. It is now 38 px. All four charts still line up; each plot is 8 px narrower.
@@ -102,7 +108,7 @@ Versions 3.5.0 to 3.10.0. Overnight testing on the Pi Zero 2 W showed the radar 
 
 ### Documentation
 
-**README.md — Version 3.10.0**
+**README.md — Version 3.10.1**
 
 - Step 9: double the zram swap (`RamMultiplier=2` in a drop-in file).
 - New Memory Check under Verify Installation.

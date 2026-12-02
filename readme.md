@@ -224,7 +224,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.10.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.10.1 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -676,7 +676,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.10.0
+**Version:** 3.10.1
 
 ---
 

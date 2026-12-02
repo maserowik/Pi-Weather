@@ -10,6 +10,7 @@ import PropTypes from "prop-types";
 import { AppContext } from "~/AppContext";
 import { RADAR_SCHEME, RADAR_OPTIONS, RADAR_OPACITY } from "~/services/radar";
 import TapConfirm from "~/components/TapConfirm";
+import RadarTime from "~/components/RadarTime";
 
 // Pi-friendly tiles: hold fewer off-screen tiles and load after a drag/zoom ends,
 // not continuously during it (the Pi Zero 2 W has 512 MB of RAM)
@@ -44,7 +45,6 @@ const WeatherMap = ({ zoom, dark }) => {
     getMapApiKey,
     markerIsVisible,
     animateWeatherMap,
-    setRadarFrame,
   } = useContext(AppContext);
   const mapRef = useRef();
 
@@ -53,7 +53,10 @@ const WeatherMap = ({ zoom, dark }) => {
   const [savedView] = useState(() => {
     try {
       const v = JSON.parse(window.localStorage.getItem(MAP_VIEW_STORAGE_KEY));
-      return v && Number.isFinite(v.lat) && Number.isFinite(v.lng) && Number.isFinite(v.zoom)
+      return v &&
+        Number.isFinite(v.lat) &&
+        Number.isFinite(v.lng) &&
+        Number.isFinite(v.zoom)
         ? v
         : null;
     } catch (e) {
@@ -65,7 +68,7 @@ const WeatherMap = ({ zoom, dark }) => {
       const c = e.target.getCenter();
       window.localStorage.setItem(
         MAP_VIEW_STORAGE_KEY,
-        JSON.stringify({ lat: c.lat, lng: c.lng, zoom: e.target.getZoom() })
+        JSON.stringify({ lat: c.lat, lng: c.lng, zoom: e.target.getZoom() }),
       );
     } catch (err) {
       // storage unavailable: the view just isn't remembered
@@ -139,17 +142,8 @@ const WeatherMap = ({ zoom, dark }) => {
   useEffect(() => {
     if (mapTimestamps) {
       setMapTimestamp(mapTimestamps[currentMapTimestampIdx]);
-      const frame = mapTimestamps[currentMapTimestampIdx];
-      setRadarFrame(
-        frame
-          ? {
-              time: frame.time,
-              latest: currentMapTimestampIdx === mapTimestamps.length - 1,
-            }
-          : null
-      );
     }
-  }, [currentMapTimestampIdx, mapTimestamps]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [currentMapTimestampIdx, mapTimestamps]);
 
   // cycle through weather maps when animated is enabled
   useEffect(() => {
@@ -183,52 +177,67 @@ const WeatherMap = ({ zoom, dark }) => {
   }
   const markerPosition = mapGeo ? [mapGeo.latitude, mapGeo.longitude] : null;
 
+  // the radar time sits beside the map (not in the app-wide state), so a new
+  // animation frame re-renders only the map and its label, not the whole page
   return (
-    <Map
-      ref={mapRef}
-      center={savedView ? [savedView.lat, savedView.lng] : [latitude, longitude]}
-      zoom={savedView ? savedView.zoom : zoom}
-      onMoveend={saveView}
-      style={{ width: "100%", height: "100%" }}
-      attributionControl={false}
-      touchZoom={true}
-      dragging={true}
-      fadeAnimation={false}
-      onClick={mapClickHandler}
-    >
-      <AttributionControl position={"bottomleft"} />
-      <TileLayer
-        attribution='© <a href="https://www.mapbox.com/feedback/">Mapbox</a>'
-        url={`https://api.mapbox.com/styles/v1/mapbox/${
-          dark ? "dark-v10" : "light-v10"
-        }/tiles/{z}/{x}/{y}?access_token={apiKey}`}
-        apiKey={mapApiKey}
-        tileSize={512}
-        zoomOffset={-1}
-        {...TILE_OPTIONS}
-      />
+    <>
       {mapTimestamp ? (
+        <RadarTime
+          time={mapTimestamp.time}
+          latest={
+            !!mapTimestamps &&
+            currentMapTimestampIdx === mapTimestamps.length - 1
+          }
+        />
+      ) : null}
+      <Map
+        ref={mapRef}
+        center={
+          savedView ? [savedView.lat, savedView.lng] : [latitude, longitude]
+        }
+        zoom={savedView ? savedView.zoom : zoom}
+        onMoveend={saveView}
+        style={{ width: "100%", height: "100%" }}
+        attributionControl={false}
+        touchZoom={true}
+        dragging={true}
+        fadeAnimation={false}
+        onClick={mapClickHandler}
+      >
+        <AttributionControl position={"bottomleft"} />
         <TileLayer
-          attribution='<a href="https://www.rainviewer.com/">RainViewer</a>'
-          url={`https://tilecache.rainviewer.com${mapTimestamp.path}/512/{z}/{x}/{y}/${RADAR_SCHEME}/${RADAR_OPTIONS}.png`}
-          opacity={RADAR_OPACITY}
+          attribution='© <a href="https://www.mapbox.com/feedback/">Mapbox</a>'
+          url={`https://api.mapbox.com/styles/v1/mapbox/${
+            dark ? "dark-v10" : "light-v10"
+          }/tiles/{z}/{x}/{y}?access_token={apiKey}`}
+          apiKey={mapApiKey}
           tileSize={512}
           zoomOffset={-1}
-          maxNativeZoom={8}
           {...TILE_OPTIONS}
         />
-      ) : null}
-      {markerIsVisible && markerPosition ? (
-        <Marker position={markerPosition} opacity={0.65}></Marker>
-      ) : null}
-      {pendingTap ? (
-        <TapConfirm
-          latlng={pendingTap}
-          onConfirm={confirmTap}
-          onCancel={cancelTap}
-        />
-      ) : null}
-    </Map>
+        {mapTimestamp ? (
+          <TileLayer
+            attribution='<a href="https://www.rainviewer.com/">RainViewer</a>'
+            url={`https://tilecache.rainviewer.com${mapTimestamp.path}/512/{z}/{x}/{y}/${RADAR_SCHEME}/${RADAR_OPTIONS}.png`}
+            opacity={RADAR_OPACITY}
+            tileSize={512}
+            zoomOffset={-1}
+            maxNativeZoom={8}
+            {...TILE_OPTIONS}
+          />
+        ) : null}
+        {markerIsVisible && markerPosition ? (
+          <Marker position={markerPosition} opacity={0.65}></Marker>
+        ) : null}
+        {pendingTap ? (
+          <TapConfirm
+            latlng={pendingTap}
+            onConfirm={confirmTap}
+            onCancel={cancelTap}
+          />
+        ) : null}
+      </Map>
+    </>
   );
 };
 
