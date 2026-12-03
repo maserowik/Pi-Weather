@@ -31,6 +31,8 @@ export function AppContextProvider({ children }) {
   const [weatherApiKey, setWeatherApiKey] = useState(null);
   const [mapApiKey, setMapApiKey] = useState(null);
   const [reverseGeoApiKey, setReverseGeoApiKey] = useState(null);
+  const [airNowApiKey, setAirNowApiKey] = useState(null); // masked; the Pi uses it
+  const [airQuality, setAirQuality] = useState(null); // { reading, error } or null (no key)
   const [browserGeo, setBrowserGeo] = useState(null);
   const [mapGeo, setMapGeo] = useState(null);
   const [darkMode, setDarkMode] = useState(true);
@@ -70,6 +72,18 @@ export function AppContextProvider({ children }) {
   const [settingsToken, setSettingsToken] = useState(null);
   const [pinRequired, setPinRequired] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
+
+  // Air quality from the Pi (it asks AirNow once an hour); check every 5 min
+  useEffect(() => {
+    const load = () =>
+      axios
+        .get("/air-quality")
+        .then((res) => setAirQuality(res.data || null))
+        .catch(() => null);
+    load();
+    const t = setInterval(load, 5 * 60 * 1000);
+    return () => clearInterval(t);
+  }, []);
 
   // Each time settings open, ask the Pi whether a PIN is set.
   // When settings close, end the unlock so the PIN is needed next time.
@@ -339,6 +353,7 @@ export function AppContextProvider({ children }) {
     return new Promise((resolve, reject) => {
       getSettings()
         .then((res) => {
+          setAirNowApiKey(res && res.airNowApiKey ? res.airNowApiKey : null);
           if (!res || (res && !res.reverseGeoApiKey)) {
             return reject("Reverse geolocation API key missing!");
           }
@@ -588,17 +603,19 @@ export function AppContextProvider({ children }) {
    * @param {String} [settings.mapsKey]
    * @param {String} [settings.weatherKey]
    * @param {String} [settings.geoKey]
+   * @param {String} [settings.airNowKey]
    * @param {String} [settings.lat]
    * @param {String} [settings.lon]
    * @returns {Promise} Resolves when complete
    */
-  function saveSettingsToJson({ mapsKey, weatherKey, geoKey, lat, lon }) {
+  function saveSettingsToJson({ mapsKey, weatherKey, geoKey, airNowKey, lat, lon }) {
     return new Promise((resolve, reject) => {
       axios
         .put("/settings", {
           weatherApiKey: weatherKey,
           mapApiKey: mapsKey,
           reverseGeoApiKey: geoKey,
+          airNowApiKey: airNowKey,
           startingLat: lat,
           startingLon: lon,
         }, {
@@ -609,6 +626,16 @@ export function AppContextProvider({ children }) {
           setMapApiKey(mapsKey);
           setWeatherApiKey(weatherKey);
           setReverseGeoApiKey(geoKey);
+          setAirNowApiKey(airNowKey);
+          // the Pi asks AirNow right after the save; pick up its answer
+          setTimeout(
+            () =>
+              axios
+                .get("/air-quality")
+                .then((r) => setAirQuality(r.data || null))
+                .catch(() => null),
+            5000
+          );
           setCustomLat(lat);
           setCustomLon(lon);
           // New home takes effect now: same path as the arrow button
@@ -636,6 +663,8 @@ export function AppContextProvider({ children }) {
     weatherApiKey,
     getWeatherApiKey,
     reverseGeoApiKey,
+    airNowApiKey,
+    airQuality,
     getReverseGeoApiKey,
     mapApiKey,
     getMapApiKey,

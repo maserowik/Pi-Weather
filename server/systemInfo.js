@@ -7,6 +7,7 @@ const os = require("os");
 const { execFile } = require("child_process");
 const weatherCache = require("./weatherCache");
 const updateCheck = require("./updateCheck");
+const airQuality = require("./airQuality");
 
 const THROTTLE_BITS = [
   [0, "Under-voltage now"],
@@ -186,6 +187,7 @@ async function getSystem(req, res) {
       users: who,
       weatherBudget: weatherCache.getBudget(),
       updates: updateCheck.getStatus(),
+      airQuality: airQuality.getStatus(),
     });
   } catch (e) {
     res.status(500).json({ message: e.message });

@@ -8,7 +8,7 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.5.0 to 3.10.1. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates, and the right-hand panel has a new framed look. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
+Versions 3.5.0 to 3.11.0. Overnight testing on the Pi Zero 2 W showed the radar animation makes the kiosk browser's memory grow slowly. The page now reloads itself nightly, and the animation setting and the map view are remembered across reloads. The info screen now shows waiting updates, and the right-hand panel has a new framed look. The sunrise/sunset date fix from 2026-11-30 was confirmed on the real service.
 
 ---
 
@@ -108,7 +108,7 @@ Versions 3.5.0 to 3.10.1. Overnight testing on the Pi Zero 2 W showed the radar 
 
 ### Documentation
 
-**README.md — Version 3.10.1**
+**README.md — Version 3.11.0**
 
 - Step 9: double the zram swap (`RamMultiplier=2` in a drop-in file).
 - New Memory Check under Verify Installation.
@@ -123,6 +123,28 @@ Versions 3.5.0 to 3.10.1. Overnight testing on the Pi Zero 2 W showed the radar 
 - Everyday Commands: new Info Screen as Text section.
 - Radar time, the three-line banner, and the `[page]` log line (with the command to check the nightly reload).
 - NWS Alerts commands: the full `[nws]` alert log, and alerts for your location over the last 24 hours straight from the NWS.
+- Air Quality (AQI): AirNow key in API Keys and Configuration, a Features section, and a troubleshooting entry.
+
+### server/airQuality.js (new) — Air Quality Index (3.11.0)
+
+#### Features Added
+
+**1. AQI From AirNow**
+
+- Measured U.S. AQI near home from AirNow (U.S. EPA), using the 2026 service `/aq/observation/current/ziplatlong/` (the old latLong service was retired on 2026-09-30). It returns one row per pollutant; the AQI shown is the worst.
+- Asked once an hour at 35 minutes past, and right after Settings are saved. A failed check keeps the last reading; a reading older than 3 hours is not shown. The key is never written to the log.
+- New `GET /air-quality`; `/system` (info screen) includes it. Log lines tagged `[aqi]` when the AQI changes or a check fails.
+- Optional: without an AirNow key, nothing is fetched and nothing changes on screen.
+
+**2. Badge, Settings and Info Screen**
+
+- Badge beside UV on the conditions line: number and word (Good, Moderate, USG, Unhealthy, V. Unhealthy, Hazardous) on the EPA colours. UV and AQI stay together and move to the next line together when the condition text is long.
+- Unhealthy and worse blink like the NWS banner (background only, text steady): Unhealthy once every 2 s, Very Unhealthy and Hazardous once a second. Off when the system asks for reduced motion.
+- The UV badge blinks the same way: High (6–7) once every 2 s, Very High and Extreme once a second, with white text.
+- Settings: new AIR QUALITY API KEY (AIRNOW) field, masked like the other keys.
+- Info screen and `info.sh`: AQI, category, pollutant, monitor and hour.
+
+---
 
 ### server/weatherCache.js — Alerts in the Log (3.10.0)
 

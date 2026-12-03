@@ -22,6 +22,7 @@ const Settings = () => {
     weatherApiKey,
     mapApiKey,
     reverseGeoApiKey,
+    airNowApiKey,
     customLat,
     customLon,
     setSettingsMenuOpen,
@@ -35,12 +36,14 @@ const Settings = () => {
   const [mapsKey, setMapsKey] = useState(null);
   const [weatherKey, setWeatherKey] = useState(null);
   const [geoKey, setGeoKey] = useState(null);
+  const [airNowKey, setAirNowKey] = useState(null);
   const [lat, setLat] = useState(null);
   const [lon, setLon] = useState(null);
 
   const [currentMapsKey, setCurrentMapsKey] = useState(null);
   const [currentWeatherKey, setCurrentWeatherKey] = useState(null);
   const [currentGeoKey, setCurrentGeoKey] = useState(null);
+  const [currentAirNowKey, setCurrentAirNowKey] = useState(null);
   const [currentLat, setCurrentLat] = useState(null);
   const [currentLon, setCurrentLon] = useState(null);
 
@@ -48,12 +51,14 @@ const Settings = () => {
     setCurrentMapsKey(mapApiKey);
     setCurrentWeatherKey(weatherApiKey);
     setCurrentGeoKey(reverseGeoApiKey);
+    setCurrentAirNowKey(airNowApiKey);
     setCurrentLat(customLat);
     setCurrentLon(customLon);
   }, [
     mapApiKey,
     weatherApiKey,
     reverseGeoApiKey,
+    airNowApiKey,
     customLat,
     customLon,
     currentGeoKey,
@@ -71,13 +76,16 @@ const Settings = () => {
     if (reverseGeoApiKey) {
       setGeoKey(reverseGeoApiKey);
     }
+    if (airNowApiKey) {
+      setAirNowKey(airNowApiKey);
+    }
     if (customLat) {
       setLat(customLat);
     }
     if (customLon) {
       setLon(customLon);
     }
-  }, [mapApiKey, weatherApiKey, reverseGeoApiKey, customLon, customLat]);
+  }, [mapApiKey, weatherApiKey, reverseGeoApiKey, airNowApiKey, customLon, customLat]);
 
   return (
     <CSSTransition
@@ -125,6 +133,12 @@ const Settings = () => {
             cb={setGeoKey}
           />
           <Input
+            label={"AIR QUALITY API KEY (AIRNOW)"}
+            val={airNowKey}
+            current={currentAirNowKey}
+            cb={setAirNowKey}
+          />
+          <Input
             label={"CUSTOM STARTING LATITUDE"}
             val={lat}
             cb={setLat}
@@ -153,6 +167,7 @@ const Settings = () => {
                 mapsKey={mapsKey}
                 weatherKey={weatherKey}
                 geoKey={geoKey}
+                airNowKey={airNowKey}
                 lat={lat}
                 lon={lon}
               />
@@ -173,11 +188,12 @@ export default Settings;
  * @param {String} [props.mapsKey]
  * @param {String} [props.weatherKey]
  * @param {String} [props.geoKey]
+ * @param {String} [props.airNowKey]
  * @param {String} [props.lat]
  * @param {String} [props.lon]
  * @returns {JSX.Element} Save button
  */
-const SaveButton = ({ mapsKey, weatherKey, geoKey, lat, lon }) => {
+const SaveButton = ({ mapsKey, weatherKey, geoKey, airNowKey, lat, lon }) => {
   const { saveSettingsToJson, setSettingsMenuOpen, mouseHide } = useContext(
     AppContext
   );
@@ -187,7 +203,7 @@ const SaveButton = ({ mapsKey, weatherKey, geoKey, lat, lon }) => {
         !mouseHide ? styles.showMouse : ""
       }`}
       onClick={() => {
-        saveSettingsToJson({ mapsKey, weatherKey, geoKey, lat, lon })
+        saveSettingsToJson({ mapsKey, weatherKey, geoKey, airNowKey, lat, lon })
           .then(() => {
             setSettingsMenuOpen(false);
           })
@@ -208,6 +224,7 @@ SaveButton.propTypes = {
   mapsKey: PropTypes.string,
   weatherKey: PropTypes.string,
   geoKey: PropTypes.string,
+  airNowKey: PropTypes.string,
   lat: PropTypes.string,
   lon: PropTypes.string,
 };

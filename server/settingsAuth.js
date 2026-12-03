@@ -24,7 +24,7 @@ const MAX_TRIES = 5;
 const LOCK_MS = parseInt(process.env.SETTINGS_LOCK_MS, 10) || 5 * 60 * 1000;
 const TOKEN_MS = parseInt(process.env.SETTINGS_TOKEN_MS, 10) || 10 * 60 * 1000;
 const MASK = "••••••••"; // shown instead of secret keys
-const SECRET_KEYS = ["weatherApiKey", "reverseGeoApiKey"];
+const SECRET_KEYS = ["weatherApiKey", "reverseGeoApiKey", "airNowApiKey"];
 const REVERSE_GEO_BASE =
   process.env.REVERSE_GEO_BASE || "https://us1.locationiq.com";
 

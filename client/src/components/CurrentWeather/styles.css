@@ -33,8 +33,12 @@
   font-size: 14px;
 }
 
-.description .uv-badge {
+/* UV and AQI badges kept together on the right; if the condition text
+   leaves no room, both move to the next line together */
+.badges {
   float: right;
+  display: flex;
+  gap: 4px;
   margin-top: 2px;
 }
 
@@ -104,6 +108,77 @@
 
 .uv-low { background: #b5d4f4; color: #042c53; }
 .uv-moderate { background: #fac775; color: #412402; }
-.uv-high { background: #ef9f27; color: #412402; }
-.uv-very-high { background: #d85a30; color: #ffffff; }
-.uv-extreme { background: #7f77dd; color: #ffffff; }
+/* High UV and worse blink, like the AQI badge and the NWS banner: background
+   only, white text stays steady. High once per 2 s, worse once per second. */
+.uv-high {
+  background: #c46f0d;
+  color: #ffffff;
+  animation: uv-pulse-high 2s ease-in-out infinite;
+}
+.uv-very-high {
+  background: #d85a30;
+  color: #ffffff;
+  animation: uv-pulse-very-high 1s ease-in-out infinite;
+}
+.uv-extreme {
+  background: #7f77dd;
+  color: #ffffff;
+  animation: uv-pulse-extreme 1s ease-in-out infinite;
+}
+
+@keyframes uv-pulse-high {
+  0%, 100% { background: #c46f0d; }
+  50% { background: #6b3a05; }
+}
+@keyframes uv-pulse-very-high {
+  0%, 100% { background: #d85a30; }
+  50% { background: #712b13; }
+}
+@keyframes uv-pulse-extreme {
+  0%, 100% { background: #7f77dd; }
+  50% { background: #3c3489; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uv-high, .uv-very-high, .uv-extreme { animation: none; }
+}
+
+/* AQI badge, EPA scale (softened like the UV badge); the word always shows */
+.aqi-badge { white-space: nowrap; }
+.aqi-good { background: #a9d18e; color: #1e3a0f; }
+.aqi-moderate { background: #f5e17a; color: #3d3305; }
+.aqi-usg { background: #f0a04b; color: #412402; }
+/* Unhealthy and worse blink, like the NWS banner: background only, the text
+   stays solid and readable. Unhealthy once per 2 s, worse once per second. */
+.aqi-unhealthy {
+  background: #c0392b;
+  color: #ffffff;
+  animation: aqi-pulse-unhealthy 2s ease-in-out infinite;
+}
+.aqi-very {
+  background: #8f3f97;
+  color: #ffffff;
+  animation: aqi-pulse-very 1s ease-in-out infinite;
+}
+.aqi-hazardous {
+  background: #7e2a3a;
+  color: #ffffff;
+  animation: aqi-pulse-hazardous 1s ease-in-out infinite;
+}
+
+@keyframes aqi-pulse-unhealthy {
+  0%, 100% { background: #c0392b; }
+  50% { background: #6e1a12; }
+}
+@keyframes aqi-pulse-very {
+  0%, 100% { background: #8f3f97; }
+  50% { background: #45184a; }
+}
+@keyframes aqi-pulse-hazardous {
+  0%, 100% { background: #7e2a3a; }
+  50% { background: #2e0a12; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aqi-unhealthy, .aqi-very, .aqi-hazardous { animation: none; }
+}

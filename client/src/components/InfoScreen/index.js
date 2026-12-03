@@ -194,6 +194,7 @@ const InfoBody = () => {
           text={`${b.day} / ${b.dayLimit}`}
         />
         <Row label="NWS alerts" value={String(b.alerts)} />
+        <Row label="Air quality" value={airText(data.airQuality)} />
       </Section>
 
       <Section title="UPDATES" wide>
@@ -270,6 +271,14 @@ function formatUptime(sec) {
   const h = Math.floor((sec % 86400) / 3600);
   const mi = Math.floor((sec % 3600) / 60);
   return `${d ? `${d} d ` : ""}${h} h ${mi} m`;
+}
+function airText(a) {
+  if (!a) return "no AirNow key (Settings)";
+  const r = a.reading;
+  if (!r) return a.error ? `check failed: ${a.error}` : "checking…";
+  return `AQI ${r.aqi} ${r.category} · ${r.pollutant} · ${r.site} · ${r.observed}${
+    a.error ? " · last check failed" : ""
+  }`;
 }
 function shortDate(iso) {
   return iso

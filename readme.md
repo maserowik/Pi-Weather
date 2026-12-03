@@ -72,6 +72,7 @@ This guide covers installation and use on:
 | [Tomorrow.io](https://www.tomorrow.io/) | Yes | Current conditions, hourly and daily forecasts | Free: 25 calls/hour, 500/day |
 | [Mapbox](https://www.mapbox.com/) | Yes | Map tiles | Free tier |
 | [LocationIQ](https://locationiq.com/) | No | Place name shown above the current conditions | Free tier |
+| [AirNow](https://docs.airnowapi.org/account/request/) (U.S. EPA) | No | Air Quality Index badge (AQI) | Free: 500 requests/hour (the app uses 1) |
 
 No key is needed for radar ([RainViewer](https://www.rainviewer.com/)), alerts ([api.weather.gov](https://www.weather.gov/documentation/services-web-api)) or sunrise/sunset ([Sunrise-Sunset](https://sunrise-sunset.org/)).
 
@@ -224,7 +225,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.10.1 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.11.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -257,6 +258,7 @@ On first start the settings page opens by itself. Enter the keys and your home l
 | `weatherApiKey` | Tomorrow.io API key (required) |
 | `mapApiKey` | Mapbox access token (required) |
 | `reverseGeoApiKey` | LocationIQ key (optional; without it, coordinates are shown instead of a place name) |
+| `airNowApiKey` | AirNow key (optional; Settings: AIR QUALITY API KEY. Without it, no AQI is shown) |
 | `startingLat` | Home latitude, e.g. `33.4484` |
 | `startingLon` | Home longitude, e.g. `-112.0740` |
 
@@ -284,7 +286,7 @@ On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit
 
 ### Kiosk Screen Layout
 - **Left:** radar map, with the NWS alert banner across the top and the radar legend at the bottom right
-- **Right, top to bottom, each in a square frame:** date and time with the sun arc and moon phase; place name and current conditions (temperature tinted blue when cold and orange when hot, labelled rain, clouds, wind and humidity, feels-like and UV); today at a glance; four charts (solid orange main line, dashed blue second line)
+- **Right, top to bottom, each in a square frame:** date and time with the sun arc and moon phase; place name and current conditions (temperature tinted blue when cold and orange when hot, labelled rain, clouds, wind and humidity, feels-like, UV and AQI); today at a glance; four charts (solid orange main line, dashed blue second line)
 - **Bottom buttons, left to right:** return home · show/hide pin · play/stop radar animation · dark/light mode · system info (ⓘ) · settings (gear)
 
 ### Touch Controls
@@ -504,6 +506,18 @@ Four charts, each switching between 24 hours and 5 days (tap, or automatically e
 ### Today at a Glance
 One plain-words line from the hourly forecast, e.g. *"High 78° at 3 PM · rain 2–6 PM (70%) · gusts to 40 mph"*. From 5 PM it describes the night, e.g. *"Tonight: low 42° · clear · no rain"*.
 
+### UV Badge
+- Beside the conditions: UV index and level (Low, Mod, High, V High, Extreme)
+- High (6–7) blinks once every 2 seconds; Very High (8–10) and Extreme (11+) once a second. The background pulses; the text stays steady
+
+### Air Quality (AQI)
+- Badge beside UV, e.g. **AQI 37 Good**: the U.S. AQI measured by monitors near home, from AirNow. It shows the worst pollutant (PM2.5, ozone or PM10)
+- Words: Good (0–50), Moderate (51–100), USG = Unhealthy for Sensitive Groups (101–150), Unhealthy (151–200), V. Unhealthy (201–300), Hazardous (301+). The number and word always show, so the colour is never needed to read it
+- Unhealthy and worse blink, like the NWS banner: Unhealthy once every 2 seconds, Very Unhealthy and Hazardous once a second (the background only; the text stays steady)
+- The Pi asks AirNow once an hour (35 minutes past) and right after Settings are saved. A reading older than 3 hours is not shown
+- The info screen (ⓘ) and `info.sh` show the pollutant, the monitor and the hour, e.g. *AQI 37 Good · PM2.5 · Apache Junction · 07:00 MST*
+- Needs a free AirNow key: request one at docs.airnowapi.org/account/request, then enter it in Settings
+
 ### Sun and Moon
 - An arc from sunrise to sunset shows where the sun is now, with daylight left, or time to sunrise after sunset
 - The moon's shape, phase name and % lit, calculated on the Pi (within 2% of astronomical tables)
@@ -550,7 +564,7 @@ Read-only, refreshed every 5 seconds while open:
 - **Settings PIN:** 4 digits on an on-screen keypad. 5 wrong tries lock the keypad for 5 minutes. Closing settings locks it again.
 - **Server lock:** once a PIN is set, the Pi refuses every settings change that does not come from an unlocked keypad.
 - **PIN storage:** stored only as a salted hash (scrypt) in `settings-auth.json`, never in plain text.
-- **Hidden keys:** the Tomorrow.io and LocationIQ keys are shown as dots and are never sent to a browser. Place-name lookups go through the Pi.
+- **Hidden keys:** the Tomorrow.io, LocationIQ and AirNow keys are shown as dots and are never sent to a browser. Place-name lookups go through the Pi.
 - **Private files:** `settings.json`, `settings-auth.json` and `weather-cache.json` are readable only by the user running the app.
 
 > **Warning:** The app serves the whole home network on port 8080. Do not forward port 8080 to the internet.
@@ -648,6 +662,12 @@ Commit the rebuilt `client/dist/bundle.min.js`, then update the Pi.
 - The hourly or daily limit was reached, often from moving the map pin to other places
 - Updates resume at the next hour (daily limit: 00:00 UTC, which is 5 PM in Arizona)
 
+**No AQI badge**
+- No AirNow key in Settings, or the reading is older than 3 hours
+- Check: `curl -s localhost:8080/air-quality` (`null` = no key) and `journalctl -u pi-weather -b --no-pager | grep "\[aqi\]"`
+- "API key not accepted (HTTP 401)": the key is wrong; copy it again from your AirNow account
+- "no readings near home this hour": the nearby monitors did not report; the last reading stays for up to 3 hours
+
 **Alert full text says it will appear after the next check**
 - The alert was saved before version 3.2.0. The text appears within 1–5 minutes
 
@@ -676,7 +696,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.10.1
+**Version:** 3.11.0
 
 ---
 

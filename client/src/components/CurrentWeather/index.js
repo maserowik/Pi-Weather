@@ -1,10 +1,7 @@
 import React, { useContext } from "react";
 import { AppContext } from "~/AppContext";
 import styles from "./styles.css";
-import {
-  convertTemp,
-  convertSpeed,
-} from "~/services/conversions";
+import { convertTemp, convertSpeed } from "~/services/conversions";
 
 import { InlineIcon } from "@iconify/react";
 import nightClear from "@iconify/icons-wi/night-clear";
@@ -31,9 +28,15 @@ import daySunnyOvercast from "@iconify/icons-wi/day-sunny-overcast";
  * @returns {JSX.Element} Current weather conditions component
  */
 const CurrentWeather = () => {
-  const { currentWeatherData, tempUnit, speedUnit, sunriseTime, sunsetTime, darkMode } = useContext(
-    AppContext
-  );
+  const {
+    currentWeatherData,
+    tempUnit,
+    speedUnit,
+    sunriseTime,
+    sunsetTime,
+    darkMode,
+    airQuality,
+  } = useContext(AppContext);
   const weatherData =
     currentWeatherData?.data?.timelines?.[0]?.intervals[0]?.values;
   if (weatherData) {
@@ -49,11 +52,15 @@ const CurrentWeather = () => {
       uvIndex,
     } = weatherData;
     const uv = uvLevel(uvIndex);
+    const aqi = aqiLevel(airQuality);
     const feelsLike =
       temperatureApparent === undefined || temperatureApparent === null
         ? null
         : convertTemp(temperatureApparent, tempUnit);
-    const daylight = sunriseTime && sunsetTime ? isDaylight(new Date(sunriseTime), new Date(sunsetTime)) : true;
+    const daylight =
+      sunriseTime && sunsetTime
+        ? isDaylight(new Date(sunriseTime), new Date(sunsetTime))
+        : true;
     const { icon: weatherIcon, desc: weatherDesc } =
       parseWeatherCode(weatherCode, daylight) || {};
 
@@ -107,14 +114,24 @@ const CurrentWeather = () => {
               className={styles.feelsLike}
               style={{ color: darkMode ? "#fac775" : "#854f0b" }}
             >
-              {weatherDesc ? " \u00b7 " : ""}Feels {feelsLike}{"\u00b0"}
+              {weatherDesc ? " \u00b7 " : ""}Feels {feelsLike}
+              {"\u00b0"}
             </span>
           ) : null}
-          {uv ? (
-            <span className={`${styles.uvBadge} ${styles[uv.cls]}`}>
-              UV {Math.round(uvIndex)} {uv.label}
-            </span>
-          ) : null}
+          <span className={styles.badges}>
+            {uv ? (
+              <span className={`${styles.uvBadge} ${styles[uv.cls]}`}>
+                UV {Math.round(uvIndex)} {uv.label}
+              </span>
+            ) : null}
+            {aqi ? (
+              <span
+                className={`${styles.uvBadge} ${styles.aqiBadge} ${styles[aqi.cls]}`}
+              >
+                AQI {aqi.value} {aqi.short}
+              </span>
+            ) : null}
+          </span>
         </div>
       </div>
     );
@@ -152,6 +169,25 @@ function tempColor(celsius, darkMode) {
  * @param {Number} uvi UV index
  * @returns {Object|null} label and style class
  */
+/**
+ * AQI badge from the Pi's AirNow reading. The number and a short word always
+ * show, so the meaning never rests on the EPA colour alone.
+ *
+ * @param {Object} air { reading: { aqi, category } } from /air-quality
+ * @returns {Object|null} { value, short, cls }
+ */
+function aqiLevel(air) {
+  const r = air && air.reading;
+  if (!r || !Number.isFinite(r.aqi)) return null;
+  const v = r.aqi;
+  if (v <= 50) return { value: v, short: "Good", cls: "aqiGood" };
+  if (v <= 100) return { value: v, short: "Moderate", cls: "aqiModerate" };
+  if (v <= 150) return { value: v, short: "USG", cls: "aqiUsg" };
+  if (v <= 200) return { value: v, short: "Unhealthy", cls: "aqiUnhealthy" };
+  if (v <= 300) return { value: v, short: "V. Unhealthy", cls: "aqiVery" };
+  return { value: v, short: "Hazardous", cls: "aqiHazardous" };
+}
+
 function uvLevel(uvi) {
   if (uvi === undefined || uvi === null) return null;
   if (uvi < 3) return { label: "Low", cls: "uvLow" };
