@@ -456,6 +456,33 @@ EOF
 ```
 While an alert is active the Pi checks the NWS every minute; with none it checks every 5 minutes.
 
+### Air Quality (AQI)
+The reading the Pi has now, the same as the badge (`null` = no AirNow key saved):
+```bash
+curl -s localhost:8080/air-quality; echo
+```
+When the AQI changed, or a check failed:
+```bash
+journalctl -u pi-weather -b --no-pager | grep "\[aqi\]"
+```
+Is each key hidden? (prints HIDDEN or SHOWN IN FULL, never the key itself; the Mapbox key is always shown, by design):
+```bash
+curl -s localhost:8080/settings | python3 -c "import json,sys; d=json.load(sys.stdin); print({k: ('HIDDEN' if v=='••••••••' else 'SHOWN IN FULL') for k,v in d.items() if 'Key' in k})"
+```
+Ask AirNow directly, to test a key (it asks for the key and does not show or save it):
+```bash
+python3 - <<'EOF'
+import json, urllib.request, getpass
+key = getpass.getpass("AirNow API key: ").strip()
+s = json.load(open('/home/weather/pi-weather-station/settings.json'))
+url = ("https://www.airnowapi.org/aq/observation/current/ziplatlong/?format=application/json"
+       f"&latitude={float(s['startingLat']):.4f}&longitude={float(s['startingLon']):.4f}&API_KEY={key}")
+print(json.dumps(json.load(urllib.request.urlopen(url, timeout=20)), indent=1)[:3000])
+EOF
+```
+- After a restart the Pi first asks AirNow after 90 seconds, then every hour at 35 minutes past; `"reading":null` until then is normal. The kiosk picks up a new reading within 5 minutes
+- After saving a new key, the page you saved from still shows it until that page reloads (F5, or `pkill -HUP surf` on the kiosk); the Pi itself only ever sends it as dots
+
 ### Network
 **PC (Windows)** — check the Pi answers, forcing IPv4:
 ```powershell

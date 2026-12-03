@@ -124,6 +124,7 @@ Versions 3.5.0 to 3.11.0. Overnight testing on the Pi Zero 2 W showed the radar 
 - Radar time, the three-line banner, and the `[page]` log line (with the command to check the nightly reload).
 - NWS Alerts commands: the full `[nws]` alert log, and alerts for your location over the last 24 hours straight from the NWS.
 - Air Quality (AQI): AirNow key in API Keys and Configuration, a Features section, and a troubleshooting entry.
+- Everyday Commands: new Air Quality (AQI) section: the current reading, the `[aqi]` log, a check that each key is hidden, and a direct AirNow test that asks for the key without showing or saving it. Notes the 90-second first check and that a newly typed key stays on that page until it reloads.
 
 ### server/airQuality.js (new) — Air Quality Index (3.11.0)
 
