@@ -181,7 +181,13 @@ xset -dpms
 xset s off
 xset s noblank
 sleep 10
-surf -F http://localhost:8080 &
+while true; do surf -F http://localhost:8080; sleep 5; done &
+```
+The loop starts surf again 5 seconds after it closes, for any reason.
+
+Restart the browser fully every night at 3:02 AM, which hands back memory a page reload can't (`crontab -e`, then add this line):
+```bash
+2 3 * * * pkill -x surf
 ```
 Add to the end of `~/.bashrc`, so the display starts on the screen's console only:
 ```bash
@@ -373,7 +379,7 @@ zramctl
 for p in $(pgrep -f WebKitWebProcess); do awk -v p=$p '/^VmRSS|^VmSwap/{s+=$2} END{printf "kiosk page %s: %d MB (RAM + swap)\n", p, s/1024}' /proc/$p/status; done
 ps -eo pid,rss,comm --sort=-rss | head -8
 ```
-The kiosk page (WebKitWebProcess) is normally about 150 MB right after a start or the nightly reload. `zramctl` shows how well swap is compressed (DATA vs COMPR).
+The kiosk page (WebKitWebProcess) is normally about 140–150 MB right after a start or the nightly 3:02 AM browser restart. `zramctl` shows how well swap is compressed (DATA vs COMPR).
 
 ### Pi Health
 ```bash
@@ -386,9 +392,18 @@ df -h /
 `get_throttled` should be `throttled=0x0`. Anything else means low power or overheating. The info screen (ⓘ) shows the same facts decoded into plain words.
 
 ### Kiosk Display
-Reload the kiosk page (frees its memory, picks up a new page after `git pull`):
+Reload the kiosk page (picks up a new page after `git pull`):
 ```bash
 pkill -HUP surf
+```
+Restart the kiosk browser fully (frees all of its memory; the autostart loop opens it again within about 15 seconds):
+```bash
+pkill -x surf
+```
+Check the loop is running (the second line should show `sh` running the loop, not `/sbin/init`):
+```bash
+ps -o pid,ppid,args -C surf
+ps -o pid,args -p $(ps -o ppid= -C surf)
 ```
 Check which display the kiosk uses (it should be `:0`):
 ```bash
@@ -551,12 +566,13 @@ One plain-words line from the hourly forecast, e.g. *"High 78° at 3 PM · rain 
 
 ### Radar Animation and Nightly Refresh
 - ▶ animates the last radar frames; ■ stops it. The setting is remembered in the browser, so it survives reloads and reboots
-- The page reloads itself every night at 3:00 AM (a few seconds of blank screen). This hands back memory the animation builds up over a day
+- The page reloads itself every night at 3:00 AM (a few seconds of blank screen)
+- The kiosk browser is restarted fully at 3:02 AM by cron ([Step 8](#step-8--kiosk-display)). A reload alone does not hand back all the memory the browser builds up; a full restart does
 - The map's zoom and position are also remembered, so it reopens where you left it after the reload or a reboot
 - The radar time is shown top-right, e.g. "Radar 6:40 AM · 4 min ago". While animating it steps with each frame, and the newest frame says "· latest". It follows the 12/24-hour clock setting
 - Each page load is written to the app's log, so you can check the nightly reload ran: `journalctl -u pi-weather -b --no-pager | grep "\[page\]"` shows `[page] kiosk page loaded (nightly reload)` at 3:00 AM (`(start)` after a boot or a manual reload)
 
-> **Note:** On a Pi Zero 2 W, a running radar animation makes the kiosk browser's memory grow by about 30 MB a night. The nightly reload returns it. With the animation stopped, memory stays flat.
+> **Note:** On a Pi Zero 2 W, the kiosk browser's memory grows about 20–30 MB a day with the radar animation running. Measured over 4 days, the nightly reload did not keep it down (238 MB on day 4); a full browser restart returned it to 143 MB.
 
 ### System Information Screen
 Read-only, refreshed every 5 seconds while open:
@@ -650,9 +666,15 @@ Commit the rebuilt `client/dist/bundle.min.js`, then update the Pi.
 - Swappiness 180 ([Step 9](#step-9--performance-and-network-tuning)) makes it much better
 
 **Memory or swap nearly full (`free -m` shows little available, `swapon --show` near its size)**
-- Usually from the radar animation running for many hours. The nightly 3:00 AM reload returns the memory
-- To free it now without rebooting: `pkill -HUP surf` (reloads the kiosk page)
+- Usually the kiosk browser after several days of radar animation. The nightly 3:02 AM browser restart returns the memory
+- To free it now without rebooting: `pkill -x surf` (the autostart loop opens it again)
+- If the screen stays blank after that, the autostart has no loop (installed before 2026-12-07): see [Step 8](#step-8--kiosk-display), or start it by hand: `DISPLAY=:0 setsid surf -F http://localhost:8080 >/dev/null 2>&1 < /dev/null &`
 - Make sure zram is doubled ([Step 9](#step-9--performance-and-network-tuning))
+
+**`apt` takes many minutes, or the info screen says the update check failed**
+- The Pi is short of memory, usually the kiosk browser after days without a full restart. apt needs about 100 MB, and it slows to a crawl when it has to swap (`vmstat 1 5` shows high `si`/`so` and `wa`)
+- Measured: 21+ minutes before a browser restart, 13 seconds after
+- Fix: `pkill -x surf`, wait a minute, run apt again. The nightly 3:02 AM restart prevents it
 
 **Kiosk still shows the old version after an update**
 - Reboot the Pi

@@ -4,6 +4,53 @@ All notable changes to this project are documented in this file. Entries are org
 
 ---
 
+## [2026-12-07]
+
+### Overview
+
+Kiosk setup change, no app code changed (still version 3.11.0). After 4 days of uptime the kiosk browser held 238 MB, and `apt list --upgradable` could not finish in 21 minutes. The nightly page reload was not handing the memory back; a full browser restart does. The browser now restarts itself every night at 3:02 AM, and comes back on its own if it ever closes.
+
+---
+
+### Kiosk Display (~/.config/openbox/autostart, crontab)
+
+#### Bug Fixes
+
+**1. Kiosk Browser Memory Grows for Days**
+
+- Measured on the Pi after 4 days 16 hours: the kiosk page (WebKitWebProcess) was 81 MB in RAM plus 157 MB in swap, 238 MB in total, about 20 MB more each day. On day 2 it was 183 MB.
+- `pkill -HUP surf` (a reload) did not shrink it: the same process stays running and keeps its memory.
+- A full restart of surf brought it to 143 MB and swap use from 343 MB to 220 MB.
+- The swap itself was not the problem: zram stored 341 MB of swapped data in 33 MB of real memory.
+
+**2. apt Slow, Update Check Failed**
+
+- With the browser at full size, `apt list --upgradable` was stuck waiting for memory (`D` state, `folio_wait_bit_common`), with heavy swapping (`si`/`so` up to 15/32 MB/s) and 30–42% I/O wait. Killed after 21 minutes 40 seconds.
+- Right after the browser restart, the same command took 13 seconds.
+- This is why the info screen's UPDATES section showed "check failed": the app gives apt 3 minutes.
+
+#### Changes
+
+**1. Browser Restarts Itself**
+
+- The autostart now runs surf in a loop: `while true; do surf -F http://localhost:8080; sleep 5; done &`
+- If surf closes for any reason, it opens again 5 seconds later. Before, the screen stayed blank until a reboot.
+
+**2. Nightly Browser Restart at 3:02 AM**
+
+- New cron line for the `weather` user: `2 3 * * * pkill -x surf`
+- Runs 2 minutes after the page's own 3:00 AM reload. The log shows `[page] kiosk page loaded (start)` at about 3:02.
+
+#### Existing Kiosks
+
+- Apply both changes by hand (see README Step 8), then reboot once. The autostart file is only read at login.
+
+#### Documentation
+
+- README Step 8, Everyday Commands (Kiosk Display) and Troubleshooting updated: full restart with `pkill -x surf`, a loop check, and a new entry for slow apt.
+
+---
+
 ## [2026-12-01]
 
 ### Overview
