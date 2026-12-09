@@ -1,0 +1,25 @@
+/* Behind the right-hand panel; the frames, text and charts sit on top */
+.sky {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Dark mode: deep, muted skies, about as dark as the plain #3a3938 they
+   replace, so white text keeps its contrast */
+.dark-night { background: linear-gradient(#1d2436, #2b2d36); }
+.dark-dawn { background: linear-gradient(#3f3150, #5a4033); }
+.dark-day { background: linear-gradient(#20405f, #2c3a47); }
+.dark-dusk { background: linear-gradient(#4a2d48, #5b3a2a); }
+.dark-grey { background: linear-gradient(#44484d, #36393c); }
+
+/* Light mode: pale pastels, so dark text keeps its contrast */
+.light-night { background: linear-gradient(#dfe3ee, #eceef3); }
+.light-dawn { background: linear-gradient(#ecdff0, #f7e6d6); }
+.light-day { background: linear-gradient(#d6e8f7, #eef5fb); }
+.light-dusk { background: linear-gradient(#f3dbe2, #f7e5d3); }
+.light-grey { background: linear-gradient(#e3e5e8, #eff0f2); }

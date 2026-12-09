@@ -1,5 +1,7 @@
 .panel {
   height: 100%;
+  position: relative;
+  z-index: 1; /* above the sky background */
 }
 .container {  
   height: calc(100% - 20px);  /* subtract padding */

@@ -8,7 +8,26 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.12.0 and 3.12.1. A Warning now puts a frame around the whole kiosk screen, so it stands apart from a Watch or an advisory. The Wind row now shows the wind direction. Also confirmed: the nightly 3:02 AM browser restart from 2026-12-07 ran on two nights in a row, and apt now takes about 10 seconds instead of over 20 minutes.
+Versions 3.12.0 to 3.13.0. A Warning now puts a frame around the whole kiosk screen, so it stands apart from a Watch or an advisory. The Wind row now shows the wind direction. The right-hand panel now sits on a sky-coloured background that follows dawn, day, dusk, night and cloudy weather. Also confirmed: the nightly 3:02 AM browser restart from 2026-12-07 ran on two nights in a row, and apt now takes about 10 seconds instead of over 20 minutes.
+
+---
+
+### Page (client/src/components/SkyBackground, new)
+
+#### Features Added
+
+**1. Sky Background (3.13.0)**
+
+- A soft top-to-bottom gradient behind the right-hand panel: dawn (sunrise ± 45 min, purple into amber), day (blue), dusk (sunset ± 45 min, rose into orange), night (deep navy).
+- During the day it turns grey when cloud cover is over 70%, or the weather code is cloudy, mostly cloudy, fog, rain, snow, ice or thunderstorm.
+- Dark mode uses deep, muted colours about as dark as the old plain grey; light mode uses pale pastels. Text contrast is unchanged, and the colour carries no information.
+- Uses the sunrise/sunset times and current conditions the page already has, so there are no new API calls.
+- Its own small component: it checks the time once a minute and only redraws itself, not the whole page. Static, with no animation.
+- `App` places it behind the panel; the panel sits on top (`z-index`), so taps and buttons are unchanged.
+
+#### Testing
+
+- Sandbox at 1024×600 with the clock set to 7:20 AM (dawn), 12:00 PM clear (day), 12:00 PM with 90% cloud (grey), 5:10 PM (dusk) and 9:00 PM (night), each in dark and light mode. The right phase and gradient every time, and no page errors.
 
 ---
 

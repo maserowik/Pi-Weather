@@ -4,6 +4,7 @@ import { AppContext } from "~/AppContext";
 
 import WeatherMap from "~/components/WeatherMap";
 import InfoPanel from "~/components/InfoPanel";
+import SkyBackground from "~/components/SkyBackground";
 import Settings from "~/components/Settings";
 import InfoScreen from "~/components/InfoScreen";
 import AlertBanner from "~/components/AlertBanner";
@@ -108,6 +109,7 @@ const App = () => {
           <WeatherMap zoom={9} dark={darkMode} />
         </div>
         <div className={styles.infoContainer}>
+          <SkyBackground />
           <InfoPanel />
         </div>
       </div>

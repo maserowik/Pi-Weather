@@ -231,7 +231,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.12.1 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.13.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -292,7 +292,7 @@ On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit
 
 ### Kiosk Screen Layout
 - **Left:** radar map, with the NWS alert banner across the top and the radar legend at the bottom right
-- **Right, top to bottom, each in a square frame:** date and time with the sun arc and moon phase; place name and current conditions (temperature tinted blue when cold and orange when hot, labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like, UV and AQI); today at a glance; four charts (solid orange main line, dashed blue second line)
+- **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with the sun arc and moon phase; place name and current conditions (temperature tinted blue when cold and orange when hot, labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like, UV and AQI); today at a glance; four charts (solid orange main line, dashed blue second line)
 - **Bottom buttons, left to right:** return home · show/hide pin · play/stop radar animation · dark/light mode · system info (ⓘ) · settings (gear)
 
 ### Touch Controls
@@ -565,6 +565,12 @@ One plain-words line from the hourly forecast, e.g. *"High 78° at 3 PM · rain 
 - An arc from sunrise to sunset shows where the sun is now, with daylight left, or time to sunrise after sunset
 - The moon's shape, phase name and % lit, calculated on the Pi (within 2% of astronomical tables)
 
+### Sky Background
+- A soft gradient behind the right-hand panel follows the sky: **dawn** (45 minutes either side of sunrise, purple into amber), **day** (blue), **dusk** (45 minutes either side of sunset, rose into orange) and **night** (deep navy)
+- During the day it turns **grey** when the cloud cover is over 70%, or with fog, rain, snow, ice or storms
+- Dark mode uses deep, muted colours and light mode pale ones, so text contrast stays as before. The colour only sets the mood; it carries no information
+- It uses the sunrise and sunset times and current conditions the page already has (no extra API calls), checks once a minute, and only redraws itself. It is static, with no animation
+
 ### Radar Animation and Nightly Refresh
 - ▶ animates the last radar frames; ■ stops it. The setting is remembered in the browser, so it survives reloads and reboots
 - The page reloads itself every night at 3:00 AM (a few seconds of blank screen)
@@ -746,7 +752,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.12.1
+**Version:** 3.13.0
 
 ---
 

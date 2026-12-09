@@ -28,6 +28,7 @@
 
 .info-container {
   grid-area: info;
+  position: relative; /* sky background fills it */
 }
 
 .dark .info-container {
