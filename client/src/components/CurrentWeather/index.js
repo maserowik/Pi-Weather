@@ -13,6 +13,7 @@ import nightRain from "@iconify/icons-wi/night-rain";
 import humidityAlt from "@iconify/icons-carbon/humidity-alt";
 import cloudIcon from "@iconify/icons-wi/cloud";
 import strongWind from "@iconify/icons-wi/strong-wind";
+import directionUp from "@iconify/icons-wi/direction-up";
 import snowIcon from "@iconify/icons-ion/snow";
 import rainIcon from "@iconify/icons-wi/rain";
 import rainMix from "@iconify/icons-wi/rain-mix";
@@ -20,6 +21,28 @@ import thunderstormIcon from "@iconify/icons-wi/thunderstorm";
 import fogIcon from "@iconify/icons-wi/fog";
 import cloudyIcon from "@iconify/icons-wi/cloudy";
 import daySunnyOvercast from "@iconify/icons-wi/day-sunny-overcast";
+
+// 8 compass points, clockwise from north
+const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+const CALM_MS = 0.45; // under 1 mph: no direction shown
+
+/**
+ * Wind direction for the stats grid.
+ * NWS/Tomorrow.io give the direction the wind comes FROM, in degrees.
+ *
+ * @param {number} speed wind speed in m/s
+ * @param {number} deg direction the wind comes from (0 = north, 90 = east)
+ * @returns {{name: string, toward: number}|null} null when calm or unknown
+ */
+function windFrom(speed, deg) {
+  if (typeof deg !== "number" || Number.isNaN(deg)) return null;
+  if (!(speed >= CALM_MS)) return null;
+  const d = ((deg % 360) + 360) % 360;
+  return {
+    name: COMPASS[Math.round(d / 45) % 8],
+    toward: (d + 180) % 360, // the arrow points where the wind is going
+  };
+}
 
 /**
  * Current weather conditions
@@ -48,10 +71,12 @@ const CurrentWeather = () => {
       temperature,
       weatherCode,
       windSpeed,
+      windDirection,
       temperatureApparent,
       uvIndex,
     } = weatherData;
     const uv = uvLevel(uvIndex);
+    const wind = windFrom(windSpeed, windDirection);
     const aqi = aqiLevel(airQuality);
     const feelsLike =
       temperatureApparent === undefined || temperatureApparent === null
@@ -96,8 +121,19 @@ const CurrentWeather = () => {
             <InlineIcon icon={cloudIcon} />
             <span className={styles.statLabel}>Clouds</span>
             <span>{parseInt(cloudCover)}%</span>
-            <InlineIcon icon={strongWind} />
-            <span className={styles.statLabel}>Wind</span>
+            {wind ? (
+              <InlineIcon
+                icon={directionUp}
+                className={styles.windArrow}
+                style={{ transform: `rotate(${wind.toward}deg)` }}
+                aria-label={`Wind from the ${wind.name}`}
+              />
+            ) : (
+              <InlineIcon icon={strongWind} />
+            )}
+            <span className={styles.statLabel}>
+              {wind ? `${wind.name} wind` : "Wind"}
+            </span>
             <span className={styles.textUnit}>
               {convertSpeed(windSpeed, speedUnit)}
               <span>{speedUnit === "mph" ? " mph" : " m/s"}</span>

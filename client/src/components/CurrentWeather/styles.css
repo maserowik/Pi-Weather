@@ -68,6 +68,12 @@
   opacity: 0.7;
 }
 
+/* wind direction arrow: a bit larger than the other icons, it is mostly padding */
+.wind-arrow {
+  font-size: 18px;
+  margin: -1px;
+}
+
 .stat-item {
   display: flex;
 }

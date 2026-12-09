@@ -41,6 +41,7 @@ const TYPES = {
       "temperature",
       "humidity",
       "windSpeed",
+      "windDirection",
       "precipitationIntensity",
       "precipitationType",
       "precipitationProbability",

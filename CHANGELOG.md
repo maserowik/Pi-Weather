@@ -8,7 +8,34 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Version 3.12.0. A Warning now puts a frame around the whole kiosk screen, so it stands apart from a Watch or an advisory. Also confirmed: the nightly 3:02 AM browser restart from 2026-12-07 ran on two nights in a row, and apt now takes about 10 seconds instead of over 20 minutes.
+Versions 3.12.0 and 3.12.1. A Warning now puts a frame around the whole kiosk screen, so it stands apart from a Watch or an advisory. The Wind row now shows the wind direction. Also confirmed: the nightly 3:02 AM browser restart from 2026-12-07 ran on two nights in a row, and apt now takes about 10 seconds instead of over 20 minutes.
+
+---
+
+### Page (client/src/components/CurrentWeather)
+
+#### Features Added
+
+**1. Wind Direction (3.12.1)**
+
+- The Wind row shows an arrow pointing the way the wind is blowing, in place of the generic wind icon, and the label says where it comes from on 8 compass points, e.g. "SW wind". The direction is in words as well as the arrow, so it can be read without judging the angle.
+- Calm (under 1 mph) shows the normal icon and "Wind", as before.
+- The arrow only changes when new weather arrives. It does not animate.
+
+#### Testing
+
+- Sandbox at 1024×600, dark and light: wind from N (arrow down), SW (arrow up-right), E at 17 mph (arrow left), and calm at 0.2 m/s (no arrow). The stats block stays 4 rows and at most 8 px wider. No page errors.
+
+---
+
+### Server (server/weatherCache.js)
+
+#### Changes
+
+**1. Wind Direction Requested (3.12.1)**
+
+- `windDirection` was added to the current-conditions request: the same request with one more field, so no extra calls.
+- After updating, the cached current conditions count as stale once (the field list changed), so one extra call is made at the first restart.
 
 ---
 
