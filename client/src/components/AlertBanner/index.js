@@ -16,6 +16,8 @@ const SEVERITY_RANK = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3 };
 const rank = (a) => (a.severity in SEVERITY_RANK ? SEVERITY_RANK[a.severity] : 4);
 const isUrgent = (a) => a.severity === "Extreme" || a.severity === "Severe";
 const keyOf = (a) => a.id || `${a.event}|${a.ends}`;
+// A warning means act now (a watch only means it might happen)
+const isWarning = (a) => /(Warning|Emergency)$/.test((a.event || "").trim());
 
 // NWS severity -> style. Colour is always paired with the icon and the event name.
 const SEVERITY_CLASS = {
@@ -73,6 +75,11 @@ const AlertBanner = () => {
   }
   const alert = active[shown];
   const cls = styles[SEVERITY_CLASS[alert.severity] || "minor"];
+  // screen frame while any warning is active, in the most severe warning's colour
+  const warning = active.find(isWarning);
+  const frameCls = warning
+    ? styles[`frame-${SEVERITY_CLASS[warning.severity] || "minor"}`]
+    : "";
   let until = "";
   if (alert.ends) {
     const d = new Date(alert.ends);
@@ -95,6 +102,7 @@ const AlertBanner = () => {
 
   return (
     <>
+      {warning ? <div className={`${styles.frame} ${frameCls}`} /> : null}
       <div
         className={`${styles.banner} ${cls} ${!mouseHide ? styles.showMouse : ""}`}
         onClick={() => setDetailKey(keyOf(alert))}

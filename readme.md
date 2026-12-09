@@ -231,7 +231,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.11.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.12.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -533,6 +533,7 @@ After `shutdown`, wait until the green light stops blinking before unplugging th
 ### NWS Alerts
 - Banner across the top of the map (left of the radar time), three lines: the alert, the time left, and the issuing office ("1 of 2" with several). Sorted by severity; several alerts take turns (Extreme/Severe 12 s, others 5 s)
 - Extreme and Severe alerts pulse
+- While a **Warning** is active (any alert whose name ends in "Warning" or "Emergency", e.g. Dust Storm, Flash Flood, Severe Thunderstorm, Extreme Heat, Tornado), a thick frame with a thin white inner line goes around the whole screen, in the most severe warning's colour. Watches, advisories and statements get no frame, even when NWS rates them "Severe". The frame is static (no extra load on the Pi), taps pass through it, and it leaves when the last warning ends
 - Tap the banner for the full text: severity, urgency, certainty, areas, times, description, "what to do", and issuing office
 - The banner and full view show how long each alert has left ("ends in 31 h 6 m"); the full view shows "Closes in 1:55" and closes itself after 2 minutes untouched
 - The Pi checks every 5 minutes, and every minute while an alert is active
@@ -745,7 +746,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.11.0
+**Version:** 3.12.0
 
 ---
 

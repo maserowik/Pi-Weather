@@ -4,6 +4,41 @@ All notable changes to this project are documented in this file. Entries are org
 
 ---
 
+## [2026-12-09]
+
+### Overview
+
+Version 3.12.0. A Warning now puts a frame around the whole kiosk screen, so it stands apart from a Watch or an advisory. Also confirmed: the nightly 3:02 AM browser restart from 2026-12-07 ran on two nights in a row, and apt now takes about 10 seconds instead of over 20 minutes.
+
+---
+
+### Page (client/src/components/AlertBanner)
+
+#### Features Added
+
+**1. Warning Frame (3.12.0)**
+
+- While any active alert's name ends in "Warning" or "Emergency" (Dust Storm, Flash Flood, Severe Thunderstorm, Extreme Heat, Tornado and so on), an 8 px frame with a thin white inner line goes around the whole screen.
+- The frame takes the colour of the most severe warning: purple for Extreme, orange for Severe. The white line and its thickness make it stand out without relying on colour.
+- Watches, advisories and statements get no frame. NWS often rates a Watch "Severe" too, so before this a Flash Flood Watch looked exactly like a Warning.
+- Static, with no animation of its own, so the Pi's CPU stays flat. Only the banner pulses, as before.
+- Taps pass through it to the map, banner, charts and buttons. It covers the outer 8 px of the screen while a warning is active.
+- It leaves within 5 seconds of the last warning ending, the same check the banner uses.
+
+#### Testing
+
+- Sandbox at 1024×600 with fake NWS alerts: a Dust Storm Warning with a Flash Flood Watch (frame, orange), the Watch alone (no frame), a Wind Advisory (no frame), a Tornado Warning (frame, purple), and a warning set to end after 25 seconds (frame gone 20 seconds after the page loaded). No page errors.
+
+### Kiosk Display
+
+#### Confirmed
+
+- Nightly browser restart: 03:00 page reload, 03:02:01 `pkill -x surf` from cron, 03:02:2x page loaded again, on Dec 8 and Dec 9.
+- The kiosk page measured 153–171 MB in the mornings after the restart (238 MB after 4 days without one).
+- `apt list --upgradable` took 10.5 seconds on the morning of Dec 9.
+
+---
+
 ## [2026-12-07]
 
 ### Overview

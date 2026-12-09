@@ -78,3 +78,22 @@
 }
 .moderate { background: #ef9f27; color: #412402; }
 .minor { background: #b5d4f4; color: #042c53; }
+
+/* Warning frame around the whole screen: thick colour band plus a thin
+   white inner line, so it reads even without the colour. Static (no
+   animation) to keep the Pi's CPU flat; taps pass straight through. */
+.frame {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3000;
+  pointer-events: none;
+  border: 8px solid #d85a30;
+  box-shadow: inset 0 0 0 2px #ffffff;
+}
+.frame-extreme { border-color: #7f77dd; }
+.frame-severe { border-color: #d85a30; }
+.frame-moderate { border-color: #ef9f27; }
+.frame-minor { border-color: #b5d4f4; }
