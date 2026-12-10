@@ -1,0 +1,10 @@
+/* "⚠ 25 min old" at the right of the location line; symbol + words, so the
+   colour is never needed to read it */
+.note {
+  flex: none;
+  margin-left: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dark { color: #fac775; }
+.light { color: #8a4f06; }

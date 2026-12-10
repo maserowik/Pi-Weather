@@ -8,7 +8,29 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.12.0 to 3.14.1. A Warning now puts a frame around the whole kiosk screen, so it stands apart from a Watch or an advisory. The Wind row now shows the wind direction. The right-hand panel now sits on a sky-coloured background that follows dawn, day, dusk, night and cloudy weather. The big temperature now shows whether it has risen or fallen in the last hour. In monsoon season, the glance line notes monsoon moisture. Also confirmed: the nightly 3:02 AM browser restart from 2026-12-07 ran on two nights in a row, and apt now takes about 10 seconds instead of over 20 minutes.
+Versions 3.12.0 to 3.15.0. A Warning now puts a frame around the whole kiosk screen, so it stands apart from a Watch or an advisory. The Wind row now shows the wind direction. The right-hand panel now sits on a sky-coloured background that follows dawn, day, dusk, night and cloudy weather. The big temperature now shows whether it has risen or fallen in the last hour. In monsoon season, the glance line notes monsoon moisture. A small warning now appears when the weather on screen is over 15 minutes old. Also confirmed: the nightly 3:02 AM browser restart from 2026-12-07 ran on two nights in a row, and apt now takes about 10 seconds instead of over 20 minutes.
+
+---
+
+### Page (client/src/components/StaleNote, new; LocationName)
+
+#### Features Added
+
+**1. Stale Data Warning (3.15.0)**
+
+- When the current reading on screen is over 15 minutes old, "⚠ 20 min old" appears at the right of the place name. It switches to hours after 2 hours.
+- The age comes from the reading time Tomorrow.io stamps on each current reading (checked on the Pi: 03:35:00Z at 03:37:19Z, so 2 minutes old). That one check catches both cases: the Pi cannot reach Tomorrow.io and keeps serving its saved reading, or the page cannot reach the Pi.
+- Its own small component: it checks once a minute, only redraws itself, and clears at the first fresh reading. No server change and no extra calls.
+- Amber text with ⚠ and words, so the colour is not needed. Hover text: "Weather has not updated; showing the last reading".
+- `LocationName` is now a flex row, so the place name keeps its room and the note sits at the right.
+
+#### Testing
+
+- Sandbox, two clean runs: a reading 5 minutes old gave no note; 20 minutes old gave "⚠ 20 min old"; stale and then a fresh fetch cleared it at the next 5-minute read; with the Pi server stopped for 20 minutes the note appeared, and it cleared when the server came back. Dark and light mode.
+
+#### Documentation
+
+- README: Stale Data Warning section, and a Troubleshooting entry with checks for internet, call budget and server.
 
 ---
 

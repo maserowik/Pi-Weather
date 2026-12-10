@@ -3,6 +3,7 @@ import { AppContext } from "~/AppContext";
 import { InlineIcon } from "@iconify/react";
 import reverseGeocode from "~/services/reverseGeocode";
 import locationIcon from "@iconify/icons-gridicons/location";
+import StaleNote from "~/components/StaleNote";
 import styles from "./styles.css";
 
 /**
@@ -34,10 +35,11 @@ const LocationName = () => {
   return (
     <div className={`${styles.container}`}>
       {name ? (
-        <div>
+        <div className={styles.name}>
           <InlineIcon icon={locationIcon} /> {name}
         </div>
       ) : null}
+      <StaleNote />
     </div>
   );
 };

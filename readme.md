@@ -231,7 +231,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.14.1 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.15.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -292,7 +292,7 @@ On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit
 
 ### Kiosk Screen Layout
 - **Left:** radar map, with the NWS alert banner across the top and the radar legend at the bottom right
-- **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with the sun arc and moon phase; place name and current conditions (temperature tinted blue when cold and orange when hot, with a small ↑ or ↓ and the change when it has risen or fallen 1° or more in the last hour, e.g. "62° ↓3°"; labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like, UV and AQI); today at a glance; four charts (solid orange main line, dashed blue second line)
+- **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with the sun arc and moon phase; place name (with ⚠ and the age when the weather is over 15 minutes old; see [Stale Data Warning](#stale-data-warning)) and current conditions (temperature tinted blue when cold and orange when hot, with a small ↑ or ↓ and the change when it has risen or fallen 1° or more in the last hour, e.g. "62° ↓3°"; labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like, UV and AQI); today at a glance; four charts (solid orange main line, dashed blue second line)
 - **Bottom buttons, left to right:** return home · show/hide pin · play/stop radar animation · dark/light mode · system info (ⓘ) · settings (gear)
 
 ### Touch Controls
@@ -567,6 +567,12 @@ One plain-words line from the hourly forecast, e.g. *"High 78° at 3 PM · rain 
 - An arc from sunrise to sunset shows where the sun is now, with daylight left, or time to sunrise after sunset
 - The moon's shape, phase name and % lit, calculated on the Pi (within 2% of astronomical tables)
 
+### Stale Data Warning
+- If the weather on screen is more than 15 minutes old (three 5-minute updates missed), a small amber **⚠ 25 min old** appears at the right of the place name. After 2 hours it says hours, e.g. **⚠ 3 h old**
+- It catches both cases: the Pi cannot reach Tomorrow.io (internet down, or the call budget used up, so the Pi keeps serving its last reading), or the page cannot reach the Pi
+- It uses the reading time Tomorrow.io puts on every current reading, checks once a minute, and clears by itself at the first fresh reading. No extra calls
+- The ⚠ and the words carry the meaning, so the colour is not needed to read it
+
 ### Temperature Trend
 - A small arrow and number after the big temperature show how much it has changed in about the last hour, e.g. **62° ↓3°** or **58° ↑2°**. Under 1° of change shows nothing (steady)
 - The Pi saves the temperature from each 5-minute fetch (the last 2 hours, kept in `weather-cache.json`, so a restart does not lose it) and compares now with the reading closest to an hour ago (45–75 minutes old). No extra API calls
@@ -665,6 +671,13 @@ Commit the rebuilt `client/dist/bundle.min.js`, then update the Pi.
 
 ### Network Issues
 
+**The kiosk shows ⚠ and "min old" next to the place name**
+- The weather has not updated for over 15 minutes
+- Check the Pi's internet: `ping -c 3 api.tomorrow.io`
+- Check the app: `journalctl -u pi-weather -n 30 --no-pager | grep -iE "weather|429|budget"` (a 429 or "budget reached" means the call limit; it recovers at the next hour)
+- Check the server is running: `systemctl status pi-weather --no-pager | head -5`
+- It clears by itself within 5 minutes of the problem ending
+
 **Other computers cannot find `pi-weather` by name after a reboot, but its IP address works**
 - Avahi detected a name conflict and renamed the Pi
 - Check: `journalctl -u avahi-daemon -b | grep "Host name is"` shows `Pi-Weather-2.local`
@@ -760,7 +773,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.14.1
+**Version:** 3.15.0
 
 ---
 

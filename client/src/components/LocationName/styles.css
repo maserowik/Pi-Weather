@@ -2,6 +2,14 @@
   max-height: 36px;
   min-height: 20px;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+/* the place name takes the room; the stale note (when shown) sits at the right */
+.name {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .err {
