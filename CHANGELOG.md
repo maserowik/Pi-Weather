@@ -4,6 +4,43 @@ All notable changes to this project are documented in this file. Entries are org
 
 ---
 
+## [2026-12-10]
+
+### Overview
+
+Kiosk setup change, no app code changed (still version 3.15.1). The screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was also confirmed on the Pi.
+
+---
+
+### Kiosk Display (crontab)
+
+#### Features Added
+
+**1. Screen Sleep at Night**
+
+- 11:00 PM: screen blanking (DPMS) is switched on with a 2-minute idle timer and the screen turns off: `xset +dpms; xset dpms 0 0 120; xset dpms force off`.
+- During the night a tap wakes it; it goes dark again 2 minutes after the last touch.
+- 6:00 AM: the screen turns on and blanking is switched off again, so it stays on all day: `xset dpms force on; xset -dpms`.
+- Tested on the Pi with the Waveshare 7" screen: `xset dpms force off` turns it fully dark, and a tap brings the page back.
+- The 3:00 AM page reload and the 3:02 AM browser restart still run while the screen is off and do not wake it. A reboot during the night leaves the screen on until the next 11 PM.
+- No extra memory or CPU: two cron lines, no app change.
+
+#### Existing Kiosks
+
+- Optional: add the two lines to the `weather` user's crontab (see README Step 8). They take effect at the next 11 PM; no reboot is needed.
+
+### Page
+
+#### Confirmed
+
+- Temperature trend (3.14.0) on the Pi: 24 readings kept (2 hours), trend `changeC 2.74` over 60 minutes, and the kiosk showed "48° ↑5°" at 8:51 AM.
+
+#### Documentation
+
+- README Step 8 (optional screen sleep lines), Everyday Commands (screen off, screen on, overnight check) and Troubleshooting ("Kiosk screen is dark").
+
+---
+
 ## [2026-12-09]
 
 ### Overview

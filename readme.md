@@ -189,6 +189,11 @@ Restart the browser fully every night at 3:02 AM, which hands back memory a page
 ```bash
 2 3 * * * pkill -x surf
 ```
+Optional: put the screen to sleep at night (11 PM to 6 AM, backlight off). A tap wakes it; it goes dark again 2 minutes after the last touch. Add these two lines to the same crontab:
+```bash
+0 23 * * * DISPLAY=:0 XAUTHORITY=/home/weather/.Xauthority sh -c 'xset +dpms; xset dpms 0 0 120; xset dpms force off'
+0 6 * * * DISPLAY=:0 XAUTHORITY=/home/weather/.Xauthority sh -c 'xset dpms force on; xset -dpms'
+```
 Add to the end of `~/.bashrc`, so the display starts on the screen's console only:
 ```bash
 if [ -z "$DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
@@ -399,6 +404,19 @@ pkill -HUP surf
 Restart the kiosk browser fully (frees all of its memory; the autostart loop opens it again within about 15 seconds):
 ```bash
 pkill -x surf
+```
+Screen off now, the same as at 11 PM (a tap wakes it; dark again 2 minutes after the last touch):
+```bash
+DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority sh -c 'xset +dpms; xset dpms 0 0 120; xset dpms force off'
+```
+Screen on and staying on, the same as at 6 AM:
+```bash
+DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority sh -c 'xset dpms force on; xset -dpms'
+DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority xset q | grep "DPMS is"   # should say Disabled
+```
+Check the screen sleep ran overnight:
+```bash
+journalctl -u cron --since "yesterday 22:55" --until "06:05" --no-pager | grep -i xset
 ```
 Check the loop is running (the second line should show `sh` running the loop, not `/sbin/init`):
 ```bash
@@ -709,6 +727,12 @@ Commit the rebuilt `client/dist/bundle.min.js`, then update the Pi.
 **Kiosk still shows the old version after an update**
 - Reboot the Pi
 - If it was installed before version 3.1.0: `pkill surf; rm -rf ~/.surf/cache; sudo reboot`
+
+**Kiosk screen is dark**
+- Between 11 PM and 6 AM that is the screen sleep: tap the screen
+- During the day, turn it on and keep it on: `DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority sh -c 'xset dpms force on; xset -dpms'`
+- Check the crontab has both lines: `crontab -l`
+- If the Pi rebooted during the night, the screen stays on until the next 11 PM (the autostart turns blanking off). That is harmless
 
 **Kiosk screenshot is blank (the file is only a few KB)**
 - It was taken while the page was still loading, e.g. right after a reboot or `pkill -HUP surf`
