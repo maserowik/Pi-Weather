@@ -290,15 +290,24 @@ function shortDate(iso) {
 }
 function systemUpdateText(u) {
   const s = u && u.system;
+  const next = s && s.nextCount ? ` · next count ${shortTime(s.nextCount)}` : "";
   if (!s || s.waiting === undefined) {
-    return s && s.error ? `check failed: ${s.error}` : "checking…";
+    return s && s.error ? `check failed: ${s.error}${next}` : "checking…";
   }
   const count = s.waiting
     ? `${s.waiting} waiting (${s.security} security)`
     : "up to date";
   return `${count} · checked ${shortDate(s.listsDate)}${
-    s.error ? " · last check failed" : ""
-  }`;
+    s.error ? ` · last check failed: ${s.error}` : ""
+  }${next}`;
+}
+
+/** "3:30 AM" */
+function shortTime(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? "?"
+    : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 function appUpdateText(u) {
   const a = u && u.app;

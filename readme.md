@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.16.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.16.1 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -625,7 +625,7 @@ Read-only, refreshed every 5 seconds while open:
 - IP address and Wi-Fi signal
 - Logged-in users
 - Weather API calls used this hour and today
-- Updates waiting: Pi system packages (with how many are security updates) and newer versions of this app on GitHub. Display only; nothing is installed. The Pi count is refreshed when the package list changes and shows when the list was last checked; GitHub is checked every 6 hours
+- Updates waiting: Pi system packages (with how many are security updates) and newer versions of this app on GitHub. Display only; nothing is installed. The Pi count is refreshed when the package list changes, but only from 3:30 to 6 AM (right after the 3:02 AM browser restart, when apt takes about 10 seconds; in the afternoon it can take minutes). The first count after an install is the one exception. A failed count is not retried every 10 minutes: the line shows the reason and "next count 3:30 AM". The last count is saved in `update-status.json`, so a server restart does not start a new one. GitHub is checked every 6 hours
 
 ---
 
@@ -725,6 +725,7 @@ Commit the rebuilt `client/dist/bundle.min.js`, then update the Pi.
 - The Pi is short of memory, usually the kiosk browser after days without a full restart. apt needs about 100 MB, and it slows to a crawl when it has to swap (`vmstat 1 5` shows high `si`/`so` and `wa`)
 - Measured: 21+ minutes before a browser restart, 13 seconds after
 - Fix: `pkill -x surf`, wait a minute, run apt again. The nightly 3:02 AM restart prevents it
+- Since 3.16.1 the app itself only counts updates from 3:30 to 6 AM, so it no longer runs apt in the afternoon
 
 **Kiosk still shows the old version after an update**
 - Reboot the Pi
@@ -757,7 +758,8 @@ Commit the rebuilt `client/dist/bundle.min.js`, then update the Pi.
 - Fix: `sudo usermod -aG video weather`, then reboot
 
 **System information shows "checking…" under UPDATES**
-- Normal for about 3 minutes after a start: the first check waits 2 minutes, then the Pi count takes about 20 seconds
+- Normal for about 3 minutes after the first start: the first check waits 2 minutes, then the Pi count takes 10–20 seconds (up to 3 minutes in the afternoon)
+- "check failed: took over 3 min (Pi busy) · next count 3:30 AM" means the Pi was short of memory; it counts again at 3:30 AM by itself
 - If it stays that way, run the update status command ([Everyday Commands](#everyday-commands)) and look at `error`
 - "check failed: Permission denied (publickey)" means the Pi's SSH key no longer works with GitHub ([Step 4](#step-4--repository-access-ssh))
 
@@ -801,7 +803,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.16.0
+**Version:** 3.16.1
 
 ---
 

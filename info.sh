@@ -26,7 +26,9 @@ aq = d.get("airQuality")
 r = (aq or {}).get("reading")
 print("Air quality %s" % ("no AirNow key (Settings)" if not aq else ("AQI %s %s | %s | %s | %s" % (r["aqi"], r["category"], r["pollutant"], r["site"], r["observed"]) if r else "checking / " + str(aq.get("error")))))
 s, a = d["updates"]["system"] or {}, d["updates"]["app"]
-print("Pi updates  %s waiting (%s security)" % (s.get("waiting", "checking"), s.get("security", "?")))
+print("Pi updates  %s waiting (%s security)%s%s" % (s.get("waiting", "checking"), s.get("security", "?"),
+      (" | last check failed: " + s["error"]) if s.get("error") else "",
+      (" | next count " + s["nextCount"]) if s.get("nextCount") else ""))
 print("App         running v%s, GitHub v%s, behind %s" % (a["running"], a["latest"], a["behind"]))
 for x in d["users"]: print("Logged in   %s %s since %s from %s" % (x["user"], x["terminal"], x["since"], x["from"]))
 '

@@ -8,9 +8,41 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Version 3.16.0: the glance line now shows today's low–high so far and how today compares with yesterday. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
+Versions 3.16.0 and 3.16.1. The glance line now shows today's low–high so far and how today compares with yesterday. The Pi update count now runs only in the early morning and reports the real reason when it fails. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
 
 ---
+
+### Server (server/updateCheck.js)
+
+#### Bug Fixes
+
+**1. Update Count Retried All Afternoon (3.16.1)**
+
+- Seen on the Pi at 1:20 PM: `apt list --upgradable` was still running after 2 min 59 s in `D` state, with swapping in `vmstat`. The info screen said "check failed: WARNING: apt does not have a stable CLI interface…".
+- Cause 1: the error text was the first stderr line, and apt always prints that notice first. The real reason was the 3-minute time limit.
+- Cause 2: a failed count was not remembered, so every 10-minute check ran apt again for up to 3 minutes. The count after this morning's server restart kept failing at midday.
+
+#### Changes
+
+**1. Count Window and Saved Status (3.16.1)**
+
+- When the package lists or installed packages change, the count waits for the 3:30–6 AM window, after the 3:02 AM browser restart, when apt takes about 10 seconds.
+- The exception is the very first count, which may run at any time, once.
+- After a failure there is no retry until the window, or 10 minutes later if the failure happened inside the window.
+- A timeout reads "took over 3 min (Pi busy)". Other errors skip apt's "stable CLI" notice.
+- The last count, the apt stamp and any error are saved in `update-status.json` (git-ignored), so a server restart neither loses the count nor starts a new one.
+- The info screen and `info.sh` show "last check failed: …" and "next count 3:30 AM".
+- Test-only environment overrides (`UPDATE_APT_CMD`, `UPDATE_APT_LISTS_DIR`, `UPDATE_DPKG_STATUS`, `UPDATE_APT_STAMP`, `UPDATE_STATUS_FILE`, `UPDATE_APT_TIMEOUT_MS`). They are unset on the Pi.
+
+#### Testing
+
+- A fake `apt` (slow, failing or working) with a fake clock:
+  - The first count at 1 PM timed out, then no retry at 1:10 PM or 5 PM. apt ran once.
+  - It counted at 3:35 AM: 2 waiting, 1 security. No run at 3:45 AM with nothing changed.
+  - With the lists changed at 2 PM, it waited for 3:30 AM. After a restart the saved count was loaded and it still waited.
+  - An apt error at 3:30 AM showed "E: Could not open lock file…" and retried at 3:40 AM.
+  - Window edges: 3:29 no, 3:30 yes, 5:59 yes, 6:00 no.
+- Sandbox server: the info screen showed "check failed: took over … min (Pi busy) · next count 3:30 AM".
 
 ### Server (server/weatherCache.js)
 
