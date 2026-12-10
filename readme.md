@@ -231,7 +231,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.15.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.15.1 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -549,7 +549,9 @@ Four charts, each switching between 24 hours and 5 days (tap, or automatically e
 ### Today at a Glance
 One plain-words line from the hourly forecast, e.g. *"High 78° at 3 PM · rain 2–6 PM (70%) · gusts to 40 mph"*. From 5 PM it describes the night, e.g. *"Tonight: low 42° · clear · no rain"*.
 
-**Monsoon moisture:** from June 15 to September 30 (the Arizona monsoon season), when this hour's dew point is 55 °F or higher, the line ends with e.g. *"monsoon moisture (dew pt 61°)"*. Outside the season nothing is added, whatever the dew point. It uses the hourly forecast the page already has; no extra calls.
+**Monsoon moisture:** from June 15 to September 30 (the Arizona monsoon season), when this hour's dew point is 55 °F or higher, the line ends with e.g. *"monsoon moisture (dew pt 61°)"*. Only for places the North American monsoon reaches (about 31–38° N, 103–116° W: Arizona, New Mexico, southern Nevada, Utah and Colorado, west Texas and the border), so a humid summer day elsewhere is not called monsoon. It follows the map location, like the rest of the line. Outside the season nothing is added, whatever the dew point. It uses the hourly forecast the page already has; no extra calls.
+
+**Frost risk:** when the forecast low between now and 10 AM is 35 °F or below, the line ends with *"frost risk tonight (low 33°)"*, or *"frost risk this morning (low 32°)"* before 10 AM. When the line already starts with "Tonight: low ...", it just adds *"frost risk"*. The words pulse with a soft light-blue background every 2 seconds (no pulse with reduced motion). Works anywhere; in cold places it will show on most winter nights.
 
 ### UV Badge
 - Beside the conditions: UV index and level (Low, Mod, High, V High, Extreme)
@@ -773,7 +775,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.15.0
+**Version:** 3.15.1
 
 ---
 

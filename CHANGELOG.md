@@ -8,7 +8,38 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.12.0 to 3.15.0. A Warning now puts a frame around the whole kiosk screen, so it stands apart from a Watch or an advisory. The Wind row now shows the wind direction. The right-hand panel now sits on a sky-coloured background that follows dawn, day, dusk, night and cloudy weather. The big temperature now shows whether it has risen or fallen in the last hour. In monsoon season, the glance line notes monsoon moisture. A small warning now appears when the weather on screen is over 15 minutes old. Also confirmed: the nightly 3:02 AM browser restart from 2026-12-07 ran on two nights in a row, and apt now takes about 10 seconds instead of over 20 minutes.
+Versions 3.12.0 to 3.15.1. A Warning now puts a frame around the whole kiosk screen, so it stands apart from a Watch or an advisory. The Wind row now shows the wind direction. The right-hand panel now sits on a sky-coloured background that follows dawn, day, dusk, night and cloudy weather. The big temperature now shows whether it has risen or fallen in the last hour. In monsoon season, the glance line notes monsoon moisture. A small warning now appears when the weather on screen is over 15 minutes old. The glance line warns of frost, and the monsoon note is limited to the Southwest. Also confirmed: the nightly 3:02 AM browser restart from 2026-12-07 ran on two nights in a row, and apt now takes about 10 seconds instead of over 20 minutes.
+
+---
+
+### Page (client/src/components/Glance)
+
+#### Features Added
+
+**1. Frost Risk (3.15.1)**
+
+- When the lowest forecast temperature from now until 10 AM is 35 °F (1.67 °C) or below, the glance line ends with "frost risk tonight (low 33°)", or "frost risk this morning (low 32°)" before 10 AM.
+- In the evening wording, which already starts "Tonight: low 33°" (5 PM to 5 AM), it adds just "frost risk", so the low is not repeated.
+- The frost words get a soft light-blue background that pulses every 2 seconds. The rest of the line stays still. No pulse with reduced motion.
+- It uses the hourly forecast the page already has, so there are no extra calls.
+
+#### Bug Fixes
+
+**1. Monsoon Note Outside the Southwest (3.15.1)**
+
+- In 3.14.1 the monsoon note checked only the date and the dew point, so a humid summer day in, say, Pittsburgh or Miami (as a home or a map tap) would have said "monsoon moisture".
+- It now also needs the forecast location inside the North American monsoon area: 31–38° N, 103–116° W. That covers Arizona, New Mexico, southern Nevada (Las Vegas), Utah and Colorado, west Texas and the border.
+
+#### Testing
+
+- Frost, with the forecast data and browser clock set to the test time:
+  - 2 PM with a 33 °F low tonight: "frost risk tonight (low 33°)".
+  - 2 PM with a 40 °F low: no note.
+  - 9 PM and 4 AM: "Tonight: low 33° · … · frost risk".
+  - 6 AM with a 32 °F low ahead: "frost risk this morning (low 32°)".
+  - A busy day with rain, gusts and frost fits two rows.
+  - The pulse runs at 2 s. No page errors.
+- Monsoon, July 15 with dew point 61 °F: shown for San Tan Valley, Phoenix, Albuquerque and Las Vegas; not shown for Pittsburgh or Miami.
 
 ---
 

@@ -12,6 +12,11 @@ const RAIN_CHANCE = 20;
 const EVENING_HOUR = 17; // from 5 PM: talk about tonight
 const WINDOW_HOURS = 12;
 const MONSOON_DEW_C = 12.78; // 55 °F, the classic Arizona sign of monsoon moisture
+// where the North American monsoon brings summer moisture: Arizona, New Mexico,
+// southern Nevada/Utah/Colorado, west Texas and the border
+const MONSOON_AREA = { south: 31, north: 38, west: -116, east: -103 };
+const FROST_C = 1.67; // 35 °F: frost can form on plants at ground level
+const FROST_UNTIL_HOUR = 10; // look at the night up to 10 AM
 
 /**
  * "Today at a glance": one plain-words line from the hourly forecast the Pi
@@ -20,14 +25,26 @@ const MONSOON_DEW_C = 12.78; // 55 °F, the classic Arizona sign of monsoon mois
  * @returns {JSX.Element|null} summary line
  */
 const Glance = () => {
-  const { hourlyWeatherData, currentWeatherData, tempUnit, speedUnit, clockTime } =
+  const { hourlyWeatherData, currentWeatherData, tempUnit, speedUnit, clockTime, mapGeo } =
     useContext(AppContext);
   const all = hourlyWeatherData?.data?.timelines?.[0]?.intervals;
   if (!all || !all.length) return null;
   const currentTemp =
     currentWeatherData?.data?.timelines?.[0]?.intervals?.[0]?.values?.temperature;
-  const text = buildGlance(all, new Date(), { tempUnit, speedUnit, clockTime }, currentTemp);
-  return text ? <div className={`${styles.glance} panel-frame`}>{text}</div> : null;
+  const text = buildGlance(all, new Date(), { tempUnit, speedUnit, clockTime }, currentTemp, mapGeo);
+  if (!text) return null;
+  // the frost part pulses; everything else stays still
+  const parts = text.split(" · ");
+  return (
+    <div className={`${styles.glance} panel-frame`}>
+      {parts.map((p, i) => (
+        <React.Fragment key={i}>
+          {i ? " · " : null}
+          {p.startsWith("frost risk") ? <span className={styles.frost}>{p}</span> : p}
+        </React.Fragment>
+      ))}
+    </div>
+  );
 };
 
 /**
@@ -35,9 +52,10 @@ const Glance = () => {
  * @param {Date} now
  * @param {Object} units {tempUnit, speedUnit, clockTime}
  * @param {Number} [currentTemp] measured temperature now (°C); wins if above the forecast high
+ * @param {Object} [geo] {latitude, longitude} of the forecast (the map location)
  * @returns {String} summary
  */
-export function buildGlance(intervals, now, { tempUnit, speedUnit, clockTime }, currentTemp) {
+export function buildGlance(intervals, now, { tempUnit, speedUnit, clockTime }, currentTemp, geo) {
   const startHour = new Date(now);
   startHour.setMinutes(0, 0, 0);
   const windowEnd = now.getTime() + WINDOW_HOURS * 3600000;
@@ -119,13 +137,63 @@ export function buildGlance(intervals, now, { tempUnit, speedUnit, clockTime }, 
     if (maxProb < RAIN_CHANCE) parts.push(`no ${word(hours[0])}`);
   }
 
-  // monsoon moisture: season only (June 15 - September 30), dew point this hour
+  // monsoon moisture: monsoon area and season only (June 15 - September 30), dew point this hour
   const dew = hours[0].values.dewPoint;
-  if (inMonsoonSeason(now) && typeof dew === "number" && dew >= MONSOON_DEW_C) {
+  if (inMonsoonArea(geo) && inMonsoonSeason(now) && typeof dew === "number" && dew >= MONSOON_DEW_C) {
     parts.push(`monsoon moisture (dew pt ${deg(dew)})`);
   }
 
+  // frost: lowest forecast from now to 10 AM (this morning, or tomorrow's)
+  const frost = frostLow(intervals, now, startHour);
+  if (frost !== null) {
+    if (evening) {
+      parts.push("frost risk"); // the line already says "Tonight: low ..."
+    } else if (now.getHours() < FROST_UNTIL_HOUR) {
+      parts.push(`frost risk this morning (low ${deg(frost)})`);
+    } else {
+      parts.push(`frost risk tonight (low ${deg(frost)})`);
+    }
+  }
+
   return parts.join(" · ");
+}
+
+/**
+ * Lowest forecast temperature from this hour until 10 AM, when it is 35 °F or below.
+ *
+ * @param {Array} intervals hourly intervals {startTime, values}
+ * @param {Date} now
+ * @param {Date} startHour this hour, on the hour
+ * @returns {Number|null} the low in °C, or null when no frost risk
+ */
+export function frostLow(intervals, now, startHour) {
+  const until = new Date(now);
+  if (now.getHours() >= FROST_UNTIL_HOUR) until.setDate(until.getDate() + 1);
+  until.setHours(FROST_UNTIL_HOUR, 0, 0, 0);
+  const temps = intervals
+    .filter((e) => {
+      const t = Date.parse(e.startTime);
+      return t >= startHour.getTime() && t < until.getTime();
+    })
+    .map((e) => e.values.temperature)
+    .filter((t) => typeof t === "number");
+  if (!temps.length) return null;
+  const low = Math.min(...temps);
+  return low <= FROST_C ? low : null;
+}
+
+/**
+ * Inside the area the North American monsoon reaches (see MONSOON_AREA).
+ *
+ * @param {Object} geo {latitude, longitude}
+ * @returns {Boolean} false when the location is unknown
+ */
+export function inMonsoonArea(geo) {
+  const lat = Number(geo && geo.latitude);
+  const lon = Number(geo && geo.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return false;
+  const a = MONSOON_AREA;
+  return lat >= a.south && lat <= a.north && lon >= a.west && lon <= a.east;
 }
 
 /**

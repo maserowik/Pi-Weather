@@ -1,3 +1,20 @@
+/* "frost risk ..." gets a soft light-blue pulse every 2 s (the words carry
+   the meaning; the pulse only draws the eye) */
+.frost {
+  background: #b5d4f4;
+  color: #042c53;
+  border-radius: 3px;
+  padding: 0 3px;
+  animation: frost-pulse 2s ease-in-out infinite;
+}
+@keyframes frost-pulse {
+  0%, 100% { background: #b5d4f4; }
+  50% { background: #6fa8dc; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frost { animation: none; }
+}
+
 .glance {
   font-size: 13px;
   line-height: 17px;
