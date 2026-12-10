@@ -416,7 +416,7 @@ DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority xset q | grep "DPMS is"   # should say D
 ```
 Check the screen sleep ran overnight:
 ```bash
-journalctl -u cron --since "yesterday 22:55" --until "06:05" --no-pager | grep -i xset
+journalctl -u cron --since "$(date -d 'yesterday 22:55' '+%F %T')" --until "$(date -d 'today 06:05' '+%F %T')" --no-pager | grep -i xset
 ```
 Check the loop is running (the second line should show `sh` running the loop, not `/sbin/init`):
 ```bash
