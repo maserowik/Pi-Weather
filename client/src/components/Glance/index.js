@@ -11,6 +11,7 @@ const RAIN_LIKELY = 50;
 const RAIN_CHANCE = 20;
 const EVENING_HOUR = 17; // from 5 PM: talk about tonight
 const WINDOW_HOURS = 12;
+const MONSOON_DEW_C = 12.78; // 55 °F, the classic Arizona sign of monsoon moisture
 
 /**
  * "Today at a glance": one plain-words line from the hourly forecast the Pi
@@ -118,7 +119,25 @@ export function buildGlance(intervals, now, { tempUnit, speedUnit, clockTime }, 
     if (maxProb < RAIN_CHANCE) parts.push(`no ${word(hours[0])}`);
   }
 
+  // monsoon moisture: season only (June 15 - September 30), dew point this hour
+  const dew = hours[0].values.dewPoint;
+  if (inMonsoonSeason(now) && typeof dew === "number" && dew >= MONSOON_DEW_C) {
+    parts.push(`monsoon moisture (dew pt ${deg(dew)})`);
+  }
+
   return parts.join(" · ");
+}
+
+/**
+ * Arizona monsoon season, June 15 to September 30 (local date).
+ *
+ * @param {Date} d
+ * @returns {Boolean}
+ */
+export function inMonsoonSeason(d) {
+  const m = d.getMonth(); // 0 = January
+  const day = d.getDate();
+  return (m === 5 && day >= 15) || m === 6 || m === 7 || m === 8;
 }
 
 /**

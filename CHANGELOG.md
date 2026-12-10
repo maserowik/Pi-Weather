@@ -8,7 +8,30 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.12.0 to 3.14.0. A Warning now puts a frame around the whole kiosk screen, so it stands apart from a Watch or an advisory. The Wind row now shows the wind direction. The right-hand panel now sits on a sky-coloured background that follows dawn, day, dusk, night and cloudy weather. The big temperature now shows whether it has risen or fallen in the last hour. Also confirmed: the nightly 3:02 AM browser restart from 2026-12-07 ran on two nights in a row, and apt now takes about 10 seconds instead of over 20 minutes.
+Versions 3.12.0 to 3.14.1. A Warning now puts a frame around the whole kiosk screen, so it stands apart from a Watch or an advisory. The Wind row now shows the wind direction. The right-hand panel now sits on a sky-coloured background that follows dawn, day, dusk, night and cloudy weather. The big temperature now shows whether it has risen or fallen in the last hour. In monsoon season, the glance line notes monsoon moisture. Also confirmed: the nightly 3:02 AM browser restart from 2026-12-07 ran on two nights in a row, and apt now takes about 10 seconds instead of over 20 minutes.
+
+---
+
+### Page (client/src/components/Glance)
+
+#### Features Added
+
+**1. Monsoon Moisture (3.14.1)**
+
+- From June 15 to September 30, when the dew point for this hour is 55 °F (12.78 °C) or higher, the glance line ends with "monsoon moisture (dew pt 61°)", in the chosen unit.
+- Outside the season, nothing is added, whatever the dew point.
+- It uses the dew point already in the hourly forecast, so there is no server change and no extra calls.
+
+#### Testing
+
+- Sandbox, with the forecast data and the browser clock set to the test day:
+  - July 15 with dew point 61 °F: shown.
+  - July 15 with 50 °F: not shown.
+  - December 15 with 60 °F: not shown.
+  - June 14: not shown. September 30: shown.
+  - A busy July day with rain, gusts and monsoon moisture fits the line's two rows with nothing cut off.
+  - No page errors.
+- The dew point shows without decimals, like every temperature in the app (61.0 °F shows as 60°).
 
 ---
 

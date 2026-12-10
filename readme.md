@@ -231,7 +231,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.14.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.14.1 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -549,6 +549,8 @@ Four charts, each switching between 24 hours and 5 days (tap, or automatically e
 ### Today at a Glance
 One plain-words line from the hourly forecast, e.g. *"High 78° at 3 PM · rain 2–6 PM (70%) · gusts to 40 mph"*. From 5 PM it describes the night, e.g. *"Tonight: low 42° · clear · no rain"*.
 
+**Monsoon moisture:** from June 15 to September 30 (the Arizona monsoon season), when this hour's dew point is 55 °F or higher, the line ends with e.g. *"monsoon moisture (dew pt 61°)"*. Outside the season nothing is added, whatever the dew point. It uses the hourly forecast the page already has; no extra calls.
+
 ### UV Badge
 - Beside the conditions: UV index and level (Low, Mod, High, V High, Extreme)
 - High (6–7) blinks once every 2 seconds; Very High (8–10) and Extreme (11+) once a second. The background pulses; the text stays steady
@@ -758,7 +760,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.14.0
+**Version:** 3.14.1
 
 ---
 
