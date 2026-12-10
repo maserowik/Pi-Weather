@@ -22,6 +22,25 @@ import fogIcon from "@iconify/icons-wi/fog";
 import cloudyIcon from "@iconify/icons-wi/cloudy";
 import daySunnyOvercast from "@iconify/icons-wi/day-sunny-overcast";
 
+/**
+ * Small rising/falling mark after the big temperature.
+ *
+ * @param {{changeC: number, minutes: number}} trend from the server (home only)
+ * @param {string} unit "f" or "c"
+ * @returns {{text: string, label: string}|null} null when steady or unknown
+ */
+function trendText(trend, unit) {
+  if (!trend || typeof trend.changeC !== "number") return null;
+  const isC = unit && unit.toLowerCase() === "c";
+  const change = Math.round(isC ? trend.changeC : (trend.changeC * 9) / 5);
+  if (change === 0) return null; // under 1 degree: steady
+  const dir = change > 0 ? "up" : "down";
+  return {
+    text: `${change > 0 ? "↑" : "↓"}${Math.abs(change)}°`,
+    label: `${dir} ${Math.abs(change)}° in the last ${trend.minutes} min`,
+  };
+}
+
 // 8 compass points, clockwise from north
 const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const CALM_MS = 0.45; // under 1 mph: no direction shown
@@ -77,6 +96,7 @@ const CurrentWeather = () => {
     } = weatherData;
     const uv = uvLevel(uvIndex);
     const wind = windFrom(windSpeed, windDirection);
+    const trend = trendText(currentWeatherData.trend, tempUnit);
     const aqi = aqiLevel(airQuality);
     const feelsLike =
       temperatureApparent === undefined || temperatureApparent === null
@@ -96,6 +116,11 @@ const CurrentWeather = () => {
           style={{ color: tempColor(temperature, darkMode) }}
         >
           {convertTemp(temperature, tempUnit)}°
+          {trend ? (
+            <span className={styles.trend} title={trend.label}>
+              {trend.text}
+            </span>
+          ) : null}
         </div>
         <div className={styles.iconContainer}>
           <div className={styles.weatherIcon}>

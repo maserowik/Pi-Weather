@@ -231,7 +231,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.13.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.14.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -292,7 +292,7 @@ On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit
 
 ### Kiosk Screen Layout
 - **Left:** radar map, with the NWS alert banner across the top and the radar legend at the bottom right
-- **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with the sun arc and moon phase; place name and current conditions (temperature tinted blue when cold and orange when hot, labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like, UV and AQI); today at a glance; four charts (solid orange main line, dashed blue second line)
+- **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with the sun arc and moon phase; place name and current conditions (temperature tinted blue when cold and orange when hot, with a small ↑ or ↓ and the change when it has risen or fallen 1° or more in the last hour, e.g. "62° ↓3°"; labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like, UV and AQI); today at a glance; four charts (solid orange main line, dashed blue second line)
 - **Bottom buttons, left to right:** return home · show/hide pin · play/stop radar animation · dark/light mode · system info (ⓘ) · settings (gear)
 
 ### Touch Controls
@@ -565,6 +565,12 @@ One plain-words line from the hourly forecast, e.g. *"High 78° at 3 PM · rain 
 - An arc from sunrise to sunset shows where the sun is now, with daylight left, or time to sunrise after sunset
 - The moon's shape, phase name and % lit, calculated on the Pi (within 2% of astronomical tables)
 
+### Temperature Trend
+- A small arrow and number after the big temperature show how much it has changed in about the last hour, e.g. **62° ↓3°** or **58° ↑2°**. Under 1° of change shows nothing (steady)
+- The Pi saves the temperature from each 5-minute fetch (the last 2 hours, kept in `weather-cache.json`, so a restart does not lose it) and compares now with the reading closest to an hour ago (45–75 minutes old). No extra API calls
+- Home only; a map tap away from home shows no arrow. After a fresh install the arrow appears once an hour of readings exists
+- Same colour as the temperature, so it reads by its shape. On a PC, hover over it for e.g. "down 3° in the last 61 min"
+
 ### Sky Background
 - A soft gradient behind the right-hand panel follows the sky: **dawn** (45 minutes either side of sunrise, purple into amber), **day** (blue), **dusk** (45 minutes either side of sunset, rose into orange) and **night** (deep navy)
 - During the day it turns **grey** when the cloud cover is over 70%, or with fog, rain, snow, ice or storms
@@ -752,7 +758,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.13.0
+**Version:** 3.14.0
 
 ---
 

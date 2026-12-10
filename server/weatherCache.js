@@ -30,6 +30,10 @@ const DAY_LIMIT = parseInt(process.env.WEATHER_DAY_LIMIT, 10) || 470; // Tomorro
 const CALL_SPACING_MS = 500; // stay well under 3 requests/second
 const AWAY_TTL_MS = 10 * 60 * 1000; // cache for map taps away from home
 const SLOT_DELAY_MS = 2000; // fetch 2 s after each 5 minute mark
+const TREND_KEEP_MS = 2 * 60 * 60 * 1000; // temperature history kept for the trend arrow
+const TREND_MIN_MS = 45 * 60 * 1000; // compare with a reading 45-75 min old
+const TREND_MAX_MS = 75 * 60 * 1000;
+const TREND_FRESH_MS = 15 * 60 * 1000; // newest reading must be this recent
 const SLOTS_PER_HOUR = 12; // 12 x 5 min; lines up with real hours
 const ALERT_FAST_MS = SLOT_MS / 5; // 1 minute while an NWS alert is active
 const ALERT_FAST_DELAY_MS = ALERT_FAST_MS / 6; // 10 s past each minute, clear of the 5 min tick
@@ -248,6 +252,9 @@ function fetchInto(type, lat, lon, scheduled) {
     .then((data) => {
       const entry = state.entries[key] || (state.entries[key] = {});
       entry[type] = { data, at: Date.now(), sig: fieldSig(type) };
+      if (type === "current") {
+        recordTemp(entry, data);
+      }
       saveState();
       return data;
     })
@@ -256,6 +263,40 @@ function fetchInto(type, lat, lon, scheduled) {
     });
   inFlight[flightKey] = p;
   return p;
+}
+
+/** Keep the last 2 hours of current temperatures (deg C) for the trend arrow. */
+function recordTemp(entry, data) {
+  const t = data?.data?.timelines?.[0]?.intervals?.[0]?.values?.temperature;
+  if (typeof t !== "number") return;
+  const now = Date.now();
+  const hist = (entry.tempHistory || []).filter((h) => now - h.at <= TREND_KEEP_MS);
+  hist.push({ at: now, t });
+  entry.tempHistory = hist;
+}
+
+/**
+ * Temperature change over about the last hour.
+ *
+ * @returns {{changeC: number, minutes: number}|null} null without enough history
+ */
+function tempTrend(entry, now = Date.now()) {
+  const hist = (entry && entry.tempHistory) || [];
+  const latest = hist[hist.length - 1];
+  if (!latest || now - latest.at > TREND_FRESH_MS) return null;
+  let best = null;
+  for (const h of hist) {
+    const age = latest.at - h.at;
+    if (age < TREND_MIN_MS || age > TREND_MAX_MS) continue;
+    if (!best || Math.abs(age - 3600000) < Math.abs(latest.at - best.at - 3600000)) {
+      best = h;
+    }
+  }
+  if (!best) return null;
+  return {
+    changeC: Math.round((latest.t - best.t) * 100) / 100,
+    minutes: Math.round((latest.at - best.at) / 60000),
+  };
 }
 
 /** Field list signature: cached data from an older field list counts as stale. */
@@ -508,6 +549,10 @@ async function getWeather(req, res) {
 
   const send = (item) => {
     res.set("X-Weather-Fetched-At", new Date(item.at).toISOString());
+    if (type === "current" && isHome) {
+      // trend arrow: home only, no extra calls (history of the 5 minute fetches)
+      return res.status(200).json({ ...item.data, trend: tempTrend(state.entries[key]) });
+    }
     return res.status(200).json(item.data);
   };
 

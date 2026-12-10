@@ -8,7 +8,33 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.12.0 to 3.13.0. A Warning now puts a frame around the whole kiosk screen, so it stands apart from a Watch or an advisory. The Wind row now shows the wind direction. The right-hand panel now sits on a sky-coloured background that follows dawn, day, dusk, night and cloudy weather. Also confirmed: the nightly 3:02 AM browser restart from 2026-12-07 ran on two nights in a row, and apt now takes about 10 seconds instead of over 20 minutes.
+Versions 3.12.0 to 3.14.0. A Warning now puts a frame around the whole kiosk screen, so it stands apart from a Watch or an advisory. The Wind row now shows the wind direction. The right-hand panel now sits on a sky-coloured background that follows dawn, day, dusk, night and cloudy weather. The big temperature now shows whether it has risen or fallen in the last hour. Also confirmed: the nightly 3:02 AM browser restart from 2026-12-07 ran on two nights in a row, and apt now takes about 10 seconds instead of over 20 minutes.
+
+---
+
+### Server (server/weatherCache.js)
+
+#### Features Added
+
+**1. Temperature History and Trend (3.14.0)**
+
+- Each current-conditions fetch saves its temperature with the time (`tempHistory`, the last 2 hours, in `weather-cache.json`, so it survives a restart).
+- The home current-conditions answer gains `trend: { changeC, minutes }`: now compared with the reading closest to an hour ago (45–75 minutes old). It is `null` without such a reading, or when the newest is over 15 minutes old.
+- Home only. No extra API calls: it reuses the 5-minute fetches.
+
+### Page (client/src/components/CurrentWeather)
+
+#### Features Added
+
+**1. Temperature Trend Mark (3.14.0)**
+
+- After the big temperature: ↑ or ↓ and the change in the chosen unit, e.g. "74° ↓3°". A change under 1° shows nothing.
+- Same colour as the temperature, so it reads by its shape. Hover text: "down 3° in the last 61 min".
+
+#### Testing
+
+- Sandbox with a seeded history: 1.7 °C cooler 61 min earlier gave `changeC -1.7` and "↓3°"; 1.7 °C warmer gave "↑3°"; a 0.2 °C change showed no mark; a location away from home got no `trend`.
+- The history was read back after a server restart. With a 10-second schedule, each fetch added a reading and readings over 2 hours old were dropped. Dark and light mode, no page errors.
 
 ---
 
