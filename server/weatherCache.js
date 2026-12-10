@@ -30,7 +30,10 @@ const DAY_LIMIT = parseInt(process.env.WEATHER_DAY_LIMIT, 10) || 470; // Tomorro
 const CALL_SPACING_MS = 500; // stay well under 3 requests/second
 const AWAY_TTL_MS = 10 * 60 * 1000; // cache for map taps away from home
 const SLOT_DELAY_MS = 2000; // fetch 2 s after each 5 minute mark
-const TREND_KEEP_MS = 2 * 60 * 60 * 1000; // temperature history kept for the trend arrow
+const TREND_KEEP_MS = 25 * 60 * 60 * 1000; // temperature history: trend arrow, today so far, vs yesterday
+const DAY_MS = 24 * 60 * 60 * 1000;
+const YESTERDAY_SLACK_MS = 15 * 60 * 1000; // "24 hours ago" may be 15 min either way
+const TODAY_START_SLACK_MS = 30 * 60 * 1000; // history must reach back to about midnight
 const TREND_MIN_MS = 45 * 60 * 1000; // compare with a reading 45-75 min old
 const TREND_MAX_MS = 75 * 60 * 1000;
 const TREND_FRESH_MS = 15 * 60 * 1000; // newest reading must be this recent
@@ -276,9 +279,11 @@ function recordTemp(entry, data) {
 }
 
 /**
- * Temperature change over about the last hour.
+ * Temperature change over about the last hour, today's low/high so far, and the
+ * reading 24 hours ago.
  *
- * @returns {{changeC: number, minutes: number}|null} null without enough history
+ * @returns {Object|null} null when there is no recent reading; changeC/minutes are
+ *   null without a reading from about an hour ago, yesterdayC without one from 24 h ago
  */
 function tempTrend(entry, now = Date.now()) {
   const hist = (entry && entry.tempHistory) || [];
@@ -292,10 +297,31 @@ function tempTrend(entry, now = Date.now()) {
       best = h;
     }
   }
-  if (!best) return null;
+  const r2 = (c) => Math.round(c * 100) / 100;
+
+  // today so far: readings since local midnight
+  const midnight = new Date(latest.at);
+  midnight.setHours(0, 0, 0, 0);
+  const today = hist.filter((h) => h.at >= midnight.getTime());
+  const temps = today.map((h) => h.t);
+
+  // 24 hours ago, closest reading within 15 minutes
+  let yest = null;
+  for (const h of hist) {
+    const off = Math.abs(latest.at - h.at - DAY_MS);
+    if (off > YESTERDAY_SLACK_MS) continue;
+    if (!yest || off < Math.abs(latest.at - yest.at - DAY_MS)) yest = h;
+  }
+
   return {
-    changeC: Math.round((latest.t - best.t) * 100) / 100,
-    minutes: Math.round((latest.at - best.at) / 60000),
+    changeC: best ? r2(latest.t - best.t) : null,
+    minutes: best ? Math.round((latest.at - best.at) / 60000) : null,
+    latestC: r2(latest.t),
+    todayLowC: temps.length ? r2(Math.min(...temps)) : null,
+    todayHighC: temps.length ? r2(Math.max(...temps)) : null,
+    // true when the readings go back to about midnight, so "so far" is the whole day
+    todayComplete: today.length > 0 && today[0].at - midnight.getTime() <= TODAY_START_SLACK_MS,
+    yesterdayC: yest ? r2(yest.t) : null,
   };
 }
 

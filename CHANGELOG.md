@@ -8,9 +8,46 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Kiosk setup change, no app code changed (still version 3.15.1). The screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was also confirmed on the Pi.
+Version 3.16.0: the glance line now shows today's low–high so far and how today compares with yesterday. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
 
 ---
+
+### Server (server/weatherCache.js)
+
+#### Changes
+
+**1. 25 Hours of Temperature History (3.16.0)**
+
+- `tempHistory` now keeps 25 hours instead of 2: about 300 readings, about 12 KB more in `weather-cache.json`. No extra calls.
+- The home `trend` answer adds `latestC`, `todayLowC`/`todayHighC` (readings since local midnight), `todayComplete` (the readings reach back to within 30 minutes of midnight) and `yesterdayC` (the reading closest to 24 hours ago, within 15 minutes).
+
+#### Bug Fixes
+
+**1. Trend Answer Empty Without a Reading an Hour Ago**
+
+- `trend` was `null` whenever no reading was 45–75 minutes old. It is now sent whenever the newest reading is fresh, with `changeC`/`minutes` set to `null` in that case, so the new fields do not depend on the hourly arrow.
+
+### Page (client/src/components/Glance)
+
+#### Features Added
+
+**1. Today So Far and vs Yesterday (3.16.0)**
+
+- Daytime: "so far 41–57° (5° cooler than yesterday)". From 5 PM: "today 41–57° (5° warmer than yesterday)". From midnight to 3 AM: only "5° warmer than yesterday".
+- The comparison is shown from 3° of difference in the chosen unit. The range is shown only when the readings go back to midnight.
+- It is left out when the line already has 4 items, so rain, gusts and frost always fit. Home only. Plain text.
+- The range is glued with a word joiner, so it never splits as "41–" / "57°" across the two rows.
+
+#### Testing
+
+- Sandbox on Arizona time with a seeded 25-hour history:
+  - 5° warmer, 2° different (no comparison) and 5° cooler at 2 PM.
+  - "today …" at 9 PM. Only the comparison at 1 AM.
+  - Nothing with only 2 hours of history.
+  - Left out on a busy day with rain, gusts and frost.
+  - No `trend` for a place away from home.
+  - After a restart, 303 readings were kept and the one 26 hours old was dropped at the next fetch.
+  - The trend arrow still shows. Dark and light mode, no page errors.
 
 ### Kiosk Display (crontab)
 

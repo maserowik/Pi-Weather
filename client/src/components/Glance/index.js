@@ -17,6 +17,9 @@ const MONSOON_DEW_C = 12.78; // 55 °F, the classic Arizona sign of monsoon mois
 const MONSOON_AREA = { south: 31, north: 38, west: -116, east: -103 };
 const FROST_C = 1.67; // 35 °F: frost can form on plants at ground level
 const FROST_UNTIL_HOUR = 10; // look at the night up to 10 AM
+const YESTERDAY_MIN_DEG = 3; // "warmer/cooler than yesterday" from 3 degrees (shown unit)
+const SO_FAR_FROM_HOUR = 3; // just after midnight "so far" would be a meaningless range
+const MAX_PARTS_FOR_TODAY = 3; // busy line: leave the today part out
 
 /**
  * "Today at a glance": one plain-words line from the hourly forecast the Pi
@@ -31,7 +34,9 @@ const Glance = () => {
   if (!all || !all.length) return null;
   const currentTemp =
     currentWeatherData?.data?.timelines?.[0]?.intervals?.[0]?.values?.temperature;
-  const text = buildGlance(all, new Date(), { tempUnit, speedUnit, clockTime }, currentTemp, mapGeo);
+  // trend (today so far, vs yesterday) is only sent for the home location
+  const trend = currentWeatherData?.trend;
+  const text = buildGlance(all, new Date(), { tempUnit, speedUnit, clockTime }, currentTemp, mapGeo, trend);
   if (!text) return null;
   // the frost part pulses; everything else stays still
   const parts = text.split(" · ");
@@ -53,9 +58,10 @@ const Glance = () => {
  * @param {Object} units {tempUnit, speedUnit, clockTime}
  * @param {Number} [currentTemp] measured temperature now (°C); wins if above the forecast high
  * @param {Object} [geo] {latitude, longitude} of the forecast (the map location)
+ * @param {Object} [trend] home only: {latestC, todayLowC, todayHighC, todayComplete, yesterdayC}
  * @returns {String} summary
  */
-export function buildGlance(intervals, now, { tempUnit, speedUnit, clockTime }, currentTemp, geo) {
+export function buildGlance(intervals, now, { tempUnit, speedUnit, clockTime }, currentTemp, geo, trend) {
   const startHour = new Date(now);
   startHour.setMinutes(0, 0, 0);
   const windowEnd = now.getTime() + WINDOW_HOURS * 3600000;
@@ -155,7 +161,45 @@ export function buildGlance(intervals, now, { tempUnit, speedUnit, clockTime }, 
     }
   }
 
+  // today so far (low-high since midnight) and vs yesterday, home only; left out on busy lines
+  const today = todayPart(trend, now, tempUnit, evening && now.getHours() >= EVENING_HOUR);
+  if (today && parts.length <= MAX_PARTS_FOR_TODAY) parts.push(today);
+
   return parts.join(" · ");
+}
+
+/**
+ * "so far 41-58° (5° warmer than yesterday)", or either half alone.
+ *
+ * @param {Object} trend from the server (home only)
+ * @param {Date} now
+ * @param {String} tempUnit
+ * @param {Boolean} isEvening from 5 PM: say "today" rather than "so far"
+ * @returns {String|null}
+ */
+export function todayPart(trend, now, tempUnit, isEvening) {
+  if (!trend) return null;
+  const num = (c) => Number(convertTemp(c, tempUnit));
+  let range = null;
+  if (
+    trend.todayComplete &&
+    now.getHours() >= SO_FAR_FROM_HOUR &&
+    typeof trend.todayLowC === "number" &&
+    typeof trend.todayHighC === "number"
+  ) {
+    range = `${isEvening ? "today" : "so far"} ${num(trend.todayLowC)}–\u2060${num(trend.todayHighC)}°`; // \u2060 keeps the range on one row
+  }
+  let vs = null;
+  if (typeof trend.yesterdayC === "number" && typeof trend.latestC === "number") {
+    const isC = tempUnit && tempUnit.toLowerCase() === "c";
+    const d = trend.latestC - trend.yesterdayC;
+    const diff = Math.round(isC ? d : (d * 9) / 5);
+    if (Math.abs(diff) >= YESTERDAY_MIN_DEG) {
+      vs = `${Math.abs(diff)}° ${diff > 0 ? "warmer" : "cooler"} than yesterday`;
+    }
+  }
+  if (range && vs) return `${range} (${vs})`;
+  return range || vs;
 }
 
 /**
