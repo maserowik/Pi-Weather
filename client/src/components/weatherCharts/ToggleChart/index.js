@@ -82,7 +82,39 @@ const xLabel = (startTime, range, clockTime) => {
   return format(date, "HH");
 };
 
-const chartOptions = ({ kind, range, units, darkMode }) => {
+/**
+ * Left-axis range from the chart's own values, rounded outward to a step that
+ * suits the spread: 1 (UV, dew point), 5 (wind) or 10 (temperature). Chart.js'
+ * own rounding with few labels could stretch 42-82 F to 0-100 F.
+ *
+ * A minimum spread keeps a nearly flat day looking flat (76-77 F becomes 70-80 F).
+ *
+ * @param {number[]} values shown values on the left axis
+ * @param {number} [minSpan] smallest bottom-to-top spread
+ * @returns {{min: number, max: number}|null}
+ */
+export function niceBounds(values, minSpan = 0) {
+  const v = values.filter((x) => typeof x === "number" && Number.isFinite(x));
+  if (!v.length) return null;
+  const lo = Math.min(...v);
+  const hi = Math.max(...v);
+  const spread = hi - lo;
+  let step = spread <= 5 ? 1 : spread <= 20 ? 5 : 10;
+  if (minSpan >= 10 && step < 5) step = 5; // round labels when widened (70-80 F, not 71-81)
+  let min = Math.floor(lo / step) * step;
+  let max = Math.ceil(hi / step) * step;
+  while (max - min < Math.max(minSpan, step)) {
+    // widen the side with less room, so the line sits near the middle
+    if (lo - min <= max - hi) min -= step;
+    else max += step;
+  }
+  return { min, max };
+}
+
+// smallest left-axis spread per kind of value, in the shown unit
+const MIN_SPAN = { temp: 10, speed: 10, uv: 2, percent: 10 };
+
+const chartOptions = ({ kind, range, units, darkMode, leftBounds }) => {
   const k = KINDS[kind];
   const tickStyle = {
     fontColor: fontColor(darkMode),
@@ -122,8 +154,12 @@ const chartOptions = ({ kind, range, units, darkMode }) => {
           afterBuildTicks: bottomAndTop,
           ticks: {
             ...tickStyle,
-            maxTicksLimit: 2, // bottom and top only: room for 12 px labels
+            maxTicksLimit: 3,
             precision: 0, // whole numbers only, so labels fit the fixed width
+            // our own range (niceBounds); one step from bottom to top = 2 labels
+            ...(leftBounds
+              ? { min: leftBounds.min, max: leftBounds.max, stepSize: leftBounds.max - leftBounds.min }
+              : {}),
             callback: (val) => tickLabel(val, k.left.unit, units),
           },
         },
@@ -140,7 +176,7 @@ const chartOptions = ({ kind, range, units, darkMode }) => {
           ticks: {
             ...tickStyle,
             fontColor: rightAxisColor(darkMode),
-            maxTicksLimit: 2, // bottom and top only: room for 12 px labels
+            maxTicksLimit: 3, // 3 keeps the range tight (e.g. 40-80 F); bottomAndTop shows 2
             precision: 0,
             suggestedMin: 0,
             callback: (val) => tickLabel(val, k.right.unit, units),
@@ -210,6 +246,20 @@ const ToggleChart = ({ kind, range, onTap }) => {
     };
   }, [source, kind, range, clockTime, tempUnit, speedUnit, darkMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // left-axis range from every line drawn on it (wind and gusts share it)
+  const leftBounds = useMemo(
+    () =>
+      chartData
+        ? niceBounds(
+            chartData.datasets
+              .filter((d) => d.yAxisID === "y-axis-1")
+              .flatMap((d) => d.data),
+            MIN_SPAN[KINDS[kind].left.unit] || 0
+          )
+        : null,
+    [chartData, kind]
+  );
+
   if (!chartData) {
     return null;
   }
@@ -235,7 +285,7 @@ const ToggleChart = ({ kind, range, onTap }) => {
       <div className={styles.chartBox}>
         <Line
           data={chartData}
-          options={chartOptions({ kind, range, units, darkMode })}
+          options={chartOptions({ kind, range, units, darkMode, leftBounds })}
         />
       </div>
     </div>

@@ -8,9 +8,34 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.16.0 to 3.16.7. The glance line now shows today's low–high so far and how today compares with yesterday. The Pi update count now runs only in the early morning and reports the real reason when it fails. The radar now refreshes on the clock, 1 minute after each round 10 minutes. The radar overlay is stronger by default (50%) and adjustable in Settings, and each key field says where to get a free key. The radar legend is now a compact strip, and the radar time label shows where the animation is in its loop. Chart text is bigger, and the glance line puts what needs action first. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
+Versions 3.16.0 to 3.16.8. The glance line now shows today's low–high so far and how today compares with yesterday. The Pi update count now runs only in the early morning and reports the real reason when it fails. The radar now refreshes on the clock, 1 minute after each round 10 minutes. The radar overlay is stronger by default (50%) and adjustable in Settings, and each key field says where to get a free key. The radar legend is now a compact strip, and the radar time label shows where the animation is in its loop. Chart text is bigger, and the glance line puts what needs action first. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
 
 ---
+
+### Page (weatherCharts, AppContext, RadarTime)
+
+#### Bug Fixes
+
+**1. Temperature Chart Stretched to 0–100 °F (3.16.8)**
+
+- After 3.16.6/3.16.7 the kiosk's 24-hour temperature chart ran from 0 to 100 °F for a 43–68 °F day, so the line was flat. With few labels allowed, Chart.js 2.9.4 picks big round steps: for 42–82 °F, steps of 20 would need 4 labels, so it used 50, which gives 0–100.
+- The left axis now gets its own range (`niceBounds`) from the values drawn on it, wind and gusts together. It rounds outward to steps of 1, 5 or 10 depending on the spread, with a minimum spread per kind (temperature 10°, wind 10, UV 2). When widening it uses round steps of 5 or more and widens the side with less room.
+- Results: 43–68 °F gives 40–70; 42–82 gives 40–90; a flat 76–77 gives 70–80; dew point 35–36 gives 30–40; wind 3–15 mph gives 0–15; UV 0–4 gives 0–4; −5 to 12 °F gives −5 to 15; 105–117 °F gives 105–120. Still only bottom and top labels. The right (percent) axes are unchanged.
+
+**2. AQI Badge Missing for Minutes After a Restart (3.16.8)**
+
+- After a server restart, the Pi's first AirNow check runs 90 s in, but the page asked at load and then only every 5 minutes. On the Pi the badge was missing for up to 5 minutes (server reading 12:29:51, badge back by 12:34).
+- The page now also asks once 2 minutes after loading.
+
+**3. Timeline Marker Touched the Radar Time Text (3.16.8)**
+
+- On the Pi's screen the 4 px marker reached the bottom of the text. The track now sits on the label's bottom edge and the marker is 3 px tall. The label size is unchanged.
+
+#### Testing
+
+- Charts, sandbox, 24-hour and 5-day, dark and light, with the axis ranges read from Chart.js: 40–90 °F, 70–80 °F, 30–40 °F, 5–15 mph, UV 0–3 and 2–4, each with exactly 2 labels. The panel fits, no page errors. `niceBounds` was also checked for the eight ranges above.
+- AQI: page loaded 9 s after a server start; no badge at 9 s or 100 s; the badge showed at 130 s (the 2-minute re-check).
+- Marker: 1 px below the text; label 236 × 24 px.
 
 ### Page (client/src/components/weatherCharts)
 

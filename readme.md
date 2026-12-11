@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.16.7 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.16.8 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -566,7 +566,7 @@ Four charts, each switching between 24 hours and 5 days (tap, or automatically e
 - Wind / gusts
 - UV index / cloud cover
 
-Text is sized to read from a few feet away: 12 px axis labels and 13 px titles. Each y-axis shows only its bottom and top values; the line shows the shape, and exact numbers are in the stats and the glance line.
+Text is sized to read from a few feet away: 12 px axis labels and 13 px titles. Each y-axis shows only its bottom and top values. The left axis range is worked out from the chart's own data, rounded to steps of 1, 5 or 10 with a minimum spread (10° or 10 mph, UV 2), e.g. 43–68 °F shows as 40–70 F, and a nearly flat day stays flat. The line shows the shape, and exact numbers are in the stats and the glance line.
 
 ### Today at a Glance
 One plain-words line from the hourly forecast. What needs action comes first (frost, then rain or snow timing, then wind), then the high, then quiet items, e.g. *"rain 2–6 PM (70%) · gusts to 40 mph · High 78° at 3 PM"* or *"High 78° at 3 PM · light wind · no rain"*. From 5 PM it describes the night, and "Tonight: low ..." stays first because the low is the key fact, e.g. *"Tonight: low 33° · frost risk · clear · no rain"*.
@@ -810,7 +810,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.16.7
+**Version:** 3.16.8
 
 ---
 

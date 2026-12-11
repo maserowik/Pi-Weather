@@ -76,7 +76,9 @@ export function AppContextProvider({ children }) {
   const [pinRequired, setPinRequired] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
 
-  // Air quality from the Pi (it asks AirNow once an hour); check every 5 min
+  // Air quality from the Pi (it asks AirNow once an hour); check every 5 min,
+  // plus once 2 min after load: after a server restart the Pi's first AirNow
+  // check runs 90 s in, so the first answer can be empty
   useEffect(() => {
     const load = () =>
       axios
@@ -84,8 +86,12 @@ export function AppContextProvider({ children }) {
         .then((res) => setAirQuality(res.data || null))
         .catch(() => null);
     load();
+    const early = setTimeout(load, 2 * 60 * 1000);
     const t = setInterval(load, 5 * 60 * 1000);
-    return () => clearInterval(t);
+    return () => {
+      clearTimeout(early);
+      clearInterval(t);
+    };
   }, []);
 
   // Each time settings open, ask the Pi whether a PIN is set.
