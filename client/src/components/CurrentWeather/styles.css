@@ -74,7 +74,7 @@
 }
 
 .stat-label {
-  font-size: 10px;
+  font-size: 11px; /* was 10; 12 pushed the stats past the frame with 111° ↑12° */
   opacity: 0.7;
 }
 

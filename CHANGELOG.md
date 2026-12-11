@@ -4,6 +4,42 @@ All notable changes to this project are documented in this file. Entries are org
 
 ---
 
+## [2026-12-11]
+
+### Overview
+
+Version 3.17.0. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM.
+
+---
+
+### Page (WeatherInfo, weatherCharts, CurrentWeather, RadarLegend)
+
+#### Changes
+
+**1. Dew Point / Humidity Chart Removed (3.17.0)**
+
+- The panel had four charts at about 50 px each, which was dense on the 7" screen. The other three are now 66 px each.
+- Humidity is still shown in the stats. The dew point is still fetched, because the glance line's monsoon note uses it.
+
+**2. 5-Day Day Labels (3.17.0)**
+
+- Single letters (T, W, T, F, S) were hard to tell apart. The 5-day charts now show Tue, Wed, Thu, Fri, Sat.
+
+**3. Bigger Small Text (3.17.0)**
+
+- Stat labels (Rain, Clouds, wind, Humid): 10 → 11 px. 12 px was tried and dropped (see Known Issue).
+- Radar legend names and "light … extreme": 10 / 9 → 11 px.
+
+#### Known Issue
+
+- In an extreme case (3-digit temperature with a large trend, e.g. "111° ↑12°", with "SE wind 17 mph" and "Humid 100%") the stats run about 12 px past the right edge of the frame, and "SE wind" wraps. This was already the case before 3.17.0 (8 px at 10 px labels). Cause, measured: the row is 265 px; icon 45 + temperature with trend 135 + stats 92 + gaps 12 = 284 px. Next step under consideration: move the trend under the temperature.
+
+#### Testing
+
+- Sandbox, 24-hour and 5-day, dark and light, worst case above: 3 charts at 66 px, panel fits (600/600), 5-day labels Tue–Sat, 24-hour labels unchanged, no page errors.
+
+---
+
 ## [2026-12-10]
 
 ### Overview

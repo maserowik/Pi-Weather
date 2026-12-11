@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.16.8 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.17.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -299,7 +299,7 @@ On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit
 
 ### Kiosk Screen Layout
 - **Left:** radar map, with the NWS alert banner across the top and a compact radar legend at the bottom right (a **Rain** bar and a **Snow** bar, light … extreme; it follows the Radar overlay setting, and taps pass through it to the map)
-- **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with the sun arc and moon phase; place name (with ⚠ and the age when the weather is over 15 minutes old; see [Stale Data Warning](#stale-data-warning)) and current conditions (temperature tinted blue when cold and orange when hot, with a small ↑ or ↓ and the change when it has risen or fallen 1° or more in the last hour, e.g. "62° ↓3°"; labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like, UV and AQI); today at a glance; four charts (solid orange main line, dashed blue second line)
+- **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with the sun arc and moon phase; place name (with ⚠ and the age when the weather is over 15 minutes old; see [Stale Data Warning](#stale-data-warning)) and current conditions (temperature tinted blue when cold and orange when hot, with a small ↑ or ↓ and the change when it has risen or fallen 1° or more in the last hour, e.g. "62° ↓3°"; labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like, UV and AQI); today at a glance; three charts (solid orange main line, dashed blue second line)
 - **Bottom buttons, left to right:** return home · show/hide pin · play/stop radar animation · dark/light mode · system info (ⓘ) · settings (gear)
 
 ### Touch Controls
@@ -560,13 +560,14 @@ After `shutdown`, wait until the green light stops blinking before unplugging th
 - Expired alerts leave the banner within 5 seconds
 
 ### Charts
-Four charts, each switching between 24 hours and 5 days (tap, or automatically every 20 seconds):
+Three charts, each switching between 24 hours and 5 days (tap, or automatically every 20 seconds):
 - Temperature / precipitation
-- Dew point / humidity
 - Wind / gusts
 - UV index / cloud cover
 
-Text is sized to read from a few feet away: 12 px axis labels and 13 px titles. Each y-axis shows only its bottom and top values. The left axis range is worked out from the chart's own data, rounded to steps of 1, 5 or 10 with a minimum spread (10° or 10 mph, UV 2), e.g. 43–68 °F shows as 40–70 F, and a nearly flat day stays flat. The line shows the shape, and exact numbers are in the stats and the glance line.
+The dew point / humidity chart was removed in 3.17.0 so the other three have more room (66 px each instead of about 50). Humidity is still in the stats, and the dew point is still read for the monsoon note in the glance line.
+
+Text is sized to read from a few feet away: 12 px axis labels and 13 px titles. The 5-day charts label days as Tue, Wed, Thu instead of single letters. Each y-axis shows only its bottom and top values. The left axis range is worked out from the chart's own data, rounded to steps of 1, 5 or 10 with a minimum spread (10° or 10 mph, UV 2), e.g. 43–68 °F shows as 40–70 F, and a nearly flat day stays flat. The line shows the shape, and exact numbers are in the stats and the glance line.
 
 ### Today at a Glance
 One plain-words line from the hourly forecast. What needs action comes first (frost, then rain or snow timing, then wind), then the high, then quiet items, e.g. *"rain 2–6 PM (70%) · gusts to 40 mph · High 78° at 3 PM"* or *"High 78° at 3 PM · light wind · no rain"*. From 5 PM it describes the night, and "Tonight: low ..." stays first because the low is the key fact, e.g. *"Tonight: low 33° · frost risk · clear · no rain"*.
@@ -810,7 +811,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.16.8
+**Version:** 3.17.0
 
 ---
 

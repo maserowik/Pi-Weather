@@ -140,9 +140,8 @@ const WeatherInfo = () => {
         <div className={`${styles.weatherChart} panel-frame`}>
           <ToggleChart kind="temp" range={chartRange} onTap={onChartTap} />
         </div>
-        <div className={`${styles.weatherChart} panel-frame`}>
-          <ToggleChart kind="humidity" range={chartRange} onTap={onChartTap} />
-        </div>
+        {/* no dew point / humidity chart (3.17.0): the 3 charts left get its room;
+            humidity is in the stats and monsoon moisture in the glance line */}
         <div className={`${styles.weatherChart} panel-frame`}>
           <ToggleChart kind="wind" range={chartRange} onTap={onChartTap} />
         </div>

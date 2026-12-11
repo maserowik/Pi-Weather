@@ -74,7 +74,7 @@ const xLabel = (startTime, range, clockTime) => {
   if (range === "daily") {
     // same day-letter labels as the original 5 day chart
     const adjusted = date.getTime() + date.getTimezoneOffset() * 60 * 1000;
-    return format(new Date(adjusted), "EEEEE");
+    return format(new Date(adjusted), "EEE"); // Fri, Sat, Sun (was F, S, S)
   }
   if (clockTime === "12") {
     return `${format(date, "h")}${format(date, "aaaaa")}`;
