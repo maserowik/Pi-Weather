@@ -3,7 +3,6 @@ import PropTypes from "prop-types";
 import { AppContext } from "~/AppContext";
 import {
   RAIN_COLORS,
-  RAIN_GROUPS,
   SNOW_COLORS,
   MAP_BASE,
 } from "~/services/radar";
@@ -24,9 +23,10 @@ Scale.propTypes = {
 };
 
 /**
- * Radar colour legend, bottom-right of the map.
+ * Radar colour legend, bottom-right of the map: a compact strip, one bar for
+ * rain and one for snow, each named, with "light" and "extreme" at the ends.
  * Swatches are drawn at the radar's own opacity over the map colour,
- * so they look the way the radar looks on the map.
+ * so they look the way the radar looks on the map. Taps pass through.
  *
  * @returns {JSX.Element} legend
  */
@@ -35,27 +35,17 @@ const RadarLegend = () => {
   const base = darkMode ? MAP_BASE.dark : MAP_BASE.light;
   return (
     <div className={`${styles.legend} ${darkMode ? styles.dark : styles.light}`}>
-      <div className={styles.heading}>Radar · rain</div>
-      <Scale colors={RAIN_COLORS} base={base} opacity={radarOpacity} />
-      <div className={styles.labels}>
-        {RAIN_GROUPS.map((g, i) => (
-          <span
-            key={g.label}
-            style={{
-              flex: g.span,
-              textAlign:
-                i === 0 ? "left" : i === RAIN_GROUPS.length - 1 ? "right" : "center",
-            }}
-          >
-            {g.label}
-          </span>
-        ))}
+      <div className={styles.row}>
+        <span className={styles.name}>Rain</span>
+        <Scale colors={RAIN_COLORS} base={base} opacity={radarOpacity} />
       </div>
-      <div className={styles.heading}>Snow</div>
-      <Scale colors={SNOW_COLORS} base={base} opacity={radarOpacity} />
-      <div className={`${styles.labels} ${styles.ends}`}>
-        <span>Light</span>
-        <span>Heavy</span>
+      <div className={styles.row}>
+        <span className={styles.name}>Snow</span>
+        <Scale colors={SNOW_COLORS} base={base} opacity={radarOpacity} />
+      </div>
+      <div className={styles.ends}>
+        <span>light</span>
+        <span>extreme</span>
       </div>
     </div>
   );

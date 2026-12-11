@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.16.3 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.16.4 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -298,7 +298,7 @@ On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit
 ## Usage
 
 ### Kiosk Screen Layout
-- **Left:** radar map, with the NWS alert banner across the top and the radar legend at the bottom right
+- **Left:** radar map, with the NWS alert banner across the top and a compact radar legend at the bottom right (a **Rain** bar and a **Snow** bar, light … extreme; it follows the Radar overlay setting, and taps pass through it to the map)
 - **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with the sun arc and moon phase; place name (with ⚠ and the age when the weather is over 15 minutes old; see [Stale Data Warning](#stale-data-warning)) and current conditions (temperature tinted blue when cold and orange when hot, with a small ↑ or ↓ and the change when it has risen or fallen 1° or more in the last hour, e.g. "62° ↓3°"; labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like, UV and AQI); today at a glance; four charts (solid orange main line, dashed blue second line)
 - **Bottom buttons, left to right:** return home · show/hide pin · play/stop radar animation · dark/light mode · system info (ⓘ) · settings (gear)
 
@@ -807,7 +807,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.16.3
+**Version:** 3.16.4
 
 ---
 

@@ -8,9 +8,24 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.16.0 to 3.16.3. The glance line now shows today's low–high so far and how today compares with yesterday. The Pi update count now runs only in the early morning and reports the real reason when it fails. The radar now refreshes on the clock, 1 minute after each round 10 minutes. The radar overlay is stronger by default (50%) and adjustable in Settings, and each key field says where to get a free key. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
+Versions 3.16.0 to 3.16.4. The glance line now shows today's low–high so far and how today compares with yesterday. The Pi update count now runs only in the early morning and reports the real reason when it fails. The radar now refreshes on the clock, 1 minute after each round 10 minutes. The radar overlay is stronger by default (50%) and adjustable in Settings, and each key field says where to get a free key. The radar legend is now a compact strip. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
 
 ---
+
+### Page (client/src/components/RadarLegend)
+
+#### Changes
+
+**1. Compact Radar Legend (3.16.4)**
+
+- The legend goes from about 230 × 95 px (two headings, two bars, six labels) to 216 × 43 px: a **Rain** bar and a **Snow** bar, each named in front, with "light … extreme" under them.
+- The right end says "extreme", not "heavy", because the top of the rain scale is extreme rain or hail.
+- The bars still follow the Radar overlay setting, and taps still pass through to the map.
+
+#### Testing
+
+- Sandbox at 1024×600: before and after screenshots in dark and light mode.
+- A tap on the legend's centre reached the map (`leaflet-container`). No page errors.
 
 ### Page (Settings, RadarLegend, WeatherMap, services/radar.js)
 
