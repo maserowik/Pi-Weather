@@ -5,10 +5,16 @@
 }
 
 .time{
-    display: flex;
-    justify-content: flex-end;
+    text-align: right; /* inline text, so the small seconds sit on the baseline */
+    white-space: nowrap;
     font-size: 45px;
     line-height: 48px;
+}
+
+/* seconds smaller than the hours and minutes, on the same baseline */
+.seconds{
+    font-size: 26px;
+    line-height: 0; /* keep the row 48 px tall, as before */
 }
 
 .sun-rise-set-container{

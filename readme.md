@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.18.1 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.19.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -299,7 +299,7 @@ On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit
 
 ### Kiosk Screen Layout
 - **Left:** radar map, with the NWS alert banner across the top and a compact radar legend at the bottom right (a **Rain** bar and a **Snow** bar, light … extreme; it follows the Radar overlay setting, and taps pass through it to the map)
-- **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with the sun arc and moon phase; place name (with ⚠ and the age when the weather is over 15 minutes old; see [Stale Data Warning](#stale-data-warning)) and current conditions (temperature tinted blue when cold and orange when hot, with a small ↑ or ↓ and the change under it when it has risen or fallen 1° or more in the last hour, e.g. "62°" over "↓3°" (averages of the readings about an hour ago and of the last 10 minutes, so one odd reading cannot swing it); labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like only when it is 3°F or more away from the temperature, UV and AQI); today at a glance; three charts (solid orange main line, dashed blue second line)
+- **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with seconds (smaller, e.g. "2:49:23 PM" with the :23 small; read from the Pi's clock, which keeps itself right over the internet) with the sun arc and moon phase; place name (with ⚠ and the age when the weather is over 15 minutes old; see [Stale Data Warning](#stale-data-warning)) and current conditions (temperature tinted blue when cold and orange when hot, with a small ↑ or ↓ and the change under it when it has risen or fallen 1° or more in the last hour, e.g. "62°" over "↓3°" (averages of the readings about an hour ago and of the last 10 minutes, so one odd reading cannot swing it); labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like only when it is 3°F or more away from the temperature, UV and AQI); today at a glance; three charts (solid orange main line, dashed blue second line)
 - **Bottom buttons, left to right:** return home · show/hide pin (a small pin, 11 × 18 px, so it covers little of the radar) · play/stop radar animation · dark/light mode · system info (ⓘ) · settings (gear)
 
 ### Touch Controls
@@ -811,7 +811,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.18.1
+**Version:** 3.19.0
 
 ---
 

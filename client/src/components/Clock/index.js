@@ -13,14 +13,22 @@ const Clock = () => {
   const { clockTime } = useContext(AppContext);
   const [date, setDate] = useState(new Date().getTime());
 
+  // tick just after each whole second, so the seconds never skip or repeat
+  // (a plain 1 s interval drifts, and a busy Pi Zero makes it worse)
   useEffect(() => {
-    const clockInterval = setInterval(() => {
-      setDate(new Date().getTime());
-    }, 1000);
+    let timer;
+    const tick = () => {
+      const now = Date.now();
+      setDate(now);
+      timer = setTimeout(tick, 1000 - (now % 1000) + 10);
+    };
+    tick();
     return () => {
-      clearInterval(clockInterval);
+      clearTimeout(timer);
     };
   }, []);
+
+  const twelve = clockTime === "12";
 
   return (
     <div>
@@ -28,7 +36,11 @@ const Clock = () => {
         {format(date, "cccc").toUpperCase()}{" "}
         {format(date, "LLLL").toUpperCase()} {format(date, "d")}
       </div>
-      <div className={styles.time}>{format(date, clockTime === "12" ? "p" : "HH:mm")}</div>
+      <div className={styles.time}>
+        {format(date, twelve ? "h:mm" : "HH:mm")}
+        <span className={styles.seconds}>{format(date, ":ss")}</span>
+        {twelve ? ` ${format(date, "a")}` : null}
+      </div>
       <div className={styles.sunRiseSetContainer}>
         <SunRiseSet/>
       </div>

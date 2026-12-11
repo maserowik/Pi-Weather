@@ -8,7 +8,24 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.17.0, 3.17.1, 3.18.0 and 3.18.1. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1 and 3.19.0. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+
+---
+
+### Page (Clock) — 3.19.0
+
+#### Changes
+
+**1. Seconds on the Clock**
+
+- Hours and minutes stay 45 px; the seconds are 26 px on the same baseline, then AM/PM at full size, e.g. "12:59:59 PM". 24-hour: "23:59:59".
+- The clock now ticks just after each whole second instead of on a plain 1-second timer, so the seconds never skip or repeat. Still one update per second, as before.
+- The time comes from the Pi's own clock (checked: `System clock synchronized: yes`, `NTP service: active`, MST). No extra calls.
+
+#### Testing
+
+- Widest 12-hour time 12:59:59 PM fits with 43 px to spare; 23:59:59 with 123 px. Clock row 48 px tall as before; panel 600/600.
+- Seconds sampled for 6 s: :53 through :59 with none skipped or repeated. No page errors.
 
 ---
 
