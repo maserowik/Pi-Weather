@@ -8,9 +8,22 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.16.0 to 3.16.6. The glance line now shows today's low–high so far and how today compares with yesterday. The Pi update count now runs only in the early morning and reports the real reason when it fails. The radar now refreshes on the clock, 1 minute after each round 10 minutes. The radar overlay is stronger by default (50%) and adjustable in Settings, and each key field says where to get a free key. The radar legend is now a compact strip, and the radar time label shows where the animation is in its loop. Chart text is bigger, and the glance line puts what needs action first. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
+Versions 3.16.0 to 3.16.7. The glance line now shows today's low–high so far and how today compares with yesterday. The Pi update count now runs only in the early morning and reports the real reason when it fails. The radar now refreshes on the clock, 1 minute after each round 10 minutes. The radar overlay is stronger by default (50%) and adjustable in Settings, and each key field says where to get a free key. The radar legend is now a compact strip, and the radar time label shows where the animation is in its loop. Chart text is bigger, and the glance line puts what needs action first. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
 
 ---
+
+### Page (client/src/components/weatherCharts)
+
+#### Bug Fixes
+
+**1. Three Crowded Y-Labels on the Pi (3.16.7)**
+
+- After 3.16.6, the kiosk still showed 3 labels on the temperature and dew point charts ("80 F / 60 F / 40 F"), squeezed together at 12 px. Chart.js 2.9.4 treats `maxTicksLimit` as a hint and picked 3 "nice" values.
+- Both y-axes now keep only the bottom and top label (`afterBuildTicks`), on every chart.
+
+#### Testing
+
+- Sandbox, 24-hour and 5-day, dark and light: the label count per chart was 2+2 (left+right) on temperature, dew point and UV, and 2 on wind (left axis only). The panel still fits, no page errors.
 
 ### Page (client/src/components/weatherCharts, Glance)
 

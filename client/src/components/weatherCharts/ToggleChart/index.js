@@ -46,6 +46,10 @@ const lineColors = (darkMode) =>
     : { main: "#ba7517", second: "#2f6fb0" };
 
 // fixed axis widths (px) so every chart's plot starts and ends at the same place
+// keep only the bottom and top y labels: Chart.js treats maxTicksLimit as a hint
+// and still picked 3 crowded labels on the Pi for the temperature and dew point charts
+const bottomAndTop = (scale, ticks) =>
+  ticks && ticks.length > 2 ? [ticks[0], ticks[ticks.length - 1]] : ticks;
 const AXIS_WIDTH = { left: 54, right: 44 }; // fits "20 mph" and "100%" at 12 px with room for the Pi's font
 
 // right-axis numbers match the dashed blue line
@@ -115,6 +119,7 @@ const chartOptions = ({ kind, range, units, darkMode }) => {
           afterFit: (scale) => {
             scale.width = AXIS_WIDTH.left;
           },
+          afterBuildTicks: bottomAndTop,
           ticks: {
             ...tickStyle,
             maxTicksLimit: 2, // bottom and top only: room for 12 px labels
@@ -131,6 +136,7 @@ const chartOptions = ({ kind, range, units, darkMode }) => {
           afterFit: (scale) => {
             scale.width = AXIS_WIDTH.right;
           },
+          afterBuildTicks: bottomAndTop,
           ticks: {
             ...tickStyle,
             fontColor: rightAxisColor(darkMode),
