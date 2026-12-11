@@ -7,6 +7,7 @@ import React, {
 } from "react";
 import { Map, TileLayer, AttributionControl, Marker } from "react-leaflet";
 import PropTypes from "prop-types";
+import L from "leaflet";
 import { AppContext } from "~/AppContext";
 import { RADAR_SCHEME, RADAR_OPTIONS } from "~/services/radar";
 import TapConfirm from "~/components/TapConfirm";
@@ -24,6 +25,14 @@ import axios from "axios";
 import styles from "./styles.css";
 
 const MAP_VIEW_STORAGE_KEY = "mapView"; // remembered centre and zoom
+
+// home pin at 60% of Leaflet's 25 x 41, so it covers less of the radar
+const HOME_ICON = new L.Icon.Default({
+  iconSize: [15, 25],
+  iconAnchor: [7, 25],
+  shadowSize: [25, 25],
+  shadowAnchor: [7, 25],
+});
 
 const RADAR_SLOT_MS = 10 * 60 * 1000;
 const RADAR_SLOT_OFFSET_MS = 60 * 1000; // 1 minute after each round 10 minutes
@@ -114,6 +123,7 @@ const WeatherMap = ({ zoom, dark }) => {
   // radar list: at page load, then on the clock at :01, :11, :21, :31, :41, :51
   // (RainViewer publishes each 10-minute image about 25-30 s after its stamp)
   const MAP_CYCLE_RATE = 1000; //ms
+  const LATEST_HOLD_MS = 4000; // the newest frame stays up longer, so "now" is seen most
 
   const getMapApiKeyCallback = useCallback(
     () => getMapApiKey(),
@@ -170,17 +180,13 @@ const WeatherMap = ({ zoom, dark }) => {
   useEffect(() => {
     if (mapTimestamps) {
       if (animateWeatherMap) {
-        const interval = setInterval(() => {
-          let nextIdx;
-          if (currentMapTimestampIdx + 1 >= mapTimestamps.length) {
-            nextIdx = 0;
-          } else {
-            nextIdx = currentMapTimestampIdx + 1;
-          }
-          setCurrentMapTimestampIdx(nextIdx);
-        }, MAP_CYCLE_RATE);
+        const isLatest = currentMapTimestampIdx >= mapTimestamps.length - 1;
+        const timer = setTimeout(
+          () => setCurrentMapTimestampIdx(isLatest ? 0 : currentMapTimestampIdx + 1),
+          isLatest ? LATEST_HOLD_MS : MAP_CYCLE_RATE,
+        );
         return () => {
-          clearInterval(interval);
+          clearTimeout(timer);
         };
       } else {
         setCurrentMapTimestampIdx(mapTimestamps.length - 1);
@@ -250,7 +256,7 @@ const WeatherMap = ({ zoom, dark }) => {
           />
         ) : null}
         {markerIsVisible && markerPosition ? (
-          <Marker position={markerPosition} opacity={0.65}></Marker>
+          <Marker position={markerPosition} icon={HOME_ICON} opacity={0.65}></Marker>
         ) : null}
         {pendingTap ? (
           <TapConfirm

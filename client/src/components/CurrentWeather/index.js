@@ -41,6 +41,8 @@ function trendText(trend, unit) {
   };
 }
 
+const FEELS_MIN_DIFF_C = 5 / 3; // 3 °F
+
 // 8 compass points, clockwise from north
 const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const CALM_MS = 0.45; // under 1 mph: no direction shown
@@ -98,8 +100,11 @@ const CurrentWeather = () => {
     const wind = windFrom(windSpeed, windDirection);
     const trend = trendText(currentWeatherData.trend, tempUnit);
     const aqi = aqiLevel(airQuality);
+    // only when it tells you something: wind chill or heat 3 °F (1.67 °C) or more away
     const feelsLike =
-      temperatureApparent === undefined || temperatureApparent === null
+      typeof temperatureApparent !== "number" ||
+      typeof temperature !== "number" ||
+      Math.abs(temperatureApparent - temperature) < FEELS_MIN_DIFF_C
         ? null
         : convertTemp(temperatureApparent, tempUnit);
     const daylight =

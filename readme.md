@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.17.1 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.18.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -299,8 +299,8 @@ On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit
 
 ### Kiosk Screen Layout
 - **Left:** radar map, with the NWS alert banner across the top and a compact radar legend at the bottom right (a **Rain** bar and a **Snow** bar, light … extreme; it follows the Radar overlay setting, and taps pass through it to the map)
-- **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with the sun arc and moon phase; place name (with ⚠ and the age when the weather is over 15 minutes old; see [Stale Data Warning](#stale-data-warning)) and current conditions (temperature tinted blue when cold and orange when hot, with a small ↑ or ↓ and the change under it when it has risen or fallen 1° or more in the last hour, e.g. "62°" over "↓3°"; labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like, UV and AQI); today at a glance; three charts (solid orange main line, dashed blue second line)
-- **Bottom buttons, left to right:** return home · show/hide pin · play/stop radar animation · dark/light mode · system info (ⓘ) · settings (gear)
+- **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with the sun arc and moon phase; place name (with ⚠ and the age when the weather is over 15 minutes old; see [Stale Data Warning](#stale-data-warning)) and current conditions (temperature tinted blue when cold and orange when hot, with a small ↑ or ↓ and the change under it when it has risen or fallen 1° or more in the last hour, e.g. "62°" over "↓3°" (averages of the readings about an hour ago and of the last 10 minutes, so one odd reading cannot swing it); labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like only when it is 3°F or more away from the temperature, UV and AQI); today at a glance; three charts (solid orange main line, dashed blue second line)
+- **Bottom buttons, left to right:** return home · show/hide pin (a small pin, 15 × 25 px, so it covers little of the radar) · play/stop radar animation · dark/light mode · system info (ⓘ) · settings (gear)
 
 ### Touch Controls
 | Action | Result |
@@ -619,7 +619,7 @@ One plain-words line from the hourly forecast. What needs action comes first (fr
 - The map's zoom and position are also remembered, so it reopens where you left it after the reload or a reboot
 - New radar is fetched straight from RainViewer when the page loads, then on the clock at **:01, :11, :21, :31, :41 and :51**. RainViewer publishes each 10-minute image about 25–30 seconds after its stamp (measured: 8:50:29, 9:00:29, 9:10:23), so with the animation stopped the newest image is about 1 minute old just after each check. One request per 10 minutes per screen; no Tomorrow.io calls
 - To watch when RainViewer publishes: `curl -s https://api.rainviewer.com/public/weather-maps.json | python3 -c 'import json,sys,datetime; d=json.load(sys.stdin); f=lambda t: datetime.datetime.fromtimestamp(t).strftime("%H:%M:%S"); print("newest image", f(d["radar"]["past"][-1]["time"]), "| list generated", f(d["generated"]))'`
-- The radar time is shown top-right, e.g. "Radar 6:40 AM · 4 min ago". While animating it steps with each frame, and the newest frame says "· latest". It follows the 12/24-hour clock setting
+- The radar time is shown top-right, e.g. "Radar 6:40 AM · 4 min ago". While animating it steps with each frame (1 second each), and the newest frame stays up for 4 seconds and says "· latest", so the current radar is on screen about a quarter of the time. It follows the 12/24-hour clock setting
 - While animating, a thin timeline along the bottom of the label shows where the frame sits in the loop: a bright marker moves from the left (oldest, about 2 hours ago) to the right (newest). It is not shown when stopped, and the label keeps the same size either way
 - Each page load is written to the app's log, so you can check the nightly reload ran: `journalctl -u pi-weather -b --no-pager | grep "\[page\]"` shows `[page] kiosk page loaded (nightly reload)` at 3:00 AM (`(start)` after a boot or a manual reload)
 
@@ -811,7 +811,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.17.1
+**Version:** 3.18.0
 
 ---
 

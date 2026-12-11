@@ -8,11 +8,42 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.17.0 and 3.17.1. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+Versions 3.17.0, 3.17.1 and 3.18.0. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
 
 ---
 
-### Page (CurrentWeather)
+### Page and Server (WeatherMap, CurrentWeather, weatherCache) — 3.18.0
+
+#### Changes
+
+**1. Newest Radar Frame Held for 4 Seconds**
+
+- Each frame showed for 1 second, so the current radar was on screen only 1 second in 13. Three kiosk screenshots in a row caught frames 1 h 24 m, 48 min and 2 h 1 m old.
+- The newest frame (labelled "· latest") now stays for 4 seconds; older frames still 1 second. The loop is 16 s instead of 13, and the current radar shows about 25% of the time instead of 8%.
+
+**2. "Feels" Only When It Differs**
+
+- "Clear · Feels 67°" next to a 67° temperature added nothing. Feels-like now shows only when it is 3°F (1.67°C) or more away from the temperature (wind chill or heat).
+
+**3. Steadier Trend Arrow**
+
+- Tomorrow.io readings jump 2–3° now and then (e.g. 61.8, 64.5, 61.8°F at 11:55, 12:00, 12:05). The arrow compared two single readings, so it showed ↑1° at 1:03 PM and ↑6° at 1:08 PM.
+- It now compares the average of the readings 50–70 min before the newest with the average of the last 10 min. Same data, no extra calls.
+
+**4. Smaller Home Pin**
+
+- 15 × 25 px instead of Leaflet's 25 × 41, so it covers less of the radar over home. Same image and shape.
+
+#### Testing
+
+- Radar label timed over two loops: older frames 0.9–1.0 s, newest 3.9–4.0 s with "· latest".
+- Feels: same temperature and 2°F away → "Clear"; 6°F colder → "Clear · Feels 68°".
+- Trend on the Pi's real readings of Dec 11: 1:00 PM ↑3° (was ↑1°), 1:05 PM ↑5° (was ↑6°), 1:10 PM ↑6° (same).
+- Pin 15 × 25 px with its shadow, image loaded; no page errors.
+
+---
+
+### Page (CurrentWeather) — 3.17.1
 
 #### Bug Fixes
 

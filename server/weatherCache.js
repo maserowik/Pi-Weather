@@ -34,8 +34,12 @@ const TREND_KEEP_MS = 25 * 60 * 60 * 1000; // temperature history: trend arrow, 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const YESTERDAY_SLACK_MS = 15 * 60 * 1000; // "24 hours ago" may be 15 min either way
 const TODAY_START_SLACK_MS = 30 * 60 * 1000; // history must reach back to about midnight
-const TREND_MIN_MS = 45 * 60 * 1000; // compare with a reading 45-75 min old
-const TREND_MAX_MS = 75 * 60 * 1000;
+// trend: average of the readings 50-70 min before the newest, against the average
+// of the newest 10 min, so one odd reading (Tomorrow.io jumps 2-3° now and then)
+// moves the arrow about 1°, not 3°
+const TREND_MIN_MS = 50 * 60 * 1000;
+const TREND_MAX_MS = 70 * 60 * 1000;
+const TREND_NOW_MS = 10 * 60 * 1000;
 const TREND_FRESH_MS = 15 * 60 * 1000; // newest reading must be this recent
 const SLOTS_PER_HOUR = 12; // 12 x 5 min; lines up with real hours
 const ALERT_FAST_MS = SLOT_MS / 5; // 1 minute while an NWS alert is active
@@ -289,14 +293,17 @@ function tempTrend(entry, now = Date.now()) {
   const hist = (entry && entry.tempHistory) || [];
   const latest = hist[hist.length - 1];
   if (!latest || now - latest.at > TREND_FRESH_MS) return null;
-  let best = null;
-  for (const h of hist) {
+  const avg = (list) => ({
+    t: list.reduce((s, h) => s + h.t, 0) / list.length,
+    at: list.reduce((s, h) => s + h.at, 0) / list.length,
+  });
+  const then = hist.filter((h) => {
     const age = latest.at - h.at;
-    if (age < TREND_MIN_MS || age > TREND_MAX_MS) continue;
-    if (!best || Math.abs(age - 3600000) < Math.abs(latest.at - best.at - 3600000)) {
-      best = h;
-    }
-  }
+    return age >= TREND_MIN_MS && age <= TREND_MAX_MS;
+  });
+  const recent = hist.filter((h) => latest.at - h.at <= TREND_NOW_MS);
+  const best = then.length ? avg(then) : null;
+  const cur = avg(recent); // always holds the newest reading
   const r2 = (c) => Math.round(c * 100) / 100;
 
   // today so far: readings since local midnight
@@ -314,8 +321,8 @@ function tempTrend(entry, now = Date.now()) {
   }
 
   return {
-    changeC: best ? r2(latest.t - best.t) : null,
-    minutes: best ? Math.round((latest.at - best.at) / 60000) : null,
+    changeC: best ? r2(cur.t - best.t) : null,
+    minutes: best ? Math.round((cur.at - best.at) / 60000) : null,
     latestC: r2(latest.t),
     todayLowC: temps.length ? r2(Math.min(...temps)) : null,
     todayHighC: temps.length ? r2(Math.max(...temps)) : null,
@@ -619,4 +626,5 @@ module.exports = {
   getWeather,
   getAlerts,
   getBudget,
+  tempTrend, // for tests
 };
