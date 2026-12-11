@@ -8,9 +8,30 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.16.0 to 3.16.5. The glance line now shows today's low–high so far and how today compares with yesterday. The Pi update count now runs only in the early morning and reports the real reason when it fails. The radar now refreshes on the clock, 1 minute after each round 10 minutes. The radar overlay is stronger by default (50%) and adjustable in Settings, and each key field says where to get a free key. The radar legend is now a compact strip, and the radar time label shows where the animation is in its loop. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
+Versions 3.16.0 to 3.16.6. The glance line now shows today's low–high so far and how today compares with yesterday. The Pi update count now runs only in the early morning and reports the real reason when it fails. The radar now refreshes on the clock, 1 minute after each round 10 minutes. The radar overlay is stronger by default (50%) and adjustable in Settings, and each key field says where to get a free key. The radar legend is now a compact strip, and the radar time label shows where the animation is in its loop. Chart text is bigger, and the glance line puts what needs action first. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
 
 ---
+
+### Page (client/src/components/weatherCharts, Glance)
+
+#### Changes
+
+**1. Bigger Chart Text (3.16.6)**
+
+- Axis labels go from 10 to 12 px and the title rows from 11 to 13 px (17 px tall). The axis widths go from 48/38 to 54/44 px, so "20 mph" and "100%" still fit.
+- Each y-axis now shows 2 labels (bottom and top) instead of 3, because three 12 px labels touched each other in a 52 px chart. Chart.js picks round values, so the top can be above the data (e.g. 50 mph). The temperature chart may keep a middle label when it fits.
+- The panel does not overflow, and the four charts are still 52 px each.
+
+**2. Glance Line Order (3.16.6)**
+
+- Daytime: frost first, then rain or snow timing, then wind ("gusts to ..." or "breezy ..."), then "High ...", then quiet items, monsoon and "so far". For example: "frost risk tonight (low 33°) · rain 2–6 PM (70%) · gusts to 40 mph · High 72° at 3 PM".
+- Evening: "Tonight: low ..." stays first, followed by frost, rain and wind.
+- Which parts appear, the busy-day rule, the frost blink and the two-row limit are unchanged.
+
+#### Testing
+
+- Glance, with the forecast data and browser clock set: a quiet day (unchanged), rain with gusts, frost with rain and gusts, frost on a quiet day, an evening with frost and a breezy evening. All in the expected order and within their rows.
+- Charts at 1024×600, 24-hour and 5-day, dark and light: the panel's scroll and client height were both 600, all title rows fit, no page errors. A side-by-side image compared 3 and 2 y-labels.
 
 ### Page (client/src/components/RadarTime, WeatherMap)
 

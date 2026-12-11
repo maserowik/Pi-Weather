@@ -34,12 +34,12 @@
 }
 
 .legend-row {
-  height: 15px;
+  height: 17px;
   display: flex;
   justify-content: center;
   align-items: center;
   font-family: "Rubik", sans-serif;
-  font-size: 11px;
+  font-size: 13px; /* was 11 */
   white-space: nowrap;
 }
 

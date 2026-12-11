@@ -46,7 +46,7 @@ const lineColors = (darkMode) =>
     : { main: "#ba7517", second: "#2f6fb0" };
 
 // fixed axis widths (px) so every chart's plot starts and ends at the same place
-const AXIS_WIDTH = { left: 48, right: 38 }; // right fits "100%" with room for the Pi's font
+const AXIS_WIDTH = { left: 54, right: 44 }; // fits "20 mph" and "100%" at 12 px with room for the Pi's font
 
 // right-axis numbers match the dashed blue line
 const rightAxisColor = (darkMode) => lineColors(darkMode).second;
@@ -83,7 +83,7 @@ const chartOptions = ({ kind, range, units, darkMode }) => {
   const tickStyle = {
     fontColor: fontColor(darkMode),
     fontFamily: "Rubik, sans-serif",
-    fontSize: 10,
+    fontSize: 12, // readable from a few feet away (was 10)
   };
   return {
     maintainAspectRatio: false,
@@ -117,7 +117,7 @@ const chartOptions = ({ kind, range, units, darkMode }) => {
           },
           ticks: {
             ...tickStyle,
-            maxTicksLimit: 3,
+            maxTicksLimit: 2, // bottom and top only: room for 12 px labels
             precision: 0, // whole numbers only, so labels fit the fixed width
             callback: (val) => tickLabel(val, k.left.unit, units),
           },
@@ -134,7 +134,7 @@ const chartOptions = ({ kind, range, units, darkMode }) => {
           ticks: {
             ...tickStyle,
             fontColor: rightAxisColor(darkMode),
-            maxTicksLimit: 3,
+            maxTicksLimit: 2, // bottom and top only: room for 12 px labels
             precision: 0,
             suggestedMin: 0,
             callback: (val) => tickLabel(val, k.right.unit, units),

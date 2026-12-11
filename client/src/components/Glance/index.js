@@ -165,7 +165,31 @@ export function buildGlance(intervals, now, { tempUnit, speedUnit, clockTime }, 
   const today = todayPart(trend, now, tempUnit, evening && now.getHours() >= EVENING_HOUR);
   if (today && parts.length <= MAX_PARTS_FOR_TODAY) parts.push(today);
 
-  return parts.join(" · ");
+  return orderParts(parts, evening).join(" · ");
+}
+
+/**
+ * Put what needs action first: frost, then rain/snow timing, then wind.
+ * Daytime: those come before "High ..."; evening: "Tonight: low ..." stays first
+ * (the low is the key fact) and they follow it. Quiet items keep their order.
+ *
+ * @param {String[]} parts
+ * @param {Boolean} evening
+ * @returns {String[]}
+ */
+export function orderParts(parts, evening) {
+  const rank = (p) =>
+    p.startsWith("frost risk")
+      ? 1
+      : /\(\d+%\)$|^\d+% chance of /.test(p)
+      ? 2
+      : /^gusts to |^breezy/.test(p)
+      ? 3
+      : 0;
+  const main = parts.filter((p) => /^(High |Tonight: )/.test(p));
+  const urgent = parts.filter((p) => rank(p) > 0).sort((a, b) => rank(a) - rank(b));
+  const rest = parts.filter((p) => !main.includes(p) && rank(p) === 0);
+  return evening ? [...main, ...urgent, ...rest] : [...urgent, ...main, ...rest];
 }
 
 /**
