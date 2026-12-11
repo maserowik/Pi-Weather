@@ -25,6 +25,21 @@ import styles from "./styles.css";
 
 const MAP_VIEW_STORAGE_KEY = "mapView"; // remembered centre and zoom
 
+const RADAR_SLOT_MS = 10 * 60 * 1000;
+const RADAR_SLOT_OFFSET_MS = 60 * 1000; // 1 minute after each round 10 minutes
+
+/**
+ * Milliseconds until the next radar check at :01, :11, :21, :31, :41 or :51.
+ *
+ * @param {number} now time in ms
+ * @returns {number} always more than 0
+ */
+export function msToNextRadarSlot(now) {
+  const base = now - RADAR_SLOT_OFFSET_MS;
+  const next = (Math.floor(base / RADAR_SLOT_MS) + 1) * RADAR_SLOT_MS + RADAR_SLOT_OFFSET_MS;
+  return next - now;
+}
+
 /**
  * Weather map
  *
@@ -95,7 +110,8 @@ const WeatherMap = ({ zoom, dark }) => {
   const [mapTimestamp, setMapTimestamp] = useState(null);
   const [currentMapTimestampIdx, setCurrentMapTimestampIdx] = useState(0);
 
-  const MAP_TIMESTAMP_REFRESH_FREQUENCY = 1000 * 60 * 10; //update every 10 minutes
+  // radar list: at page load, then on the clock at :01, :11, :21, :31, :41, :51
+  // (RainViewer publishes each 10-minute image about 25-30 s after its stamp)
   const MAP_CYCLE_RATE = 1000; //ms
 
   const getMapApiKeyCallback = useCallback(
@@ -118,13 +134,17 @@ const WeatherMap = ({ zoom, dark }) => {
         });
     };
 
-    const mapTimestampsInterval = setInterval(
-      updateTimeStamps,
-      MAP_TIMESTAMP_REFRESH_FREQUENCY,
-    );
+    let radarTimer;
+    const scheduleNext = () => {
+      radarTimer = setTimeout(() => {
+        updateTimeStamps();
+        scheduleNext(); // worked out from the clock each time, so it never drifts
+      }, msToNextRadarSlot(Date.now()));
+    };
     updateTimeStamps(); //initial update
+    scheduleNext();
     return () => {
-      clearInterval(mapTimestampsInterval);
+      clearTimeout(radarTimer);
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

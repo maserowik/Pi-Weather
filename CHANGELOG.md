@@ -8,9 +8,26 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.16.0 and 3.16.1. The glance line now shows today's low–high so far and how today compares with yesterday. The Pi update count now runs only in the early morning and reports the real reason when it fails. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
+Versions 3.16.0 to 3.16.2. The glance line now shows today's low–high so far and how today compares with yesterday. The Pi update count now runs only in the early morning and reports the real reason when it fails. The radar now refreshes on the clock, 1 minute after each round 10 minutes. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
 
 ---
+
+### Page (client/src/components/WeatherMap)
+
+#### Changes
+
+**1. Radar Refresh on the Clock (3.16.2)**
+
+- Before, the page fetched RainViewer's radar list at page load and then every 10 minutes counted from the load, so on the kiosk the checks fell at about :02, :12 and so on after the 3:02 AM restart, and other screens at random minutes.
+- Now it fetches at page load, then at :01, :11, :21, :31, :41 and :51 on the clock. The time to the next check is worked out from the clock each time, so it never drifts.
+- Why 1 minute after the round 10: measured on the Pi, RainViewer publishes each 10-minute image 23–29 seconds after its stamp (images 8:50, 9:00 and 9:10 appeared at 8:50:29, 9:00:29 and 9:10:23). A check at exactly :00 would always be too early.
+- The same number of requests as before: one per 10 minutes per screen.
+
+#### Testing
+
+- Sandbox with a fake clock:
+  - Loaded at 8:53:20: one request at load and none by 9:00:59, then 9:01, 9:11:00 and 9:21:00.
+  - Reloaded at 9:24: one request at load, then exactly one each at 9:31:00 and 9:41:00, so no doubled timers.
 
 ### Server (server/updateCheck.js)
 
