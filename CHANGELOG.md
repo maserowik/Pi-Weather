@@ -8,7 +8,24 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Version 3.17.0. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM.
+Versions 3.17.0 and 3.17.1. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+
+---
+
+### Page (CurrentWeather)
+
+#### Bug Fixes
+
+**1. Stats Ran Past the Frame With a 3-Digit Temperature and a Trend (3.17.1)**
+
+- With e.g. "111° ↑12°", "SE wind 17 mph" and "Humid 100%", the stats ran 12 px past the right edge and "SE wind" wrapped (8 px before 3.17.0). Measured: the row is 265 px; icon 45 + temperature with trend 135 + stats 92 + gaps 12 = 284 px.
+- The trend now sits under the temperature, right-aligned, same size and colour. The temperature column is 100 px instead of 135.
+- Stat labels are back to 12 px (11 px in 3.17.0).
+
+#### Testing
+
+- Sandbox, worst case above, 24-hour and 5-day, dark and light: stats end at 1007 px (frame edge 1014), "SE wind" on one line, charts 71 px, panel fits (600/600), no page errors.
+- Normal day (77°, no trend): stats fit, layout as before apart from the bigger labels.
 
 ---
 
@@ -27,10 +44,10 @@ Version 3.17.0. Easier reading from across the room: the dew point / humidity ch
 
 **3. Bigger Small Text (3.17.0)**
 
-- Stat labels (Rain, Clouds, wind, Humid): 10 → 11 px. 12 px was tried and dropped (see Known Issue).
+- Stat labels (Rain, Clouds, wind, Humid): 10 → 11 px. 12 px was tried and dropped (see Known Issue); back to 12 px in 3.17.1.
 - Radar legend names and "light … extreme": 10 / 9 → 11 px.
 
-#### Known Issue
+#### Known Issue (fixed in 3.17.1)
 
 - In an extreme case (3-digit temperature with a large trend, e.g. "111° ↑12°", with "SE wind 17 mph" and "Humid 100%") the stats run about 12 px past the right edge of the frame, and "SE wind" wraps. This was already the case before 3.17.0 (8 px at 10 px labels). Cause, measured: the row is 265 px; icon 45 + temperature with trend 135 + stats 92 + gaps 12 = 284 px. Next step under consideration: move the trend under the temperature.
 
