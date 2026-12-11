@@ -8,7 +8,7 @@ import React, {
 import { Map, TileLayer, AttributionControl, Marker } from "react-leaflet";
 import PropTypes from "prop-types";
 import { AppContext } from "~/AppContext";
-import { RADAR_SCHEME, RADAR_OPTIONS, RADAR_OPACITY } from "~/services/radar";
+import { RADAR_SCHEME, RADAR_OPTIONS } from "~/services/radar";
 import TapConfirm from "~/components/TapConfirm";
 import RadarTime from "~/components/RadarTime";
 
@@ -60,6 +60,7 @@ const WeatherMap = ({ zoom, dark }) => {
     getMapApiKey,
     markerIsVisible,
     animateWeatherMap,
+    radarOpacity,
   } = useContext(AppContext);
   const mapRef = useRef();
 
@@ -239,7 +240,7 @@ const WeatherMap = ({ zoom, dark }) => {
           <TileLayer
             attribution='<a href="https://www.rainviewer.com/">RainViewer</a>'
             url={`https://tilecache.rainviewer.com${mapTimestamp.path}/512/{z}/{x}/{y}/${RADAR_SCHEME}/${RADAR_OPTIONS}.png`}
-            opacity={RADAR_OPACITY}
+            opacity={radarOpacity}
             tileSize={512}
             zoomOffset={-1}
             maxNativeZoom={8}

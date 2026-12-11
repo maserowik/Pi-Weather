@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.16.2 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.16.3 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -275,6 +275,8 @@ On first start the settings page opens by itself. Enter the keys and your home l
 
 `settings.example.json` shows the format.
 
+Each key field on the settings page names the site to get a free key from (e.g. "get a free key: tomorrow.io"). It is plain text, not a link: on the kiosk a link would open the site inside the kiosk browser, which has no address bar or back button. Open the site on a phone or PC.
+
 ### Settings PIN
 Set a 4-digit PIN over SSH. It is asked twice and hidden while typing:
 ```bash
@@ -289,7 +291,7 @@ node server/setPin.js --remove
 > **Note:** Until a PIN is set, the settings page opens without one.
 
 ### Display Settings
-On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit (in/mm), 12/24-hour clock, and Hide Mouse. These are stored in the browser, so each screen can have its own.
+On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit (in/mm), 12/24-hour clock, **Radar overlay** (a slider from 0 to 100% in 5% steps, default 50%; the map radar and the legend change as you drag, and 0% hides the radar), and Hide Mouse. These are stored in the browser, so each screen can have its own: set the kiosk's on the kiosk itself.
 
 ---
 
@@ -805,7 +807,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.16.2
+**Version:** 3.16.3
 
 ---
 

@@ -53,6 +53,31 @@
   font-size: 13px;
 }
 
+/* where to get each key: plain text, never a link (it would replace the kiosk page) */
+.hint {
+  font-size: 12px;
+  opacity: 0.75;
+  user-select: text;
+}
+
+/* radar overlay slider, 0-100% */
+.slider-row {
+  display: flex;
+  align-items: center;
+  max-width: 420px;
+  margin-bottom: 6px;
+}
+.slider {
+  flex: 1;
+  height: 34px;
+  accent-color: #ef9f27;
+}
+.slider-value {
+  width: 48px;
+  text-align: right;
+  font-size: 16px;
+}
+
 .button {
   height: 34px;
   width: 34px;

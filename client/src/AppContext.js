@@ -3,6 +3,7 @@ import { getSettings } from "~/settings";
 import PropTypes from "prop-types";
 import { getCoordsFromApi } from "~/services/geolocation";
 import axios from "axios";
+import { RADAR_OPACITY, cleanRadarOpacity } from "~/services/radar";
 
 export const AppContext = createContext();
 
@@ -19,6 +20,7 @@ const LENGTH_UNIT_STORAGE_KEY = "lengthUnit";
 const CLOCK_UNIT_STORAGE_KEY = "clockTime";
 const MOUSE_HIDE_STORAGE_KEY = "mouseHide";
 const ANIMATE_STORAGE_KEY = "animateWeatherMap";
+const RADAR_OPACITY_STORAGE_KEY = "radarOpacity";
 
 /**
  * App context provider
@@ -53,6 +55,7 @@ export function AppContextProvider({ children }) {
   const [speedUnit, setSpeedUnit] = useState("mph"); // mph or ms for m/s
   const [lengthUnit, setLengthUnit] = useState("in"); // in or mm
   const [clockTime, setClockTime] = useState("12"); // 12h or 24h time for clock
+  const [radarOpacity, setRadarOpacity] = useState(RADAR_OPACITY); // radar overlay, per browser
   // remembered in the browser, so the nightly reload keeps the radar animating
   const [animateWeatherMap, setAnimateWeatherMap] = useState(() => {
     try {
@@ -143,6 +146,18 @@ export function AppContextProvider({ children }) {
   }
 
   /**
+   * Save radar overlay opacity (per browser, like the units)
+   *
+   * @param {Number} newVal 0-1 (slider, 5% steps)
+   */
+  function saveRadarOpacity(newVal) {
+    const v = cleanRadarOpacity(newVal);
+    if (v === null) return;
+    setRadarOpacity(v);
+    window.localStorage.setItem(RADAR_OPACITY_STORAGE_KEY, String(v));
+  }
+
+  /**
    * Save clock time
    *
    * @param {String} newVal `12` or `24`
@@ -209,6 +224,10 @@ export function AppContextProvider({ children }) {
     }
     if (clock) {
       setClockTime(clock);
+    }
+    const opacity = cleanRadarOpacity(window.localStorage.getItem(RADAR_OPACITY_STORAGE_KEY));
+    if (opacity !== null) {
+      setRadarOpacity(opacity);
     }
   }
 
@@ -700,6 +719,8 @@ export function AppContextProvider({ children }) {
     loadStoredData,
     clockTime,
     saveClockTime,
+    radarOpacity,
+    saveRadarOpacity,
     saveSettingsToJson,
     settingsToken,
     pinRequired,

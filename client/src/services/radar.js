@@ -5,7 +5,15 @@
  */
 export const RADAR_SCHEME = 2; // Universal Blue
 export const RADAR_OPTIONS = "1_1"; // smoothed, snow colours on
-export const RADAR_OPACITY = 0.3;
+export const RADAR_OPACITY = 0.5; // default 50%: bands separate more by brightness over the map
+export const RADAR_OPACITY_STEP = 0.05; // Settings: RADAR OVERLAY slider, 0-100% in 5% steps
+
+/** A saved or dragged value as a valid opacity (0-1, 5% steps), or null. */
+export function cleanRadarOpacity(v) {
+  const n = Number(v);
+  if (v === null || v === "" || !Number.isFinite(n) || n < 0 || n > 1) return null;
+  return Number((Math.round(n / RADAR_OPACITY_STEP) * RADAR_OPACITY_STEP).toFixed(2));
+}
 
 // 15-65+ dBZ rain bands
 export const RAIN_COLORS = [

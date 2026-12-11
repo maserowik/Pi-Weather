@@ -10,6 +10,7 @@ import closeSharp from "@iconify/icons-ion/close-sharp";
 import PropTypes from "prop-types";
 import "!style-loader!css-loader!./animations.css";
 import PinPad from "~/components/PinPad";
+import { RADAR_OPACITY_STEP } from "~/services/radar";
 
 /**
  * Settings page
@@ -114,6 +115,7 @@ const Settings = () => {
           <ToggleButtons />
           <Input
             label={"MAPS API KEY"}
+            hint={"mapbox.com"}
             val={mapsKey}
             current={currentMapsKey}
             cb={setMapsKey}
@@ -121,6 +123,7 @@ const Settings = () => {
           />
           <Input
             label={"WEATHER API KEY"}
+            hint={"tomorrow.io"}
             val={weatherKey}
             current={currentWeatherKey}
             cb={setWeatherKey}
@@ -128,12 +131,14 @@ const Settings = () => {
           />
           <Input
             label={"GEOLOCATION API KEY"}
+            hint={"locationiq.com"}
             val={geoKey}
             current={currentGeoKey}
             cb={setGeoKey}
           />
           <Input
             label={"AIR QUALITY API KEY (AIRNOW)"}
+            hint={"docs.airnowapi.org/account/request"}
             val={airNowKey}
             current={currentAirNowKey}
             cb={setAirNowKey}
@@ -244,6 +249,8 @@ const ToggleButtons = () => {
     saveLengthUnit,
     clockTime,
     saveClockTime,
+    radarOpacity,
+    saveRadarOpacity,
   } = useContext(AppContext);
 
   return (
@@ -290,6 +297,20 @@ const ToggleButtons = () => {
             cb={saveClockTime}
           />
         </div>
+      </div>
+      <div className={styles.label}>RADAR OVERLAY</div>
+      <div className={styles.sliderRow}>
+        <input
+          type="range"
+          className={styles.slider}
+          min={0}
+          max={1}
+          step={RADAR_OPACITY_STEP}
+          value={radarOpacity}
+          onChange={(e) => saveRadarOpacity(e.target.value)}
+          aria-label="Radar overlay opacity"
+        />
+        <span className={styles.sliderValue}>{Math.round(radarOpacity * 100)}%</span>
       </div>
     </div>
   );
@@ -395,7 +416,7 @@ UndoButton.propTypes = {
  * @param {Boolean} [props.required] If input is required
  * @returns {JSX.Element} Input
  */
-const Input = ({ label, val, cb, required, current }) => {
+const Input = ({ label, hint, val, cb, required, current }) => {
   const [inputValue, setInputValue] = useState(val);
   const [defaultValue, setDefaultValue] = useState(null);
 
@@ -407,7 +428,13 @@ const Input = ({ label, val, cb, required, current }) => {
   }, [val, defaultValue]);
   return (
     <div className={styles.settingsItem}>
-      <div className={styles.label}>{label}</div>
+      <div className={styles.label}>
+        {label}
+        {hint ? (
+          // plain text on purpose: a link would open the site inside the kiosk browser
+          <span className={styles.hint}> · get a free key: {hint}</span>
+        ) : null}
+      </div>
       <div
         className={`${styles.inputContainer} ${
           required && !val ? styles.invalid : ""
@@ -445,6 +472,7 @@ const Input = ({ label, val, cb, required, current }) => {
 
 Input.propTypes = {
   label: PropTypes.string,
+  hint: PropTypes.string,
   val: PropTypes.string,
   cb: PropTypes.func.isRequired,
   required: PropTypes.bool,

@@ -8,9 +8,31 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.16.0 to 3.16.2. The glance line now shows today's low–high so far and how today compares with yesterday. The Pi update count now runs only in the early morning and reports the real reason when it fails. The radar now refreshes on the clock, 1 minute after each round 10 minutes. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
+Versions 3.16.0 to 3.16.3. The glance line now shows today's low–high so far and how today compares with yesterday. The Pi update count now runs only in the early morning and reports the real reason when it fails. The radar now refreshes on the clock, 1 minute after each round 10 minutes. The radar overlay is stronger by default (50%) and adjustable in Settings, and each key field says where to get a free key. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
 
 ---
+
+### Page (Settings, RadarLegend, WeatherMap, services/radar.js)
+
+#### Changes
+
+**1. Radar Overlay 50% and Adjustable (3.16.3)**
+
+- The default radar opacity goes from 30% to 50%. Over the dark map, the Universal Blue bands now separate more by brightness, especially orange against red (moderate against heavy).
+- RainViewer serves only Universal Blue (scheme 2) since Jan 1, 2026, so the colours themselves cannot be changed.
+- New Settings row RADAR OVERLAY: a slider from 0 to 100% in 5% steps, with the value shown. The map radar and the legend swatches follow as you drag. 0% hides the radar.
+- It is stored per browser (`radarOpacity` in localStorage), like the units, and survives reloads, the 3:02 AM restart and reboots. Saved values are checked and rounded to 2 decimals.
+
+**2. Where to Get Each Key**
+
+- Each key field names its site: mapbox.com, tomorrow.io, locationiq.com and docs.airnowapi.org/account/request, the same sites as the README.
+- Plain text, not links: on the kiosk a link would replace the weather page, with no way back.
+
+#### Testing
+
+- Sandbox, with a fake radar tile in Universal Blue's colours over the dark map: a 30% against 50% comparison image.
+- With nothing saved, layer and legend were at 50%. The slider at 0, 15, 25, 100 and 50% gave the matching layer, legend and saved value; 70% was still set after a reload.
+- All four key notes were present, with no links. No PIN prompt for display settings. No page errors.
 
 ### Page (client/src/components/WeatherMap)
 
