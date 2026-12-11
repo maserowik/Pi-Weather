@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.16.4 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.16.5 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -617,6 +617,7 @@ One plain-words line from the hourly forecast, e.g. *"High 78° at 3 PM · rain 
 - New radar is fetched straight from RainViewer when the page loads, then on the clock at **:01, :11, :21, :31, :41 and :51**. RainViewer publishes each 10-minute image about 25–30 seconds after its stamp (measured: 8:50:29, 9:00:29, 9:10:23), so with the animation stopped the newest image is about 1 minute old just after each check. One request per 10 minutes per screen; no Tomorrow.io calls
 - To watch when RainViewer publishes: `curl -s https://api.rainviewer.com/public/weather-maps.json | python3 -c 'import json,sys,datetime; d=json.load(sys.stdin); f=lambda t: datetime.datetime.fromtimestamp(t).strftime("%H:%M:%S"); print("newest image", f(d["radar"]["past"][-1]["time"]), "| list generated", f(d["generated"]))'`
 - The radar time is shown top-right, e.g. "Radar 6:40 AM · 4 min ago". While animating it steps with each frame, and the newest frame says "· latest". It follows the 12/24-hour clock setting
+- While animating, a thin timeline along the bottom of the label shows where the frame sits in the loop: a bright marker moves from the left (oldest, about 2 hours ago) to the right (newest). It is not shown when stopped, and the label keeps the same size either way
 - Each page load is written to the app's log, so you can check the nightly reload ran: `journalctl -u pi-weather -b --no-pager | grep "\[page\]"` shows `[page] kiosk page loaded (nightly reload)` at 3:00 AM (`(start)` after a boot or a manual reload)
 
 > **Note:** On a Pi Zero 2 W, the kiosk browser's memory grows about 20–30 MB a day with the radar animation running. Measured over 4 days, the nightly reload did not keep it down (238 MB on day 4); a full browser restart returned it to 143 MB.
@@ -807,7 +808,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.16.4
+**Version:** 3.16.5
 
 ---
 

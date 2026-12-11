@@ -28,9 +28,11 @@ export function ago(frameSec, nowMs) {
  * @param {Object} props
  * @param {Number} props.time frame time, unix seconds
  * @param {Boolean} props.latest the newest frame
+ * @param {Number} [props.index] frame on screen, 0 = oldest
+ * @param {Number} [props.count] frames in the loop
  * @returns {JSX.Element} label
  */
-const RadarTime = ({ time, latest }) => {
+const RadarTime = ({ time, latest, index, count }) => {
   const { animateWeatherMap, clockTime, darkMode } = useContext(AppContext);
   const [now, setNow] = useState(Date.now());
   const ref = useRef(null);
@@ -64,6 +66,15 @@ const RadarTime = ({ time, latest }) => {
     >
       Radar {shown} · {ago(time, now)}
       {animateWeatherMap && latest ? " · latest" : ""}
+      {animateWeatherMap && count > 1 ? (
+        // where this frame sits in the loop: oldest left, newest right
+        <span className={styles.track}>
+          <span
+            className={styles.marker}
+            style={{ left: `${(Math.min(index, count - 1) / (count - 1)) * 100}%` }}
+          />
+        </span>
+      ) : null}
     </div>
   );
 };
@@ -71,6 +82,8 @@ const RadarTime = ({ time, latest }) => {
 RadarTime.propTypes = {
   time: PropTypes.number.isRequired,
   latest: PropTypes.bool,
+  index: PropTypes.number,
+  count: PropTypes.number,
 };
 
 export default RadarTime;

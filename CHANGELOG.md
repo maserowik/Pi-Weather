@@ -8,9 +8,26 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.16.0 to 3.16.4. The glance line now shows today's low–high so far and how today compares with yesterday. The Pi update count now runs only in the early morning and reports the real reason when it fails. The radar now refreshes on the clock, 1 minute after each round 10 minutes. The radar overlay is stronger by default (50%) and adjustable in Settings, and each key field says where to get a free key. The radar legend is now a compact strip. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
+Versions 3.16.0 to 3.16.5. The glance line now shows today's low–high so far and how today compares with yesterday. The Pi update count now runs only in the early morning and reports the real reason when it fails. The radar now refreshes on the clock, 1 minute after each round 10 minutes. The radar overlay is stronger by default (50%) and adjustable in Settings, and each key field says where to get a free key. The radar legend is now a compact strip, and the radar time label shows where the animation is in its loop. Also a kiosk setup change: the screen now sleeps at night, from 11 PM to 6 AM, with tap to wake. The temperature trend from 3.14.0 was confirmed on the Pi.
 
 ---
+
+### Page (client/src/components/RadarTime, WeatherMap)
+
+#### Features Added
+
+**1. Radar Timeline Bar (3.16.5)**
+
+- While the animation plays, a 2 px track runs along the bottom edge inside the radar time label, with a bright 14 px marker at the frame's place in the loop: oldest on the left, newest on the right.
+- Not shown when stopped, because the map then always shows the newest image.
+- Drawn inside the label, so the label stays 236 × 24 px and the alert banner and zoom buttons do not move.
+- Only the track is dimmed (via `::before`), so the marker stays at full brightness. It reads by brightness, not colour.
+- `WeatherMap` passes the frame number and the frame count. No extra redraws: the label already updates with each frame.
+
+#### Testing
+
+- Sandbox, 13 frames: the oldest frame put the marker at 0%, the middle at 50% and the newest ("· latest") at 100%, in dark and light mode.
+- When stopped there was no track. The label was 236 × 24 px in every case. No page errors.
 
 ### Page (client/src/components/RadarLegend)
 

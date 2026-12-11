@@ -209,6 +209,8 @@ const WeatherMap = ({ zoom, dark }) => {
             !!mapTimestamps &&
             currentMapTimestampIdx === mapTimestamps.length - 1
           }
+          index={currentMapTimestampIdx}
+          count={mapTimestamps ? mapTimestamps.length : 0}
         />
       ) : null}
       <Map
