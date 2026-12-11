@@ -26,12 +26,12 @@ import styles from "./styles.css";
 
 const MAP_VIEW_STORAGE_KEY = "mapView"; // remembered centre and zoom
 
-// home pin at 60% of Leaflet's 25 x 41, so it covers less of the radar
+// home pin at 44% of Leaflet's 25 x 41, so it covers little of the radar
 const HOME_ICON = new L.Icon.Default({
-  iconSize: [15, 25],
-  iconAnchor: [7, 25],
-  shadowSize: [25, 25],
-  shadowAnchor: [7, 25],
+  iconSize: [11, 18],
+  iconAnchor: [5, 18],
+  shadowSize: [18, 18],
+  shadowAnchor: [5, 18],
 });
 
 const RADAR_SLOT_MS = 10 * 60 * 1000;
