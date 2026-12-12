@@ -18,21 +18,24 @@ import "!style-loader!css-loader!./overrides.css";
 const RELOAD_REASON_KEY = "reloadReason"; // survives the reload, not a restart
 const NIGHTLY_RELOAD_HOUR = 3; // 3 AM local time
 
-// The side panel is laid out for the kiosk: 300 px wide, 600 px tall. On a
-// taller screen the whole panel is enlarged to keep that shape (charts are
-// not stretched); the map takes the rest of the width.
+// The side panel is laid out for the kiosk: 300 px wide, 600 px tall. On any
+// other window it is scaled as a whole to keep that shape (charts are never
+// stretched): to the window height, but at most a third of the width. When
+// the width limits it, the space below the panel is left plain. The map
+// takes the rest of the width.
 const PANEL_W = 300;
 const PANEL_H = 600;
 const PANEL_MAX_SHARE = 1 / 3; // never more than a third of the width
+const PANEL_MIN_SCALE = 0.75; // small windows: a bit smaller, never tiny
 
 /**
  * @param {Number} w window width
  * @param {Number} h window height
- * @returns {Number} panel scale, 1 or more, 2 decimals
+ * @returns {Number} panel scale, 2 decimals (exactly 1 on the 1024 x 600 kiosk)
  */
 export function panelScaleFor(w, h) {
   const s = Math.min(h / PANEL_H, (w * PANEL_MAX_SHARE) / PANEL_W);
-  return s > 1 ? Math.floor(s * 100) / 100 : 1;
+  return Math.max(PANEL_MIN_SCALE, Math.floor(s * 100) / 100);
 }
 
 /**
@@ -121,7 +124,14 @@ const App = () => {
     >
       <div
         className={styles.container}
-        style={panelScale > 1 ? { gridTemplateColumns: `auto ${PANEL_W * panelScale}px` } : undefined}
+        style={
+          panelScale !== 1
+            ? {
+                gridTemplateColumns: `auto ${PANEL_W * panelScale}px`,
+                overflow: "hidden", // the scaled panel's layout box must not add scrollbars
+              }
+            : undefined
+        }
       >
         <div className={styles.settingsContainer}>
           <Settings />
@@ -141,10 +151,12 @@ const App = () => {
         <div
           className={styles.infoContainer}
           style={
-            panelScale > 1
+            panelScale !== 1
               ? {
                   width: `${PANEL_W}px`,
-                  height: `${100 / panelScale}vh`,
+                  boxSizing: "border-box", // its 1 px left border inside the 300 px
+                  // the kiosk's 600 px, or the window height if that is less
+                  height: `min(${PANEL_H}px, ${100 / panelScale}vh)`,
                   transform: `scale(${panelScale})`,
                   transformOrigin: "top left",
                 }

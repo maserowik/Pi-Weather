@@ -8,7 +8,27 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0 and 3.20.0. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0, 3.20.0 and 3.20.1. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers (fixed for smaller windows in 3.20.1). Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+
+---
+
+### Page (App) — 3.20.1
+
+#### Bug Fixes
+
+**1. Charts Stretched Again in a Smaller Browser Window**
+
+- In 3.20.0 the panel only grew; when a third of the window width was less than 300 px (e.g. an 860 × 780 window) it stayed at kiosk size but still filled the full height, so the charts stretched tall again.
+- The panel now always keeps the kiosk's shape: scaled to the window height, at most a third of the width, at least 75%. Space under it is left plain.
+
+**2. Horizontal Scrollbar on PC Browsers**
+
+- When enlarged, the panel's 1 px border made the page 1–2 px too wide. The border is now inside the panel, and the scaled panel can no longer add scrollbars.
+
+#### Testing
+
+- 1024 × 600 (kiosk): unchanged, no extra styling. 860 × 780, 1200 × 1100, 1024 × 500, 1920 × 1080, 2560 × 1300: charts all about 3.75× wider than tall (same as the kiosk), page exactly the window size (no scrollbars), theme button taps land, no page errors.
+- Resizing an open window from 1920 × 1080 to 860 × 780: the panel follows at once.
 
 ---
 
