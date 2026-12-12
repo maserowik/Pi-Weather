@@ -8,7 +8,22 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0, 3.20.0, 3.20.1 and 3.20.2. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers (fixed for smaller windows in 3.20.1); in 3.20.2 the map keeps the chosen area at any window size. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0, 3.20.0, 3.20.1, 3.20.2 and 3.20.3. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers (fixed for smaller windows in 3.20.1); in 3.20.2 the map keeps the chosen area at any window size (a closer fit in 3.20.3). Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+
+---
+
+### Page (WeatherMap) — 3.20.3
+
+#### Changes
+
+**1. Closer Fit in a Smaller Window**
+
+- With whole zoom steps the fit could zoom out up to twice as far as needed (Mike's maximized Pennsylvania view went out 2 steps where about 1.2 were needed, showing Michigan to the Carolinas).
+- Fitting the chosen area to another window size now uses quarter steps. Back at the size it was chosen at (and always on the kiosk), whole steps as before.
+
+#### Testing
+
+- Area chosen at 1920 × 1080 around Kansas: at 860 × 780 Kansas is 238 px wide (168 px with whole steps), all 4 corners in view, centred; back at 1920 × 1080 exactly as chosen. A drag in the small window is saved (zoom 5.5). Kiosk 1024 × 600: zoom 5, same positions after reload. No page errors.
 
 ---
 

@@ -26,6 +26,7 @@ import axios from "axios";
 import styles from "./styles.css";
 
 const MAP_VIEW_STORAGE_KEY = "mapView"; // remembered centre and zoom
+const FIT_ZOOM_SNAP = 0.25; // zoom steps when fitting the chosen area to another window size
 
 // home pin at 44% of Leaflet's 25 x 41, so it covers little of the radar
 const HOME_ICON = new L.Icon.Default({
@@ -132,11 +133,15 @@ const WeatherMap = ({ zoom, dark }) => {
       if (!map || !v) return;
       map.invalidateSize({ pan: false }); // the panel may have changed width
       if (v.w === window.innerWidth && v.h === window.innerHeight) {
+        map.options.zoomSnap = 1; // back to whole steps (the kiosk always is)
         map.setView([v.lat, v.lng], v.zoom, { animate: false });
         return;
       }
+      // quarter steps for a close fit (whole steps could zoom out up to twice
+      // as far); a little softer between steps, so only for another window size
+      map.options.zoomSnap = FIT_ZOOM_SNAP;
       const bounds = L.latLngBounds(v.area);
-      const zoom = map.getBoundsZoom(bounds); // whole steps: the area fits, maybe with a margin
+      const zoom = map.getBoundsZoom(bounds); // the whole area fits
       const center = bounds.getCenter();
       const now = map.getCenter();
       if (zoom === map.getZoom() && Math.abs(now.lat - center.lat) < 1e-6 && Math.abs(now.lng - center.lng) < 1e-6) {
