@@ -114,7 +114,7 @@ export function niceBounds(values, minSpan = 0) {
 // smallest left-axis spread per kind of value, in the shown unit
 const MIN_SPAN = { temp: 10, speed: 10, uv: 2, percent: 10 };
 
-const chartOptions = ({ kind, range, units, darkMode, leftBounds }) => {
+const chartOptions = ({ kind, range, units, darkMode, leftBounds, pixelRatio }) => {
   const k = KINDS[kind];
   const tickStyle = {
     fontColor: fontColor(darkMode),
@@ -123,6 +123,8 @@ const chartOptions = ({ kind, range, units, darkMode, leftBounds }) => {
   };
   return {
     maintainAspectRatio: false,
+    // the panel may be enlarged (App: panelScale); draw at that size so lines stay sharp
+    devicePixelRatio: pixelRatio,
     legend: { display: false },
     responsive: true,
     hoverMode: "index",
@@ -205,7 +207,9 @@ const ToggleChart = ({ kind, range, onTap }) => {
     speedUnit,
     darkMode,
     clockTime,
+    panelScale,
   } = useContext(AppContext);
+  const pixelRatio = (typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1) * (panelScale || 1);
 
   const source = range === "daily" ? dailyWeatherData : hourlyWeatherData;
   const units = { tempUnit, speedUnit };
@@ -284,8 +288,9 @@ const ToggleChart = ({ kind, range, onTap }) => {
       </div>
       <div className={styles.chartBox}>
         <Line
+          key={pixelRatio}
           data={chartData}
-          options={chartOptions({ kind, range, units, darkMode, leftBounds })}
+          options={chartOptions({ kind, range, units, darkMode, leftBounds, pixelRatio })}
         />
       </div>
     </div>

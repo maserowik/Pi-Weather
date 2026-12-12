@@ -8,7 +8,31 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1 and 3.19.0. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0 and 3.20.0. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+
+---
+
+### Server and Page (earthquakes.js, QuakeMarkers, Glance, App, ToggleChart) — 3.20.0
+
+#### Changes
+
+**1. Earthquakes (USGS)**
+
+- New `server/earthquakes.js`: fetches the USGS M2.5+ past-day list (free, no key, about 35 KB) every 10 min, keeps the 30 nearest home with distance and direction, and serves them at `/earthquakes` (about 2 KB). Keeps the last list if USGS cannot be reached, logged once.
+- Map: a ring per quake (up to 20 nearest), sized by magnitude, magnitude written beside it; white/black so it reads on the radar and without colour; in a tight cluster only the biggest is labelled. Drawn only when the list changes, not on every radar frame.
+- Glance line: the biggest M2.5+ within 300 mi in the past day, e.g. "M3.8 quake 261 mi W, 3 h ago (+3 more)"; km with m/s wind.
+- Measured before building (Pi, Dec 11): past-day file 33,805 bytes; 28 quakes within 300 mi in 30 days, nearest 201 mi.
+
+**2. Side Panel Sizes Itself on Other Screens**
+
+- On a PC browser the panel was always 300 px wide but stretched to the window height, so on a tall window the charts were about 3× taller than on the kiosk and looked stretched.
+- The panel is now the kiosk layout enlarged to the window height (at most a third of the width); charts keep the kiosk's shape and are drawn at the enlarged size, so they stay sharp. Follows resizing and browser zoom.
+- On the 1024 × 600 kiosk the scale is exactly 1 and nothing changes.
+
+#### Testing
+
+- Quakes (sample at real places from the month list): glance note right (+3 = Ocotillo M2.8, Many Farms M2.6, Pinehill NM M3.3; Ridgecrest at about 330 mi left out); 13 rings with correct sizes; nothing within 300 mi → no note; USGS down → no note, one log line; a quake without magnitude is skipped (found and fixed: it showed as M0.0). Memory: about 5 page elements per quake, page memory unchanged.
+- Sizes: 1024 × 600 panel 300 px with no extra styling, charts 265 × 84; 1920 × 1080 panel 542 px (1.8×), charts 479 × 151 drawn at full resolution; 2560 × 1300 panel 650 px (2.16×). Panel fits at all three; theme button taps land at all three. No page errors.
 
 ---
 

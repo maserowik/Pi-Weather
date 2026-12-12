@@ -10,6 +10,7 @@ import PropTypes from "prop-types";
 import L from "leaflet";
 import { AppContext } from "~/AppContext";
 import { RADAR_SCHEME, RADAR_OPTIONS } from "~/services/radar";
+import QuakeMarkers from "~/components/QuakeMarkers";
 import TapConfirm from "~/components/TapConfirm";
 import RadarTime from "~/components/RadarTime";
 
@@ -70,6 +71,7 @@ const WeatherMap = ({ zoom, dark }) => {
     markerIsVisible,
     animateWeatherMap,
     radarOpacity,
+    earthquakes,
   } = useContext(AppContext);
   const mapRef = useRef();
 
@@ -258,6 +260,7 @@ const WeatherMap = ({ zoom, dark }) => {
         {markerIsVisible && markerPosition ? (
           <Marker position={markerPosition} icon={HOME_ICON} opacity={0.65}></Marker>
         ) : null}
+        <QuakeMarkers quakes={earthquakes} dark={dark} />
         {pendingTap ? (
           <TapConfirm
             latlng={pendingTap}

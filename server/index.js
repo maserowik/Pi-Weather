@@ -13,6 +13,7 @@ const settingsAuth = require("./settingsAuth");
 const systemInfo = require("./systemInfo");
 const updateCheck = require("./updateCheck");
 const airQuality = require("./airQuality");
+const earthquakes = require("./earthquakes");
 
 const {
   setSetting,
@@ -60,7 +61,10 @@ app.get("/settings", settingsAuth.getSettingsMasked);
 // after a settings save, ask AirNow again (a new key or home takes effect now)
 const refreshAirQuality = (req, res, next) => {
   res.on("finish", () => {
-    if (res.statusCode < 300) airQuality.refresh();
+    if (res.statusCode < 300) {
+      airQuality.refresh();
+      earthquakes.refresh(); // distances are from home
+    }
   });
   next();
 };
@@ -77,6 +81,7 @@ app.get("/alerts", weatherCache.getAlerts);
 // info screen: read-only Pi facts, and a page of its own at /status
 app.get("/system", systemInfo.getSystem);
 app.get("/air-quality", airQuality.getAirQuality);
+app.get("/earthquakes", earthquakes.getEarthquakes);
 
 // the page reports each load, so the log shows starts and the 3 AM reload
 const LOCAL = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
@@ -102,4 +107,5 @@ app.get("/status", (req, res) => {
 weatherCache.start();
 updateCheck.start();
 airQuality.start();
+earthquakes.start();
 settingsAuth.makeFilesPrivate();

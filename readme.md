@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.19.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.20.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -300,6 +300,8 @@ On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit
 ### Kiosk Screen Layout
 - **Left:** radar map, with the NWS alert banner across the top and a compact radar legend at the bottom right (a **Rain** bar and a **Snow** bar, light … extreme; it follows the Radar overlay setting, and taps pass through it to the map)
 - **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with seconds (smaller, e.g. "2:49:23 PM" with the :23 small; read from the Pi's clock, which keeps itself right over the internet) with the sun arc and moon phase; place name (with ⚠ and the age when the weather is over 15 minutes old; see [Stale Data Warning](#stale-data-warning)) and current conditions (temperature tinted blue when cold and orange when hot, with a small ↑ or ↓ and the change under it when it has risen or fallen 1° or more in the last hour, e.g. "62°" over "↓3°" (averages of the readings about an hour ago and of the last 10 minutes, so one odd reading cannot swing it); labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like only when it is 3°F or more away from the temperature, UV and AQI); today at a glance; three charts (solid orange main line, dashed blue second line)
+- **Earthquakes on the map:** a ring for each M2.5+ earthquake of the past day (up to 20, nearest home first), sized by magnitude, with the magnitude beside it; see [Earthquakes](#earthquakes)
+- **On other screens (a PC or laptop browser):** the side panel keeps the kiosk's shape and is enlarged to fit the window height (at most a third of the width), so the charts are not stretched on a tall window; the map takes the rest. It follows window resizing and browser zoom. On the 1024 × 600 kiosk screen nothing changes
 - **Bottom buttons, left to right:** return home · show/hide pin (a small pin, 11 × 18 px, so it covers little of the radar) · play/stop radar animation · dark/light mode · system info (ⓘ) · settings (gear)
 
 ### Touch Controls
@@ -576,6 +578,8 @@ One plain-words line from the hourly forecast. What needs action comes first (fr
 
 **Today so far and vs yesterday (home only):** the line ends with the lowest–highest temperature since midnight from the Pi's own readings, and, when it is 3° or more different from 24 hours ago, a comparison: *"so far 41–58° (5° warmer than yesterday)"*. From 5 PM it says *"today 41–69° (…)"*. From midnight to 3 AM only the comparison shows. It is left out when the line already has 4 items (a busy day), so rain, gusts or frost are never cut off. The range needs readings back to midnight, and the comparison needs 24 hours of readings, so after a fresh install they appear over the first day.
 
+**Earthquakes:** the biggest M2.5+ earthquake within 300 miles of home in the past day, e.g. *"M3.8 quake 261 mi W, 3 h ago (+3 more)"*; see [Earthquakes](#earthquakes).
+
 **Frost risk:** when the forecast low between now and 10 AM is 35 °F or below, the line ends with *"frost risk tonight (low 33°)"*, or *"frost risk this morning (low 32°)"* before 10 AM. When the line already starts with "Tonight: low ...", it just adds *"frost risk"*. The words pulse with a soft light-blue background every 2 seconds (no pulse with reduced motion). Works anywhere; in cold places it will show on most winter nights.
 
 ### UV Badge
@@ -605,6 +609,16 @@ One plain-words line from the hourly forecast. What needs action comes first (fr
 - The Pi saves the temperature from each 5-minute fetch (the last 25 hours, kept in `weather-cache.json`, so a restart does not lose it; also used for [today so far](#today-at-a-glance)) and compares now with the reading closest to an hour ago (45–75 minutes old). No extra API calls
 - Home only; a map tap away from home shows no arrow. After a fresh install the arrow appears once an hour of readings exists
 - Same colour as the temperature, so it reads by its shape. On a PC, hover over it for e.g. "down 3° in the last 61 min"
+
+### Earthquakes
+
+From the U.S. Geological Survey (USGS), free, no key: earthquakes of magnitude 2.5 and up in the past day, worldwide.
+
+- The Pi asks USGS every 10 minutes (first check 1 minute after a restart). The list is about 35 KB; the Pi keeps only the 30 quakes nearest home, with distance and direction, so the page gets about 2 KB
+- **Map:** a ring at each of the 20 nearest, sized by magnitude (8 px at M2.5, 20 px at M4.5), with the magnitude beside it. White ring with a black edge on the dark map, black with a white edge on the light map, so it reads on the radar colours and without relying on colour. In a tight cluster only the biggest is labelled. Taps pass through to the map
+- **Glance line:** the biggest quake within 300 miles in the past day, e.g. *"M3.8 quake 261 mi W, 3 h ago (+3 more)"* (km when wind is set to m/s). On a busy line it comes before "so far", which is left out first. Measured in December 2026: about 28 quakes within 300 miles in a month, mostly near Ocotillo, CA (about 265 mi W), so the note shows on some days, not every day
+- If USGS cannot be reached, the last list is kept and the log says `[quakes] request failed (...) - keeping the last list`
+- Check: `curl -s localhost:8080/earthquakes | head -c 400`
 
 ### Sky Background
 - A soft gradient behind the right-hand panel follows the sky: **dawn** (45 minutes either side of sunrise, purple into amber), **day** (blue), **dusk** (45 minutes either side of sunset, rose into orange) and **night** (deep navy)
@@ -783,6 +797,10 @@ Commit the rebuilt `client/dist/bundle.min.js`, then update the Pi.
 - "API key not accepted (HTTP 401)": the key is wrong; copy it again from your AirNow account
 - "no readings near home this hour": the nearby monitors did not report; the last reading stays for up to 3 hours
 
+**No earthquake rings or note**
+- Often there are simply none: the note needs an M2.5+ within 300 miles in the past day
+- Check: `curl -s localhost:8080/earthquakes | head -c 400` (`"quakes":[]` with `"error":null` = none right now) and `journalctl -u pi-weather -b --no-pager | grep "\[quakes\]"`
+
 **Alert full text says it will appear after the next check**
 - The alert was saved before version 3.2.0. The text appears within 1–5 minutes
 
@@ -811,7 +829,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.19.0
+**Version:** 3.20.0
 
 ---
 

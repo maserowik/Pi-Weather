@@ -20,6 +20,8 @@ const FROST_UNTIL_HOUR = 10; // look at the night up to 10 AM
 const YESTERDAY_MIN_DEG = 3; // "warmer/cooler than yesterday" from 3 degrees (shown unit)
 const SO_FAR_FROM_HOUR = 3; // just after midnight "so far" would be a meaningless range
 const MAX_PARTS_FOR_TODAY = 3; // busy line: leave the today part out
+const QUAKE_NEAR_MI = 300; // earthquakes (M2.5+, past day) this close get a note
+const KM_PER_MI = 1.609344;
 
 /**
  * "Today at a glance": one plain-words line from the hourly forecast the Pi
@@ -28,7 +30,7 @@ const MAX_PARTS_FOR_TODAY = 3; // busy line: leave the today part out
  * @returns {JSX.Element|null} summary line
  */
 const Glance = () => {
-  const { hourlyWeatherData, currentWeatherData, tempUnit, speedUnit, clockTime, mapGeo } =
+  const { hourlyWeatherData, currentWeatherData, tempUnit, speedUnit, clockTime, mapGeo, earthquakes } =
     useContext(AppContext);
   const all = hourlyWeatherData?.data?.timelines?.[0]?.intervals;
   if (!all || !all.length) return null;
@@ -36,7 +38,7 @@ const Glance = () => {
     currentWeatherData?.data?.timelines?.[0]?.intervals?.[0]?.values?.temperature;
   // trend (today so far, vs yesterday) is only sent for the home location
   const trend = currentWeatherData?.trend;
-  const text = buildGlance(all, new Date(), { tempUnit, speedUnit, clockTime }, currentTemp, mapGeo, trend);
+  const text = buildGlance(all, new Date(), { tempUnit, speedUnit, clockTime }, currentTemp, mapGeo, trend, earthquakes);
   if (!text) return null;
   // the frost part pulses; everything else stays still
   const parts = text.split(" · ");
@@ -59,9 +61,10 @@ const Glance = () => {
  * @param {Number} [currentTemp] measured temperature now (°C); wins if above the forecast high
  * @param {Object} [geo] {latitude, longitude} of the forecast (the map location)
  * @param {Object} [trend] home only: {latestC, todayLowC, todayHighC, todayComplete, yesterdayC}
+ * @param {Array} [quakes] from the Pi: {mag, time, distMi, dir}, past day
  * @returns {String} summary
  */
-export function buildGlance(intervals, now, { tempUnit, speedUnit, clockTime }, currentTemp, geo, trend) {
+export function buildGlance(intervals, now, { tempUnit, speedUnit, clockTime }, currentTemp, geo, trend, quakes) {
   const startHour = new Date(now);
   startHour.setMinutes(0, 0, 0);
   const windowEnd = now.getTime() + WINDOW_HOURS * 3600000;
@@ -161,11 +164,37 @@ export function buildGlance(intervals, now, { tempUnit, speedUnit, clockTime }, 
     }
   }
 
+  // the biggest earthquake nearby in the past day (before "so far": it is news)
+  const quake = quakePart(quakes, now, speedUnit);
+  if (quake) parts.push(quake);
+
   // today so far (low-high since midnight) and vs yesterday, home only; left out on busy lines
   const today = todayPart(trend, now, tempUnit, evening && now.getHours() >= EVENING_HOUR);
   if (today && parts.length <= MAX_PARTS_FOR_TODAY) parts.push(today);
 
   return orderParts(parts, evening).join(" · ");
+}
+
+/**
+ * "M3.8 quake 270 mi W, 3 h ago" for the biggest M2.5+ within 300 mi in the
+ * past day; "(+2 more)" when there were others. km when wind is in m/s.
+ *
+ * @param {Array} quakes from the Pi
+ * @param {Date} now
+ * @param {String} speedUnit "mph" or "ms"
+ * @returns {String|null}
+ */
+export function quakePart(quakes, now, speedUnit) {
+  const near = (Array.isArray(quakes) ? quakes : []).filter(
+    (q) => q.distMi <= QUAKE_NEAR_MI && now.getTime() - q.time <= 24 * 3600000 && q.time <= now.getTime() + 60000
+  );
+  if (!near.length) return null;
+  const big = near.reduce((a, b) => (b.mag > a.mag || (b.mag === a.mag && b.time > a.time) ? b : a));
+  const dist = speedUnit === "ms" ? `${Math.round(big.distMi * KM_PER_MI)} km` : `${big.distMi} mi`;
+  const mins = Math.max(0, Math.round((now.getTime() - big.time) / 60000));
+  const ago = mins < 60 ? `${mins} min ago` : `${Math.round(mins / 60)} h ago`;
+  const more = near.length > 1 ? ` (+${near.length - 1} more)` : "";
+  return `M${big.mag.toFixed(1)} quake ${dist} ${big.dir}, ${ago}${more}`;
 }
 
 /**

@@ -35,6 +35,7 @@ export function AppContextProvider({ children }) {
   const [reverseGeoApiKey, setReverseGeoApiKey] = useState(null);
   const [airNowApiKey, setAirNowApiKey] = useState(null); // masked; the Pi uses it
   const [airQuality, setAirQuality] = useState(null); // { reading, error } or null (no key)
+  const [earthquakes, setEarthquakes] = useState([]); // nearest M2.5+ of the past day, from the Pi
   const [browserGeo, setBrowserGeo] = useState(null);
   const [mapGeo, setMapGeo] = useState(null);
   const [darkMode, setDarkMode] = useState(true);
@@ -69,6 +70,7 @@ export function AppContextProvider({ children }) {
   const [customLat, setCustomLat] = useState(null);
   const [customLon, setCustomLon] = useState(null);
   const [mouseHide, setMouseHide] = useState(false);
+  const [panelScale, setPanelScale] = useState(1); // side panel size: 1 on the 1024 x 600 kiosk
   const [sunriseTime, setSunriseTime] = useState(null);
   const [sunsetTime, setSunsetTime] = useState(null);
   const [weatherAlerts, setWeatherAlerts] = useState([]);
@@ -84,6 +86,32 @@ export function AppContextProvider({ children }) {
       axios
         .get("/air-quality")
         .then((res) => setAirQuality(res.data || null))
+        .catch(() => null);
+    load();
+    const early = setTimeout(load, 2 * 60 * 1000);
+    const t = setInterval(load, 5 * 60 * 1000);
+    return () => {
+      clearTimeout(early);
+      clearInterval(t);
+    };
+  }, []);
+
+  // Earthquakes from the Pi (it asks USGS every 10 min); check every 5 min,
+  // plus once 2 min after load (the Pi's first check runs 1 min after start).
+  // Only replaced when the list changes, so the map markers are not redrawn.
+  useEffect(() => {
+    let lastKey = "";
+    const load = () =>
+      axios
+        .get("/earthquakes")
+        .then((res) => {
+          const list = (res.data && res.data.quakes) || [];
+          const key = list.map((q) => q.id).join(",");
+          if (key !== lastKey) {
+            lastKey = key;
+            setEarthquakes(list);
+          }
+        })
         .catch(() => null);
     load();
     const early = setTimeout(load, 2 * 60 * 1000);
@@ -690,6 +718,9 @@ export function AppContextProvider({ children }) {
     reverseGeoApiKey,
     airNowApiKey,
     airQuality,
+    earthquakes,
+    panelScale,
+    setPanelScale,
     getReverseGeoApiKey,
     mapApiKey,
     getMapApiKey,

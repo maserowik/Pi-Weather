@@ -18,6 +18,23 @@ import "!style-loader!css-loader!./overrides.css";
 const RELOAD_REASON_KEY = "reloadReason"; // survives the reload, not a restart
 const NIGHTLY_RELOAD_HOUR = 3; // 3 AM local time
 
+// The side panel is laid out for the kiosk: 300 px wide, 600 px tall. On a
+// taller screen the whole panel is enlarged to keep that shape (charts are
+// not stretched); the map takes the rest of the width.
+const PANEL_W = 300;
+const PANEL_H = 600;
+const PANEL_MAX_SHARE = 1 / 3; // never more than a third of the width
+
+/**
+ * @param {Number} w window width
+ * @param {Number} h window height
+ * @returns {Number} panel scale, 1 or more, 2 decimals
+ */
+export function panelScaleFor(w, h) {
+  const s = Math.min(h / PANEL_H, (w * PANEL_MAX_SHARE) / PANEL_W);
+  return s > 1 ? Math.floor(s * 100) / 100 : 1;
+}
+
 /**
  * @param {Date} now
  * @returns {Number} ms until the next NIGHTLY_RELOAD_HOUR:00
@@ -42,6 +59,8 @@ const App = () => {
     darkMode,
     mouseHide,
     weatherAlerts,
+    panelScale,
+    setPanelScale,
   } = useContext(AppContext);
 
   // http://<pi>:8080/status shows only the info screen
@@ -75,6 +94,14 @@ const App = () => {
     }).catch(() => null); // logging only: ignore failures
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // follow the window size (and browser zoom); the kiosk stays at 1
+  useEffect(() => {
+    const update = () => setPanelScale(panelScaleFor(window.innerWidth, window.innerHeight));
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (statusPage) return;
     getCustomLatLon();
@@ -92,7 +119,10 @@ const App = () => {
         mouseHide ? styles.hideMouse : ""
       }`}
     >
-      <div className={styles.container}>
+      <div
+        className={styles.container}
+        style={panelScale > 1 ? { gridTemplateColumns: `auto ${PANEL_W * panelScale}px` } : undefined}
+      >
         <div className={styles.settingsContainer}>
           <Settings />
           <InfoScreen />
@@ -108,7 +138,19 @@ const App = () => {
           <RadarLegend />
           <WeatherMap zoom={9} dark={darkMode} />
         </div>
-        <div className={styles.infoContainer}>
+        <div
+          className={styles.infoContainer}
+          style={
+            panelScale > 1
+              ? {
+                  width: `${PANEL_W}px`,
+                  height: `${100 / panelScale}vh`,
+                  transform: `scale(${panelScale})`,
+                  transformOrigin: "top left",
+                }
+              : undefined
+          }
+        >
           <SkyBackground />
           <InfoPanel />
         </div>

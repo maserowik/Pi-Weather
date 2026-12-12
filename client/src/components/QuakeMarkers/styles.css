@@ -1,0 +1,37 @@
+/* earthquake mark: ring + magnitude; black/white so it reads on the radar's
+   colours and without relying on colour */
+.quake {
+  pointer-events: none;
+  background: none;
+  border: none;
+}
+.ring {
+  display: block;
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+.mag {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  transform: translate(2px, -50%);
+  font-size: 10px;
+  line-height: 10px;
+  white-space: nowrap;
+}
+.dark .ring {
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #000000;
+}
+.dark .mag {
+  color: #ffffff;
+  text-shadow: 0 0 2px #000000, 0 0 2px #000000;
+}
+.light .ring {
+  border: 2px solid #000000;
+  box-shadow: 0 0 0 1px #ffffff;
+}
+.light .mag {
+  color: #000000;
+  text-shadow: 0 0 2px #ffffff, 0 0 2px #ffffff;
+}
