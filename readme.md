@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.20.1 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.20.2 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -630,7 +630,7 @@ From the U.S. Geological Survey (USGS), free, no key: earthquakes of magnitude 2
 - ▶ animates the last radar frames; ■ stops it. The setting is remembered in the browser, so it survives reloads and reboots
 - The page reloads itself every night at 3:00 AM (a few seconds of blank screen)
 - The kiosk browser is restarted fully at 3:02 AM by cron ([Step 8](#step-8--kiosk-display)). A reload alone does not hand back all the memory the browser builds up; a full restart does
-- The map's zoom and position are also remembered, so it reopens where you left it after the reload or a reboot
+- The map's zoom and position are also remembered, so it reopens where you left it after the reload or a reboot. The area on screen is remembered too: in a browser window of a different size (or when you resize it) the map zooms to show that same area, e.g. Kansas stays Kansas in a smaller window. It zooms in whole steps, so a smaller window may show some extra around the area. On the kiosk (same size every time) it opens exactly as left
 - New radar is fetched straight from RainViewer when the page loads, then on the clock at **:01, :11, :21, :31, :41 and :51**. RainViewer publishes each 10-minute image about 25–30 seconds after its stamp (measured: 8:50:29, 9:00:29, 9:10:23), so with the animation stopped the newest image is about 1 minute old just after each check. One request per 10 minutes per screen; no Tomorrow.io calls
 - To watch when RainViewer publishes: `curl -s https://api.rainviewer.com/public/weather-maps.json | python3 -c 'import json,sys,datetime; d=json.load(sys.stdin); f=lambda t: datetime.datetime.fromtimestamp(t).strftime("%H:%M:%S"); print("newest image", f(d["radar"]["past"][-1]["time"]), "| list generated", f(d["generated"]))'`
 - The radar time is shown top-right, e.g. "Radar 6:40 AM · 4 min ago". While animating it steps with each frame (1 second each), and the newest frame stays up for 4 seconds and says "· latest", so the current radar is on screen about a quarter of the time. It follows the 12/24-hour clock setting
@@ -829,7 +829,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.20.1
+**Version:** 3.20.2
 
 ---
 

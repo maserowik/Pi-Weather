@@ -90,16 +90,71 @@ const WeatherMap = ({ zoom, dark }) => {
       return null;
     }
   });
+  // The area on screen is remembered too (its corners and the window size),
+  // so a different window size shows the same area, zoomed to fit: Kansas
+  // stays Kansas in a smaller window. A fit made for a new window size is
+  // not saved, so the chosen area never drifts.
+  const areaRef = useRef(savedView && savedView.area ? savedView : null);
+  // moves for 1.5 s after load or a window resize are the map adjusting
+  // itself (resize, fit), not a choice, so they are not saved
+  const quietUntilRef = useRef(Date.now() + 1500);
   const saveView = useCallback((e) => {
+    if (Date.now() < quietUntilRef.current) return;
     try {
-      const c = e.target.getCenter();
-      window.localStorage.setItem(
-        MAP_VIEW_STORAGE_KEY,
-        JSON.stringify({ lat: c.lat, lng: c.lng, zoom: e.target.getZoom() }),
-      );
+      const map = e.target;
+      const c = map.getCenter();
+      const b = map.getBounds();
+      const v = {
+        lat: c.lat,
+        lng: c.lng,
+        zoom: map.getZoom(),
+        area: [
+          [b.getSouth(), b.getWest()],
+          [b.getNorth(), b.getEast()],
+        ],
+        w: window.innerWidth,
+        h: window.innerHeight,
+      };
+      areaRef.current = v;
+      window.localStorage.setItem(MAP_VIEW_STORAGE_KEY, JSON.stringify(v));
     } catch (err) {
       // storage unavailable: the view just isn't remembered
     }
+  }, []);
+
+  // Show the remembered area when the window is not the size it was chosen
+  // at: on load and whenever the window is resized. At the same size (always,
+  // on the kiosk) the saved centre and zoom are used as they are.
+  useEffect(() => {
+    const fitArea = () => {
+      const map = mapRef.current && mapRef.current.leafletElement;
+      const v = areaRef.current;
+      if (!map || !v) return;
+      map.invalidateSize({ pan: false }); // the panel may have changed width
+      if (v.w === window.innerWidth && v.h === window.innerHeight) {
+        map.setView([v.lat, v.lng], v.zoom, { animate: false });
+        return;
+      }
+      const bounds = L.latLngBounds(v.area);
+      const zoom = map.getBoundsZoom(bounds); // whole steps: the area fits, maybe with a margin
+      const center = bounds.getCenter();
+      const now = map.getCenter();
+      if (zoom === map.getZoom() && Math.abs(now.lat - center.lat) < 1e-6 && Math.abs(now.lng - center.lng) < 1e-6) {
+        return; // already showing it
+      }
+      map.setView(center, zoom, { animate: false });
+    };
+    let t = setTimeout(fitArea, 300); // after the first layout
+    const onResize = () => {
+      quietUntilRef.current = Date.now() + 1500;
+      clearTimeout(t);
+      t = setTimeout(fitArea, 300); // after the panel has resized
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("resize", onResize);
+    };
   }, []);
 
   // A tap only asks "Show weather here?"; the pin moves (and weather is

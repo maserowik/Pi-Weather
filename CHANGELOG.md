@@ -8,7 +8,25 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0, 3.20.0 and 3.20.1. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers (fixed for smaller windows in 3.20.1). Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0, 3.20.0, 3.20.1 and 3.20.2. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers (fixed for smaller windows in 3.20.1); in 3.20.2 the map keeps the chosen area at any window size. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+
+---
+
+### Page (WeatherMap) — 3.20.2
+
+#### Changes
+
+**1. The Map Keeps the Chosen Area at Any Window Size**
+
+- The map remembered only its centre and zoom, so in a smaller browser window a full-USA view became Kansas, Nebraska and Oklahoma.
+- It now also remembers the area on screen and the window size. When the window is a different size (on load or while resizing), it zooms to show that same area, centred. Whole zoom steps, so a smaller window may show some extra around it.
+- At the same window size (always on the kiosk) the saved centre and zoom are used as before.
+- The map's own moves for 1.5 s after loading or a resize are not saved, so resizing never replaces the area you chose. Found while testing: the map's resize event was being saved as a choice, so the first version never fitted.
+
+#### Testing
+
+- Area around Kansas chosen at 1920 × 1080 (markers at its 4 corners): all 4 in view at 860 × 780 (centred; before, half of Kansas was cut off), at 1200 × 1100, and back at 1920 × 1080 in exactly the first position (no drift). Saved view unchanged by resizing; a real drag afterwards is saved. Reloads at both sizes show the area.
+- Kiosk 1024 × 600, old-style and new-style saved views: same zoom and positions after reload. No page errors.
 
 ---
 
