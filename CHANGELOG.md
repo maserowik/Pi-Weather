@@ -37,7 +37,12 @@ No program change (still 3.20.3). The Pi's own apt jobs now run at night, and wh
 
 **3. Temperature**
 
-- Hourly Dec 12–14: 54–73 °C, never throttled (`0x0`), always below the 80 °C limit. It follows the room (about 70–73 °C in the afternoon, 54–63 °C at night) more than the load.
+- Hourly Dec 12–14: 54–73 °C, never throttled (`0x0`), always below the 80 °C limit.
+- Correction (first written as "it follows the room more than the load"): the pulsing banner was the bigger factor. After the Freeze Warning ended at 9 AM Dec 14 the temperature fell from 62.3 °C (9 AM) to 51.0 °C (10 AM) and 47.8–48.9 °C through the afternoon, against about 70 °C at the same time on Dec 12–13 with the banner. The room adds a few degrees (Dec 12 night: 54 °C with the banner still on).
+
+**After the Alert Ended (Dec 14, 1:45 PM)**
+
+- Load 0.72–0.93 (about 2 during the alert), 48.9 °C, `0x0`. The rest of the load is zram swapping: swap 295 MB (277 MB stored in 43 MB of RAM with zstd, swappiness 180, zram only, nothing on the SD card). `kswapd0` showed 80% in `top` for a moment, but measured over a minute it used 5% of one core. Left as is; a lower swappiness or lz4 would only be worth trying if it were consistently 30% or more.
 
 **4. Wi-Fi Driver Messages**
 

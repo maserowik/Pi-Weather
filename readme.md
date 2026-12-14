@@ -388,7 +388,7 @@ zramctl
 for p in $(pgrep -f WebKitWebProcess); do awk -v p=$p '/^VmRSS|^VmSwap/{s+=$2} END{printf "kiosk page %s: %d MB (RAM + swap)\n", p, s/1024}' /proc/$p/status; done
 ps -eo pid,rss,comm --sort=-rss | head -8
 ```
-The kiosk page (WebKitWebProcess) is normally about 140–150 MB right after a start or the nightly 3:02 AM browser restart. `zramctl` shows how well swap is compressed (DATA vs COMPR). Measured hourly over a day and a night (Dec 11–12, 2026) it settles at about 150–175 MB (RAM + swap) and does not keep growing; many page reloads in one day (e.g. while installing several updates) push it higher until the next browser restart. `kswapd0` high in `top` means memory is tight and the Pi is swapping.
+The kiosk page (WebKitWebProcess) is normally about 140–150 MB right after a start or the nightly 3:02 AM browser restart. `zramctl` shows how well swap is compressed (DATA vs COMPR). Measured hourly over a day and a night (Dec 11–12, 2026) it settles at about 150–175 MB (RAM + swap) and does not keep growing; many page reloads in one day (e.g. while installing several updates) push it higher until the next browser restart. `kswapd0` high in `top` means memory is tight and the Pi is swapping. Swap is zram only (compressed in RAM with zstd, swappiness 180, nothing on the SD card); Dec 14: 277 MB stored in 43 MB of RAM. `top` can show kswapd0 at 80% for a moment; over a minute it was 5% of one core. Measure it: `a=$(awk '{print $14+$15}' /proc/59/stat); sleep 60; b=$(awk '{print $14+$15}' /proc/59/stat); echo "kswapd0: $(( (b-a)/60 ))%"` (59 is kswapd0's PID on this Pi; `pgrep kswapd0` shows it).
 
 ### Pi Health
 ```bash
@@ -400,7 +400,7 @@ df -h /
 ```
 `get_throttled` should be `throttled=0x0`. Anything else means low power or overheating. The info screen (ⓘ) shows the same facts decoded into plain words.
 
-- **Temperature:** the Pi Zero 2 W slows itself at 80 °C. Logged hourly Dec 12–14, 2026: 54–73 °C, never throttled. It follows the room (warm afternoons, cooler nights) more than the load.
+- **Temperature:** the Pi Zero 2 W slows itself at 80 °C. Logged hourly Dec 12–14, 2026: 54–73 °C with a pulsing alert banner, never throttled. The banner was the bigger factor: about 70 °C in the afternoon with it, 48–49 °C at the same time of day without it (Dec 14). The room adds a few degrees (warm afternoons, cooler nights).
 - **Load with a Severe or Extreme NWS alert:** the alert banner pulses, and with no graphics acceleration the browser redraws continuously, so the load sits at about 2 (instead of under 0.5) for as long as the alert lasts, screen on or off (a Freeze Watch/Warning, Dec 12–14, 2026). Left as is on purpose; watch the temperature during long summer heat warnings.
 - **CPU speed mode:** `ondemand` (the Raspberry Pi default: 600 MHz idle, 1000 MHz when busy). Check: `cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor`. `performance` would only add heat; full speed is already used when busy.
 - **Everything at once** (reads only):
