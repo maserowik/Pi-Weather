@@ -4,6 +4,55 @@ All notable changes to this project are documented in this file. Entries are org
 
 ---
 
+## [2026-12-14]
+
+### Overview
+
+No program change (still 3.20.3). The Pi's own apt jobs now run at night, and what was learned from three days of watching the kiosk is written into the README: memory, temperature, the load from pulsing alerts, the Wi-Fi driver messages, and how accurate Tomorrow.io is against the nearest airport.
+
+---
+
+### Pi Setup (systemd timers)
+
+#### Changes
+
+**1. apt Jobs Moved to the Night**
+
+- `apt-daily` (Debian's package-list download) ran 8:45–9:44 AM on Dec 12, load up to 5.7, and the NWS alerts request timed out at 9:21. Override `/etc/systemd/system/apt-daily.timer.d/night.conf`: daily 4:00 AM + up to 30 min. Ran 4:06 AM Dec 13 (32 s) and 4:25 AM Dec 14 (16 min).
+- `apt-daily-upgrade` ran 6:28–7:40 AM on Dec 14, load 4.7 with `kswapd0` at 75%. It installs nothing here (`unattended-upgrades` is not installed), it only cleans up. Override `/etc/systemd/system/apt-daily-upgrade.timer.d/night.conf`: daily 5:00 AM + up to 20 min.
+- Both after the update count (3:30–6 AM) and before the screen comes on at 6 AM. Undo: `sudo systemctl revert apt-daily.timer apt-daily-upgrade.timer`.
+
+---
+
+### Findings (no change made)
+
+**1. Browser Memory Is Stable**
+
+- Logged hourly Dec 11–12: the page process settles at 150–175 MB (RAM + swap) and does not keep growing. The 281 MB and load of about 2.8 seen on Dec 11 came from about 7 page reloads during that day's updates; the nightly 3:02 AM browser restart is enough.
+
+**2. Pulsing Alert Banner Keeps the Load at About 2**
+
+- A Freeze Watch (Severe) appeared at 12:15 AM Dec 12 (for Monday 2–9 AM; upgraded to a Freeze Warning on Dec 13). Load went from 0.4 to about 1.7–2 within the hour and stayed there until the alert ended, screen on or off: the banner's colour pulse makes surf and Xorg redraw continuously (surf: 205 min of CPU in 4 h). Memory stayed flat, the SD card was not involved (I/O wait 0–1%).
+- Kept as is by choice ("I like it"); temperature watched instead. A "pulse 30 s, then solid; Watches never pulse" change is ready to build if summer heat warnings push the temperature up.
+
+**3. Temperature**
+
+- Hourly Dec 12–14: 54–73 °C, never throttled (`0x0`), always below the 80 °C limit. It follows the room (about 70–73 °C in the afternoon, 54–63 °C at night) more than the load.
+
+**4. Wi-Fi Driver Messages**
+
+- `mmc1: Controller never released inhibit bit(s)` with `brcmfmac` errors are the Wi-Fi chip's internal link, not the SD card. 14 in 4½ days, 18 by Dec 14 morning (about 3 a day), no disconnects since boot, Wi-Fi power saving already off, signal 65. Normal for the Pi Zero 2 W.
+
+**5. Tomorrow.io Against the Airport (KIWA, Phoenix-Mesa Gateway, about 8 mi NNW)**
+
+- 15 matching hours Dec 11–12: average difference −0.3 °F, 14 of 15 within 2 °F, largest 3.4 °F (6:53 AM). Over 301 readings 5 min apart, 11 changes of 3 °F or more, biggest 5.1 °F (Dec 11 afternoon up to 7.7 °F). Accurate overall with occasional short jumps; the trend arrow already averages (3.18.0). The airport cannot replace Tomorrow.io: it reports about hourly and posts 1–2 h late.
+
+**6. CPU Speed Mode**
+
+- `ondemand` (Raspberry Pi default). Already runs at 1000 MHz when busy; `performance` would only add heat. Left as is.
+
+---
+
 ## [2026-12-11]
 
 ### Overview

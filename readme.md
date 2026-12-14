@@ -388,7 +388,7 @@ zramctl
 for p in $(pgrep -f WebKitWebProcess); do awk -v p=$p '/^VmRSS|^VmSwap/{s+=$2} END{printf "kiosk page %s: %d MB (RAM + swap)\n", p, s/1024}' /proc/$p/status; done
 ps -eo pid,rss,comm --sort=-rss | head -8
 ```
-The kiosk page (WebKitWebProcess) is normally about 140–150 MB right after a start or the nightly 3:02 AM browser restart. `zramctl` shows how well swap is compressed (DATA vs COMPR).
+The kiosk page (WebKitWebProcess) is normally about 140–150 MB right after a start or the nightly 3:02 AM browser restart. `zramctl` shows how well swap is compressed (DATA vs COMPR). Measured hourly over a day and a night (Dec 11–12, 2026) it settles at about 150–175 MB (RAM + swap) and does not keep growing; many page reloads in one day (e.g. while installing several updates) push it higher until the next browser restart. `kswapd0` high in `top` means memory is tight and the Pi is swapping.
 
 ### Pi Health
 ```bash
@@ -399,6 +399,47 @@ iw wlan0 link | grep -E "SSID|signal"
 df -h /
 ```
 `get_throttled` should be `throttled=0x0`. Anything else means low power or overheating. The info screen (ⓘ) shows the same facts decoded into plain words.
+
+- **Temperature:** the Pi Zero 2 W slows itself at 80 °C. Logged hourly Dec 12–14, 2026: 54–73 °C, never throttled. It follows the room (warm afternoons, cooler nights) more than the load.
+- **Load with a Severe or Extreme NWS alert:** the alert banner pulses, and with no graphics acceleration the browser redraws continuously, so the load sits at about 2 (instead of under 0.5) for as long as the alert lasts, screen on or off (a Freeze Watch/Warning, Dec 12–14, 2026). Left as is on purpose; watch the temperature during long summer heat warnings.
+- **CPU speed mode:** `ondemand` (the Raspberry Pi default: 600 MHz idle, 1000 MHz when busy). Check: `cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor`. `performance` would only add heat; full speed is already used when busy.
+- **Everything at once** (reads only):
+```bash
+uptime; vcgencmd measure_temp; vcgencmd measure_clock arm; vcgencmd get_throttled
+free -m; df -h / | sed 1d; systemctl --failed --no-legend --no-pager
+dmesg | grep -c "mmc1: Controller never released"
+journalctl -u pi-weather --since "-10 min" --no-pager | grep "tick done" | tail -1
+```
+
+### Night-time apt Jobs
+
+Debian's own `apt-daily` (downloads package lists) and `apt-daily-upgrade` (cleans up; installs nothing here, as `unattended-upgrades` is not installed) ran at random times in the day; on the Pi Zero they took up to an hour each (Dec 12, 2026: 8:45–9:44 AM; Dec 14: 6:28–7:40 AM), slowing the page and making the NWS alerts request time out. Both now run at night with the screen off, after the update count (3:30–6 AM, usually about 3:37):
+
+- `apt-daily` 4:00–4:30 AM (Dec 13: 32 s; Dec 14: 16 min)
+- `apt-daily-upgrade` 5:00–5:20 AM
+
+Set up (run one block at a time):
+```bash
+sudo mkdir -p /etc/systemd/system/apt-daily.timer.d /etc/systemd/system/apt-daily-upgrade.timer.d
+```
+```bash
+printf '[Timer]\nOnCalendar=\nOnCalendar=*-*-* 04:00\nRandomizedDelaySec=30m\n' | sudo tee /etc/systemd/system/apt-daily.timer.d/night.conf
+```
+```bash
+printf '[Timer]\nOnCalendar=\nOnCalendar=*-*-* 05:00\nRandomizedDelaySec=20m\n' | sudo tee /etc/systemd/system/apt-daily-upgrade.timer.d/night.conf
+```
+```bash
+sudo systemctl daemon-reload
+```
+```bash
+sudo systemctl restart apt-daily.timer apt-daily-upgrade.timer
+```
+Check (both NEXT times at night):
+```bash
+systemctl list-timers 'apt-daily*' --no-pager | cat
+journalctl -u apt-daily -u apt-daily-upgrade --since "-12 hours" --no-pager | grep -E "Starting|Finished"
+```
+Undo: `sudo systemctl revert apt-daily.timer apt-daily-upgrade.timer`
 
 ### Kiosk Display
 Reload the kiosk page (picks up a new page after `git pull`):
@@ -532,6 +573,9 @@ iw wlan0 get power_save
 journalctl -u avahi-daemon -b | grep "Host name is"
 sudo systemctl restart avahi-daemon            # if the name became Pi-Weather-2
 ```
+`iw wlan0 get power_save` should say `off` (it does by default on this setup).
+
+**`mmc1: Controller never released inhibit bit(s)` and `brcmfmac ... failed: -5` in `dmesg`/the journal:** `mmc1` is the Pi Zero 2 W's internal link to its **Wi-Fi chip**, not the SD card (the SD card is `mmc0`/`mmcblk0`). They are brief Wi-Fi driver hiccups; measured about 3 a day with no disconnects (Dec 2026), which is normal for this board. Count since boot: `dmesg | grep -c "mmc1: Controller never released"`. Dozens a day would be worth a look.
 
 ### Restart and Shut Down
 ```bash
