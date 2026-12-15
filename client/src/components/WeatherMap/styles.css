@@ -1,3 +1,12 @@
+/* At an in-between zoom (fitting the chosen area to another window size)
+   the tiles are scaled and rounding leaves hairline gaps where they meet.
+   Drawing each 512 px tile 1 px larger makes neighbours overlap instead.
+   Never applied at whole zoom steps (always on the kiosk). */
+.fractional-zoom :global(.leaflet-tile) {
+  width: 513px !important;
+  height: 513px !important;
+}
+
 .no-map {
   height: 100%;
   width: 100%;

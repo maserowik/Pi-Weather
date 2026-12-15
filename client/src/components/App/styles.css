@@ -1,7 +1,7 @@
 .container {
   width: 100vw;
   height: 100vh;
-  min-width: 800px;
+  min-width: 600px; /* the side panel shrinks to fit down to here (was 800: cut it off) */
   min-height: 480px;
   display: grid;
   grid-template-columns: auto 300px;

@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.20.3 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.20.4 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -301,7 +301,7 @@ On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit
 - **Left:** radar map, with the NWS alert banner across the top and a compact radar legend at the bottom right (a **Rain** bar and a **Snow** bar, light … extreme; it follows the Radar overlay setting, and taps pass through it to the map)
 - **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with seconds (smaller, e.g. "2:49:23 PM" with the :23 small; read from the Pi's clock, which keeps itself right over the internet) with the sun arc and moon phase; place name (with ⚠ and the age when the weather is over 15 minutes old; see [Stale Data Warning](#stale-data-warning)) and current conditions (temperature tinted blue when cold and orange when hot, with a small ↑ or ↓ and the change under it when it has risen or fallen 1° or more in the last hour, e.g. "62°" over "↓3°" (averages of the readings about an hour ago and of the last 10 minutes, so one odd reading cannot swing it); labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like only when it is 3°F or more away from the temperature, UV and AQI); today at a glance; three charts (solid orange main line, dashed blue second line)
 - **Earthquakes on the map:** a ring for each M2.5+ earthquake of the past day (up to 20, nearest home first), sized by magnitude, with the magnitude beside it; see [Earthquakes](#earthquakes)
-- **On other screens (a PC or laptop browser):** the side panel keeps the kiosk's shape at any window size: it is scaled as a whole to the window height, but at most a third of the width (and at least 75%). When the width limits it, the space under the panel is left plain, so the charts are never stretched; the map takes the rest. It follows window resizing and browser zoom. On the 1024 × 600 kiosk screen nothing changes
+- **On other screens (a PC or laptop browser):** the side panel keeps the kiosk's shape at any window size: it is scaled as a whole to the window height, but at most a third of the width (and at least 75%). When the width limits it, the space under the panel is left plain, so the charts are never stretched; the map takes the rest. It follows window resizing and browser zoom. The page works down to 600 px wide (narrower windows are cut off on the right). On the 1024 × 600 kiosk screen nothing changes
 - **Bottom buttons, left to right:** return home · show/hide pin (a small pin, 11 × 18 px, so it covers little of the radar) · play/stop radar animation · dark/light mode · system info (ⓘ) · settings (gear)
 
 ### Touch Controls
@@ -674,7 +674,7 @@ From the U.S. Geological Survey (USGS), free, no key: earthquakes of magnitude 2
 - ▶ animates the last radar frames; ■ stops it. The setting is remembered in the browser, so it survives reloads and reboots
 - The page reloads itself every night at 3:00 AM (a few seconds of blank screen)
 - The kiosk browser is restarted fully at 3:02 AM by cron ([Step 8](#step-8--kiosk-display)). A reload alone does not hand back all the memory the browser builds up; a full restart does
-- The map's zoom and position are also remembered, so it reopens where you left it after the reload or a reboot. The area on screen is remembered too: in a browser window of a different size (or when you resize it) the map zooms to show that same area, e.g. Kansas stays Kansas in a smaller window. For this fit it zooms in quarter steps, so the area nearly fills the window (a narrower window still shows a little more above and below); between whole steps the map can look slightly softer. On the kiosk (same size every time) it opens exactly as left, in whole steps
+- The map's zoom and position are also remembered, so it reopens where you left it after the reload or a reboot. The area on screen is remembered too: in a browser window of a different size (or when you resize it) the map zooms to show that same area, e.g. Kansas stays Kansas in a smaller window. For this fit it zooms in quarter steps, so the area nearly fills the window (a narrower window still shows a little more above and below); between whole steps the map can look slightly softer, and the map and radar tiles are drawn 1 px larger so no hairline gaps show where they meet. On the kiosk (same size every time) it opens exactly as left, in whole steps
 - New radar is fetched straight from RainViewer when the page loads, then on the clock at **:01, :11, :21, :31, :41 and :51**. RainViewer publishes each 10-minute image about 25–30 seconds after its stamp (measured: 8:50:29, 9:00:29, 9:10:23), so with the animation stopped the newest image is about 1 minute old just after each check. One request per 10 minutes per screen; no Tomorrow.io calls
 - To watch when RainViewer publishes: `curl -s https://api.rainviewer.com/public/weather-maps.json | python3 -c 'import json,sys,datetime; d=json.load(sys.stdin); f=lambda t: datetime.datetime.fromtimestamp(t).strftime("%H:%M:%S"); print("newest image", f(d["radar"]["past"][-1]["time"]), "| list generated", f(d["generated"]))'`
 - The radar time is shown top-right, e.g. "Radar 6:40 AM · 4 min ago". While animating it steps with each frame (1 second each), and the newest frame stays up for 4 seconds and says "· latest", so the current radar is on screen about a quarter of the time. It follows the 12/24-hour clock setting
@@ -873,7 +873,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.20.3
+**Version:** 3.20.4
 
 ---
 

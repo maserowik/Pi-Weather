@@ -62,7 +62,30 @@ No program change (still 3.20.3). The Pi's own apt jobs now run at night, and wh
 
 ### Overview
 
-Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0, 3.20.0, 3.20.1, 3.20.2 and 3.20.3. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers (fixed for smaller windows in 3.20.1); in 3.20.2 the map keeps the chosen area at any window size (a closer fit in 3.20.3). Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0, 3.20.0, 3.20.1, 3.20.2, 3.20.3 and 3.20.4. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers (fixed for smaller windows in 3.20.1); in 3.20.2 the map keeps the chosen area at any window size (a closer fit in 3.20.3; in 3.20.4 no hairline lines, and the panel fits windows down to 600 px). Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+
+---
+
+### Page (App, WeatherMap) — 3.20.4
+
+#### Bug Fixes
+
+**1. Side Panel Cut Off in Windows Narrower Than 800 px**
+
+- The page had a minimum width of 800 px (from the original layout), so in a narrower window its right side, the panel, went off screen; since 3.20.1 without a scrollbar (a 720 px window showed 160 of 240 px of the panel).
+- Minimum width now 600 px; the panel already shrinks to fit (down to 75%).
+
+**2. Hairline Lines Across the Map in a Smaller Window**
+
+- Caused by 3.20.3: at quarter zoom steps the tiles are scaled and rounding left gaps where they meet, on the base map and the radar.
+- At an in-between zoom only, each 512 px tile is drawn 1 px larger so neighbours overlap. At whole zoom steps (always on the kiosk) nothing changes.
+- First version never switched on (the map is created after load); now uses the map's own zoom event.
+
+#### Testing
+
+- Width: 720, 640 and 600 px show the whole panel; 1024 × 600 (kiosk) unchanged.
+- Strongest line across the map at a quarter step, brightness levels of 255: base map 2.1 (seams before); solid-colour radar at 50% and 100%: 0.8–1.4. Worst case, radar with see-through pixels: 4.3 (50%) and 8.3 (100%) where tiles overlap, so a faint hint is possible at soft rain edges in a smaller window. Full size: tiles stay 512 px, no change.
+- Area test (Kansas corners) and kiosk views as before; no page errors.
 
 ---
 

@@ -123,6 +123,14 @@ const WeatherMap = ({ zoom, dark }) => {
     }
   }, []);
 
+  // In-between zoom: let tiles overlap by 1 px (styles.css) so no seams show.
+  // Called on every zoom change of the map (the map is created after load).
+  const markZoom = useCallback((e) => {
+    const map = e.target;
+    const fractional = Math.abs(map.getZoom() - Math.round(map.getZoom())) > 1e-6;
+    map.getContainer().classList.toggle(styles["fractional-zoom"], fractional);
+  }, []);
+
   // Show the remembered area when the window is not the size it was chosen
   // at: on load and whenever the window is resized. At the same size (always,
   // on the kiosk) the saved centre and zoom are used as they are.
@@ -288,6 +296,7 @@ const WeatherMap = ({ zoom, dark }) => {
         }
         zoom={savedView ? savedView.zoom : zoom}
         onMoveend={saveView}
+        onZoomend={markZoom}
         style={{ width: "100%", height: "100%" }}
         attributionControl={false}
         touchZoom={true}
