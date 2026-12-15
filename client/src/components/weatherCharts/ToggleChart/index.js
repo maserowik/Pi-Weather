@@ -65,6 +65,25 @@ const convert = (val, unit, { tempUnit, speedUnit }) => {
   return Math.round(val);
 };
 
+// Hover boxes for a real mouse only. A touchscreen tap also sends "mouse"
+// events for compatibility; those must not open a box on the kiosk. The
+// pointer events that come first say which kind it really was.
+let lastPointerIsMouse = false;
+if (typeof window !== "undefined") {
+  const note = (e) => {
+    lastPointerIsMouse = e.pointerType === "mouse";
+  };
+  window.addEventListener("pointermove", note, true);
+  window.addEventListener("pointerdown", note, true);
+}
+const mouseOnly = {
+  beforeEvent: (chart, e) => e.type === "mouseout" || lastPointerIsMouse,
+};
+
+// value suffix in the hover box
+const unitText = (unit, { speedUnit }) =>
+  unit === "temp" ? "°" : unit === "speed" ? (speedUnit === "mph" ? " mph" : " m/s") : unit === "percent" ? "%" : "";
+
 const tickLabel = (val, unit, { tempUnit, speedUnit }) => {
   if (unit === "temp") return `${val} ${tempUnit.toUpperCase()}`;
   if (unit === "speed") return `${val} ${speedUnit === "mph" ? "mph" : "m/s"}`;
@@ -130,7 +149,33 @@ const chartOptions = ({ kind, range, units, darkMode, leftBounds, pixelRatio }) 
     devicePixelRatio: pixelRatio,
     legend: { display: false },
     responsive: true,
-    hoverMode: "index",
+    // mouse only (a tap on the kiosk switches the chart, no tooltip): point
+    // anywhere in a column to see every line's value at that time
+    events: ["mousemove", "mouseout"],
+    hover: { mode: "index", intersect: false },
+    // one compact line, e.g. "Thu: High 71° · Low 39° · Precip 0%": the charts are only
+    // about 70 px tall on the kiosk layout, so a box of 3-4 lines was cut off
+    tooltips: {
+      mode: "index",
+      intersect: false,
+      displayColors: false,
+      bodyFontSize: 12,
+      xPadding: 6,
+      yPadding: 4,
+      filter: (item) => item.datasetIndex === 0,
+      callbacks: {
+        title: () => [],
+        label: (item, data) =>
+          `${item.xLabel}: ` +
+          data.datasets
+            .map((ds) => {
+              const v = ds.data[item.index];
+              return v === null || v === undefined ? null : `${ds.label} ${Math.round(v)}${ds.unitText || ""}`;
+            })
+            .filter(Boolean)
+            .join(" · "),
+      },
+    },
     stacked: false,
     animation: { duration: 0 },
     title: {
@@ -200,9 +245,10 @@ const chartOptions = ({ kind, range, units, darkMode, leftBounds, pixelRatio }) 
  * @param {String} props.kind temp | humidity | wind
  * @param {String} props.range hourly | daily
  * @param {Function} props.onTap called when the chart is tapped
+ * @param {Function} props.onHover called with true/false as a mouse enters/leaves (not touch)
  * @returns {JSX.Element|null} chart
  */
-const ToggleChart = ({ kind, range, onTap }) => {
+const ToggleChart = ({ kind, range, onTap, onHover }) => {
   const {
     hourlyWeatherData,
     dailyWeatherData,
@@ -235,7 +281,8 @@ const ToggleChart = ({ kind, range, onTap }) => {
       datasets: [
         {
           radius: 0,
-          label: k.left.label,
+          label: k.legend[range][0], // as in the legend: Temp, High, Max Wind ...
+          unitText: unitText(k.left.unit, units),
           data: intervals.map((e) => convert(e.values[k.left.field], k.left.unit, units)),
           yAxisID: "y-axis-1",
           borderColor: lineColors(darkMode).main,
@@ -248,6 +295,7 @@ const ToggleChart = ({ kind, range, onTap }) => {
               {
                 radius: 0,
                 label: k.dailyLow.label,
+                unitText: unitText(k.left.unit, units),
                 data: lowData,
                 yAxisID: "y-axis-1",
                 borderColor: lineColors(darkMode).main,
@@ -260,7 +308,8 @@ const ToggleChart = ({ kind, range, onTap }) => {
           : []),
         {
           radius: 0,
-          label: k.right.label,
+          label: k.legend[range][1],
+          unitText: unitText(k.right.unit, units),
           data: intervals.map((e) => convert(e.values[rightField], k.right.unit, units)),
           yAxisID: k.right.sameAxis ? "y-axis-1" : "y-axis-2",
           borderColor: lineColors(darkMode).second,
@@ -291,7 +340,12 @@ const ToggleChart = ({ kind, range, onTap }) => {
     return null;
   }
   return (
-    <div className={`${styles.container} ${styles.compact}`} onClick={onTap}>
+    <div
+      className={`${styles.container} ${styles.compact}`}
+      onClick={onTap}
+      onPointerEnter={(e) => e.pointerType === "mouse" && onHover && onHover(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && onHover && onHover(false)}
+    >
       <div className={styles.legendRow} style={{ color: fontColor(darkMode) }}>
         <span className={styles.legendRange}>
           {range === "daily" ? "5 Day" : "24 Hour"}
@@ -320,6 +374,7 @@ const ToggleChart = ({ kind, range, onTap }) => {
       <div className={styles.chartBox}>
         <Line
           key={pixelRatio}
+          plugins={[mouseOnly]}
           data={chartData}
           options={chartOptions({ kind, range, units, darkMode, leftBounds, pixelRatio })}
         />
@@ -332,6 +387,7 @@ ToggleChart.propTypes = {
   kind: PropTypes.oneOf(["temp", "humidity", "wind", "uv"]).isRequired,
   range: PropTypes.oneOf(["hourly", "daily"]).isRequired,
   onTap: PropTypes.func,
+  onHover: PropTypes.func,
 };
 
 export default ToggleChart;

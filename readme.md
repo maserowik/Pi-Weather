@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.21.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.21.1 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -611,6 +611,8 @@ Three charts, each switching between 24 hours and 5 days (tap, or automatically 
 - Wind / gusts
 - UV index / cloud cover
 
+**Mouse over a chart** (PC or laptop browser): point anywhere in a column for one line with every value at that time, e.g. *"Thu: High 71° · Low 39° · Precip 0%"*. The charts do not switch while the mouse is over one. On the kiosk touchscreen a tap only switches the chart (no box, no pause).
+
 The dew point / humidity chart was removed in 3.17.0 so the other three have more room (66 px each instead of about 50). Humidity is still in the stats, and the dew point is still read for the monsoon note in the glance line.
 
 Text is sized to read from a few feet away: 12 px axis labels and 13 px titles. The 5-day charts label days as Tue, Wed, Thu instead of single letters. Each y-axis shows only its bottom and top values. The left axis range is worked out from the chart's own data, rounded to steps of 1, 5 or 10 with a minimum spread (10° or 10 mph, UV 2), e.g. 43–68 °F shows as 40–70 F, and a nearly flat day stays flat. The line shows the shape, and exact numbers are in the stats and the glance line.
@@ -873,7 +875,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.21.0
+**Version:** 3.21.1
 
 ---
 

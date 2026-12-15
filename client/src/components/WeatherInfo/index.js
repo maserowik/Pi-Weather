@@ -1,4 +1,4 @@
-import React, { useEffect, useContext, useState, useCallback } from "react";
+import React, { useEffect, useContext, useState, useCallback, useRef } from "react";
 import Spinner from "~/components/Spinner";
 import { AppContext } from "~/AppContext";
 import styles from "./styles.css";
@@ -44,9 +44,15 @@ const WeatherInfo = () => {
   const [chartRange, setChartRange] = useState("hourly");
   const [switchTimerKey, setSwitchTimerKey] = useState(0);
 
-  // All three charts flip together; a tap flips now and restarts the 20 s timer
+  // All three charts flip together; a tap flips now and restarts the 20 s timer.
+  // No flip while a mouse is over a chart (reading the hover box).
+  const hoverRef = useRef(false);
+  const onChartHover = useCallback((on) => {
+    hoverRef.current = on;
+  }, []);
   useEffect(() => {
     const timer = setInterval(() => {
+      if (hoverRef.current) return;
       setChartRange((r) => (r === "hourly" ? "daily" : "hourly"));
     }, CHART_SWITCH_INTERVAL);
     return () => clearInterval(timer);
@@ -138,15 +144,15 @@ const WeatherInfo = () => {
         </div>
         <Glance />
         <div className={`${styles.weatherChart} panel-frame`}>
-          <ToggleChart kind="temp" range={chartRange} onTap={onChartTap} />
+          <ToggleChart kind="temp" range={chartRange} onTap={onChartTap} onHover={onChartHover} />
         </div>
         {/* no dew point / humidity chart (3.17.0): the 3 charts left get its room;
             humidity is in the stats and monsoon moisture in the glance line */}
         <div className={`${styles.weatherChart} panel-frame`}>
-          <ToggleChart kind="wind" range={chartRange} onTap={onChartTap} />
+          <ToggleChart kind="wind" range={chartRange} onTap={onChartTap} onHover={onChartHover} />
         </div>
         <div className={`${styles.weatherChart} panel-frame`}>
-          <ToggleChart kind="uv" range={chartRange} onTap={onChartTap} />
+          <ToggleChart kind="uv" range={chartRange} onTap={onChartTap} onHover={onChartHover} />
         </div>
       </div>
     );

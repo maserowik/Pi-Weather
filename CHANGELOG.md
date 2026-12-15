@@ -62,7 +62,25 @@ No program change (still 3.20.3). The Pi's own apt jobs now run at night, and wh
 
 ### Overview
 
-Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0, 3.20.0, 3.20.1, 3.20.2, 3.20.3, 3.20.4 and 3.21.0. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers (fixed for smaller windows in 3.20.1); in 3.20.2 the map keeps the chosen area at any window size (a closer fit in 3.20.3; in 3.20.4 no hairline lines, and the panel fits windows down to 600 px). In 3.21.0 the 5-day temperature chart shows the daily low as well as the high. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0, 3.20.0, 3.20.1, 3.20.2, 3.20.3, 3.20.4, 3.21.0 and 3.21.1. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers (fixed for smaller windows in 3.20.1); in 3.20.2 the map keeps the chosen area at any window size (a closer fit in 3.20.3; in 3.20.4 no hairline lines, and the panel fits windows down to 600 px). In 3.21.0 the 5-day temperature chart shows the daily low as well as the high, and in 3.21.1 mouse-over shows every value at that time. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+
+---
+
+### Page (ToggleChart, WeatherInfo) — 3.21.1
+
+#### Bug Fixes
+
+**1. Chart Values on Mouse-Over Were Hard to Get**
+
+- The hover box only opened exactly on a data point (no dots drawn, about a 1 px target), showed one line's value, and the charts could switch under the mouse every 20 s. The original `hoverMode: "index"` setting is not a Chart.js 2 option, so it never took effect.
+- Now: point anywhere in a column for one line with every value at that time ("5a: Temp 40° · Precip 0%", "Thu: High 71° · Low 39° · Precip 0%"). One line because the charts are about 70 px tall on the kiosk layout; a 3–4 line box was cut off.
+- The 24 h / 5 day switching pauses while a mouse is over a chart.
+- Mouse only: a touchscreen tap also sends compatibility mouse events, which opened a box in testing; the chart now ignores those, so on the kiosk a tap only switches the chart.
+
+#### Testing
+
+- Kiosk size and 1920 × 1080, 24 h and 5 day: box shown with all values; at kiosk size it fits on every chart at left, middle and right (longest, wind: 255 of 265 px).
+- Hovering 45 s: no switch; switched 21 s after the mouse left. Touch tap: switched, no box, timer kept running. No page errors.
 
 ---
 
