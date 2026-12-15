@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import styles from "./styles.css";
 import AlertDetail from "./AlertDetail";
 import { endsIn } from "./timeLeft";
+import { ALERT_PULSE_STEPS } from "~/services/alertPulse";
 
 // Several alerts take turns: urgent ones stay up longer
 const URGENT_MS = 12 * 1000; // Extreme, Severe
@@ -18,6 +19,9 @@ const isUrgent = (a) => a.severity === "Extreme" || a.severity === "Severe";
 const keyOf = (a) => a.id || `${a.event}|${a.ends}`;
 // A warning means act now (a watch only means it might happen)
 const isWarning = (a) => /(Warning|Emergency)$/.test((a.event || "").trim());
+
+// when each alert was first shown on this page (for the pulse setting)
+const firstSeen = new Map();
 
 // NWS severity -> style. Colour is always paired with the icon and the event name.
 const SEVERITY_CLASS = {
@@ -34,7 +38,7 @@ const SEVERITY_CLASS = {
  * @returns {JSX.Element|null} banner
  */
 const AlertBanner = () => {
-  const { weatherAlerts, mouseHide } = useContext(AppContext);
+  const { weatherAlerts, mouseHide, alertPulse } = useContext(AppContext);
   const [index, setIndex] = useState(0);
   const [detailKey, setDetailKey] = useState(null); // alert open in full view
   const [now, setNow] = useState(Date.now());
@@ -74,7 +78,16 @@ const AlertBanner = () => {
     return null;
   }
   const alert = active[shown];
-  const cls = styles[SEVERITY_CLASS[alert.severity] || "minor"];
+  // Severe/Extreme pulse for the time set in Settings after the alert first
+  // appeared (checked every 5 s), then stay solid; "Constant" never stops
+  const t = Date.now();
+  active.forEach((a) => {
+    if (!firstSeen.has(keyOf(a))) firstSeen.set(keyOf(a), t);
+  });
+  const pulseMs = (ALERT_PULSE_STEPS[alertPulse] || ALERT_PULSE_STEPS[ALERT_PULSE_STEPS.length - 1]).ms;
+  const pulsing = (a) => pulseMs === Infinity || t - firstSeen.get(keyOf(a)) < pulseMs;
+  const still = (a) => (pulsing(a) ? "" : ` ${styles.still}`);
+  const cls = styles[SEVERITY_CLASS[alert.severity] || "minor"] + still(alert);
   // screen frame while any warning is active, in the most severe warning's colour
   const warning = active.find(isWarning);
   const frameCls = warning
@@ -127,7 +140,7 @@ const AlertBanner = () => {
           }}
           onClose={() => setDetailKey(null)}
           severityClass={
-            styles[SEVERITY_CLASS[detailAlert.severity] || "minor"]
+            styles[SEVERITY_CLASS[detailAlert.severity] || "minor"] + still(detailAlert)
           }
           showMouse={!mouseHide}
         />

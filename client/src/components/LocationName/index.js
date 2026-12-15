@@ -6,6 +6,9 @@ import locationIcon from "@iconify/icons-gridicons/location";
 import StaleNote from "~/components/StaleNote";
 import styles from "./styles.css";
 
+const NAME_RETRY_FIRST_MS = 2 * 60 * 1000;
+const NAME_RETRY_MS = 10 * 60 * 1000;
+
 /**
  * Map location
  *
@@ -15,21 +18,36 @@ const LocationName = () => {
   const { mapGeo, reverseGeoApiKey } = useContext(AppContext);
   const [name, setName] = useState(null);
 
+  // If the lookup fails (e.g. a slow minute right after a restart), show the
+  // coordinates and try again: after 2 min, then every 10 min until it works
   useEffect(() => {
+    let timer = null;
+    let alive = true;
     if (mapGeo && reverseGeoApiKey) {
       const { latitude: lat, longitude: lon } = mapGeo;
-      reverseGeocode({ lat, lon })
-        .then((res) => {
-          setName(getName(res));
-        })
-        .catch((err) => {
-          setName(`${lat}, ${lon}`);
-          console.log("err!", err);
-        });
+      let tries = 0;
+      const attempt = () => {
+        reverseGeocode({ lat, lon })
+          .then((res) => {
+            if (alive) setName(getName(res));
+          })
+          .catch((err) => {
+            if (!alive) return;
+            if (tries === 0) setName(`${lat}, ${lon}`); // later failures: keep it
+            tries += 1;
+            timer = setTimeout(attempt, tries === 1 ? NAME_RETRY_FIRST_MS : NAME_RETRY_MS);
+            console.log("place name lookup failed, trying again", err);
+          });
+      };
+      attempt();
     } else if (mapGeo && !reverseGeoApiKey) {
       const { latitude: lat, longitude: lon } = mapGeo;
       setName(`${lat}, ${lon}`);
     }
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
   }, [mapGeo, reverseGeoApiKey]);
 
   return (

@@ -76,6 +76,9 @@
 @media (prefers-reduced-motion: reduce) {
   .extreme, .severe { animation: none; }
 }
+
+/* pulse time from Settings has passed: solid colour, no redrawing */
+.still { animation: none; }
 .moderate { background: #ef9f27; color: #412402; }
 .minor { background: #b5d4f4; color: #042c53; }
 

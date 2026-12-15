@@ -4,6 +4,7 @@ import PropTypes from "prop-types";
 import { getCoordsFromApi } from "~/services/geolocation";
 import axios from "axios";
 import { RADAR_OPACITY, cleanRadarOpacity } from "~/services/radar";
+import { ALERT_PULSE_DEFAULT, cleanAlertPulse } from "~/services/alertPulse";
 
 export const AppContext = createContext();
 
@@ -21,6 +22,7 @@ const CLOCK_UNIT_STORAGE_KEY = "clockTime";
 const MOUSE_HIDE_STORAGE_KEY = "mouseHide";
 const ANIMATE_STORAGE_KEY = "animateWeatherMap";
 const RADAR_OPACITY_STORAGE_KEY = "radarOpacity";
+const ALERT_PULSE_STORAGE_KEY = "alertPulse";
 
 /**
  * App context provider
@@ -57,6 +59,7 @@ export function AppContextProvider({ children }) {
   const [lengthUnit, setLengthUnit] = useState("in"); // in or mm
   const [clockTime, setClockTime] = useState("12"); // 12h or 24h time for clock
   const [radarOpacity, setRadarOpacity] = useState(RADAR_OPACITY); // radar overlay, per browser
+  const [alertPulse, setAlertPulse] = useState(ALERT_PULSE_DEFAULT); // banner pulse step, per browser
   // remembered in the browser, so the nightly reload keeps the radar animating
   const [animateWeatherMap, setAnimateWeatherMap] = useState(() => {
     try {
@@ -192,6 +195,18 @@ export function AppContextProvider({ children }) {
   }
 
   /**
+   * Save how long an alert banner pulses (step of ALERT_PULSE_STEPS)
+   *
+   * @param {Number} newVal slider step
+   */
+  function saveAlertPulse(newVal) {
+    const v = cleanAlertPulse(newVal);
+    if (v === null) return;
+    setAlertPulse(v);
+    window.localStorage.setItem(ALERT_PULSE_STORAGE_KEY, String(v));
+  }
+
+  /**
    * Save clock time
    *
    * @param {String} newVal `12` or `24`
@@ -262,6 +277,10 @@ export function AppContextProvider({ children }) {
     const opacity = cleanRadarOpacity(window.localStorage.getItem(RADAR_OPACITY_STORAGE_KEY));
     if (opacity !== null) {
       setRadarOpacity(opacity);
+    }
+    const pulse = cleanAlertPulse(window.localStorage.getItem(ALERT_PULSE_STORAGE_KEY));
+    if (pulse !== null) {
+      setAlertPulse(pulse);
     }
   }
 
@@ -559,8 +578,7 @@ export function AppContextProvider({ children }) {
           resolve(results);
         })
         .catch((err) => {
-          setSunriseTime(null);
-          setSunsetTime(null);
+          // keep the last times shown (a failed request is retried soon)
           reject(err);
         });
     });
@@ -758,6 +776,8 @@ export function AppContextProvider({ children }) {
     saveClockTime,
     radarOpacity,
     saveRadarOpacity,
+    alertPulse,
+    saveAlertPulse,
     saveSettingsToJson,
     settingsToken,
     pinRequired,

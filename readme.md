@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.21.2 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.22.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -268,7 +268,7 @@ On first start the settings page opens by itself. Enter the keys and your home l
 |---|---|
 | `weatherApiKey` | Tomorrow.io API key (required) |
 | `mapApiKey` | Mapbox access token (required) |
-| `reverseGeoApiKey` | LocationIQ key (optional; without it, coordinates are shown instead of a place name) |
+| `reverseGeoApiKey` | LocationIQ key (optional; without it, coordinates are shown instead of a place name; if a lookup fails, coordinates are shown and it tries again after 2 min, then every 10 min) |
 | `airNowApiKey` | AirNow key (optional; Settings: AIR QUALITY API KEY. Without it, no AQI is shown) |
 | `startingLat` | Home latitude, e.g. `33.4484` |
 | `startingLon` | Home longitude, e.g. `-112.0740` |
@@ -291,7 +291,7 @@ node server/setPin.js --remove
 > **Note:** Until a PIN is set, the settings page opens without one.
 
 ### Display Settings
-On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit (in/mm), 12/24-hour clock, **Radar overlay** (a slider from 0 to 100% in 5% steps, default 50%; the map radar and the legend change as you drag, and 0% hides the radar), and Hide Mouse. These are stored in the browser, so each screen can have its own: set the kiosk's on the kiosk itself.
+On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit (in/mm), 12/24-hour clock, **Radar overlay** (a slider from 0 to 100% in 5% steps, default 50%; the map radar and the legend change as you drag, and 0% hides the radar), **Alert & frost pulse** (next to it; how long a Severe or Extreme alert banner and the glance line's "frost risk" note pulse before they stay solid: Off, 30 sec, 1 min, 5 min, 15 min, 1 hour or Constant; default Constant), and Hide Mouse. These are stored in the browser, so each screen can have its own: set the kiosk's on the kiosk itself.
 
 ---
 
@@ -401,7 +401,7 @@ df -h /
 `get_throttled` should be `throttled=0x0`. Anything else means low power or overheating. The info screen (ⓘ) shows the same facts decoded into plain words.
 
 - **Temperature:** the Pi Zero 2 W slows itself at 80 °C. Logged hourly Dec 12–14, 2026: 54–73 °C with a pulsing alert banner, never throttled. The banner was the bigger factor: about 70 °C in the afternoon with it, 48–49 °C at the same time of day without it (Dec 14). The room adds a few degrees (warm afternoons, cooler nights).
-- **Load with a Severe or Extreme NWS alert:** the alert banner pulses, and with no graphics acceleration the browser redraws continuously, so the load sits at about 2 (instead of under 0.5) for as long as the alert lasts, screen on or off (a Freeze Watch/Warning, Dec 12–14, 2026). Left as is on purpose; watch the temperature during long summer heat warnings.
+- **Load with a Severe or Extreme NWS alert:** the alert banner pulses, and with no graphics acceleration the browser redraws continuously, so the load sits at about 2 (instead of under 0.5) for as long as the alert lasts, screen on or off (a Freeze Watch/Warning, Dec 12–14, 2026). The frost risk note in the glance line did the same overnight Dec 14–15 (surf 85% CPU with the radar stopped). Settings → **Alert & frost pulse** (set on the kiosk itself) limits both to a short pulse, e.g. 30 sec, then they stay solid; the default, Constant, keeps them pulsing.
 - **CPU speed mode:** `ondemand` (the Raspberry Pi default: 600 MHz idle, 1000 MHz when busy). Check: `cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor`. `performance` would only add heat; full speed is already used when busy.
 - **Everything at once** (reads only):
 ```bash
@@ -598,7 +598,7 @@ After `shutdown`, wait until the green light stops blinking before unplugging th
 
 ### NWS Alerts
 - Banner across the top of the map (left of the radar time), three lines: the alert, the time left, and the issuing office ("1 of 2" with several). Sorted by severity; several alerts take turns (Extreme/Severe 12 s, others 5 s)
-- Extreme and Severe alerts pulse
+- Extreme and Severe alerts pulse: for as long as set in Settings → **Alert & frost pulse** after the alert first appears, then the banner stays solid in its colour (default Constant; after a page reload, e.g. the nightly one, an alert still showing pulses again for that time)
 - While a **Warning** is active (any alert whose name ends in "Warning" or "Emergency", e.g. Dust Storm, Flash Flood, Severe Thunderstorm, Extreme Heat, Tornado), a thick frame with a thin white inner line goes around the whole screen, in the most severe warning's colour. Watches, advisories and statements get no frame, even when NWS rates them "Severe". The frame is static (no extra load on the Pi), taps pass through it, and it leaves when the last warning ends
 - Tap the banner for the full text: severity, urgency, certainty, areas, times, description, "what to do", and issuing office
 - The banner and full view show how long each alert has left ("ends in 31 h 6 m"); the full view shows "Closes in 1:55" and closes itself after 2 minutes untouched
@@ -626,7 +626,7 @@ One plain-words line from the hourly forecast. What needs action comes first (fr
 
 **Earthquakes:** the biggest M2.5+ earthquake within 300 miles of home in the past day, e.g. *"M3.8 quake 261 mi W, 3 h ago (+3 more)"*; see [Earthquakes](#earthquakes).
 
-**Frost risk:** when the forecast low between now and 10 AM is 35 °F or below, the line ends with *"frost risk tonight (low 33°)"*, or *"frost risk this morning (low 32°)"* before 10 AM. When the line already starts with "Tonight: low ...", it just adds *"frost risk"*. The words pulse with a soft light-blue background every 2 seconds (no pulse with reduced motion). Works anywhere; in cold places it will show on most winter nights.
+**Frost risk:** when the forecast low between now and 10 AM is 35 °F or below, the line ends with *"frost risk tonight (low 33°)"*, or *"frost risk this morning (low 32°)"* before 10 AM. When the line already starts with "Tonight: low ...", it just adds *"frost risk"*. The words pulse with a soft light-blue background every 2 seconds (no pulse with reduced motion), for as long as set in Settings → **Alert & frost pulse**, then stay light blue. Works anywhere; in cold places it will show on most winter nights.
 
 ### UV Badge
 - Beside the conditions: UV index and level (Low, Mod, High, V High, Extreme)
@@ -641,7 +641,7 @@ One plain-words line from the hourly forecast. What needs action comes first (fr
 - Needs a free AirNow key: request one at docs.airnowapi.org/account/request, then enter it in Settings
 
 ### Sun and Moon
-- An arc from sunrise to sunset shows where the sun is now, with daylight left, or time to sunrise after sunset
+- An arc from sunrise to sunset shows where the sun is now, with daylight left, or time to sunrise after sunset. The times come from sunrise-sunset.org (by the browser, hourly); if a request fails the last times stay and it tries again after 2 min, then 10 min
 - The moon's shape, phase name and % lit, calculated on the Pi (within 2% of astronomical tables)
 
 ### Stale Data Warning
@@ -875,7 +875,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.21.2
+**Version:** 3.22.0
 
 ---
 

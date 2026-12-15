@@ -224,6 +224,8 @@ async function reverseGeo(req, res) {
     return res.status(200).json(out);
   } catch (e) {
     const status = (e.response && e.response.status) || 502;
+    // one line, never the key: the page tries again in a few minutes
+    console.log(`[geo] place name lookup failed (${e.response ? `HTTP ${e.response.status}` : e.code || e.message})`);
     return res.status(status).json({ message: "Reverse geocode failed" });
   }
 }

@@ -107,10 +107,21 @@ const WeatherInfo = () => {
       dailyWeatherUpdateCb();
       updateAlerts();
     };
+    // sunrise/sunset: a failed request keeps the last times and tries again
+    // after 2 min, then 10 min (instead of waiting for the hourly refresh)
+    let sunRetry = null;
+    let sunFails = 0;
     const refreshSun = () => {
-      updateSunriseSunset(mapGeo).catch((err) => {
-        console.log("err", err);
-      });
+      clearTimeout(sunRetry);
+      updateSunriseSunset(mapGeo)
+        .then(() => {
+          sunFails = 0;
+        })
+        .catch((err) => {
+          sunFails += 1;
+          sunRetry = setTimeout(refreshSun, sunFails === 1 ? 2 * 60 * 1000 : 10 * 60 * 1000);
+          console.log("sunrise/sunset lookup failed, trying again", err);
+        });
     };
     refreshAll();
     refreshSun();
@@ -129,6 +140,7 @@ const WeatherInfo = () => {
       clearTimeout(pollTimeout);
       clearInterval(pollInterval);
       clearInterval(sunInterval);
+      clearTimeout(sunRetry);
       clearInterval(alertsInterval);
     };
   }, [weatherApiKey, mapGeo]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -62,7 +62,31 @@ No program change (still 3.20.3). The Pi's own apt jobs now run at night, and wh
 
 ### Overview
 
-Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0, 3.20.0, 3.20.1, 3.20.2, 3.20.3, 3.20.4, 3.21.0, 3.21.1 and 3.21.2. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers (fixed for smaller windows in 3.20.1); in 3.20.2 the map keeps the chosen area at any window size (a closer fit in 3.20.3; in 3.20.4 no hairline lines, and the panel fits windows down to 600 px). In 3.21.0 the 5-day temperature chart shows the daily low as well as the high (the 24-hour chart too in 3.21.2), and in 3.21.1 mouse-over shows every value at that time. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0, 3.20.0, 3.20.1, 3.20.2, 3.20.3, 3.20.4, 3.21.0, 3.21.1, 3.21.2 and 3.22.0. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers (fixed for smaller windows in 3.20.1); in 3.20.2 the map keeps the chosen area at any window size (a closer fit in 3.20.3; in 3.20.4 no hairline lines, and the panel fits windows down to 600 px). In 3.21.0 the 5-day temperature chart shows the daily low as well as the high (the 24-hour chart too in 3.21.2), and in 3.21.1 mouse-over shows every value at that time. 3.22.0 adds a setting for how long alerts and the frost note pulse, and the place name and sunrise times now try again after a failed lookup. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+
+---
+
+### Page and Server (Settings, AlertBanner, Glance, LocationName, WeatherInfo, settingsAuth) — 3.22.0
+
+#### Changes
+
+**1. Alert & Frost Pulse Setting**
+
+- New Settings slider next to Radar Overlay: how long a Severe or Extreme alert banner and the glance line's "frost risk" note pulse after they first appear: Off, 30 sec, 1 min, 5 min, 15 min, 1 hour, Constant. Then they stay solid (banner in its colour, frost note light blue). Default Constant, as before. Stored per screen, like Radar Overlay: set the kiosk's on the kiosk.
+- Why: a constant pulse keeps the browser redrawing on the Pi Zero, screen on or off. Freeze Watch/Warning banner Dec 12–14: load about 2, about 20 °C warmer. Frost note overnight Dec 14–15: surf 85% CPU with the radar stopped.
+- Settings screen: the two sliders now sit side by side (one row each pushed "Hide Mouse" off the 600 px screen).
+
+**2. Place Name and Sunrise/Sunset Try Again**
+
+- The page looked these up once at load; if that failed (e.g. Dec 11, 4:14 PM, a slow minute right after a restart) the location line showed coordinates until the next reload, and the sunrise row disappeared for an hour.
+- Now both try again after 2 min, then every 10 min, until they work. A failed hourly sunrise refresh keeps the last times instead of hiding the row.
+- Server: a failed place-name lookup is logged, never with the key: `[geo] place name lookup failed (HTTP 503)`.
+
+#### Testing
+
+- Severe alert plus a frost morning ("frost risk this morning (low 31°)"): default and Constant pulse after 40 s and 2 h; Off never pulses; 30 sec pulses at start and is solid after 40 s (frost note stays light blue #b5d4f4).
+- Slider: 7 steps with their names, saved; Settings screen 600/600 at kiosk size.
+- Place-name lookup failing once: coordinates, then "San Tan Valley, Arizona" 2 min later; sunrise failing at load: row back 2 min later; a failed hourly refresh: row stays. Log line present. No page errors.
 
 ---
 

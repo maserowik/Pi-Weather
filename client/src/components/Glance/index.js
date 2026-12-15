@@ -1,8 +1,9 @@
-import React, { useContext } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { AppContext } from "~/AppContext";
 import { format } from "date-fns";
 import { convertTemp, convertSpeed } from "~/services/conversions";
 import styles from "./styles.css";
+import { ALERT_PULSE_STEPS } from "~/services/alertPulse";
 
 // thresholds in the API's units (m/s, %)
 const BREEZY_MS = 6.7; // ~15 mph
@@ -30,24 +31,45 @@ const KM_PER_MI = 1.609344;
  * @returns {JSX.Element|null} summary line
  */
 const Glance = () => {
-  const { hourlyWeatherData, currentWeatherData, tempUnit, speedUnit, clockTime, mapGeo, earthquakes } =
+  const { hourlyWeatherData, currentWeatherData, tempUnit, speedUnit, clockTime, mapGeo, earthquakes, alertPulse } =
     useContext(AppContext);
+  const frostSince = useRef(null); // when the frost part appeared on this page
+  const [, setTick] = useState(0);
   const all = hourlyWeatherData?.data?.timelines?.[0]?.intervals;
-  if (!all || !all.length) return null;
   const currentTemp =
     currentWeatherData?.data?.timelines?.[0]?.intervals?.[0]?.values?.temperature;
   // trend (today so far, vs yesterday) is only sent for the home location
   const trend = currentWeatherData?.trend;
-  const text = buildGlance(all, new Date(), { tempUnit, speedUnit, clockTime }, currentTemp, mapGeo, trend, earthquakes);
+  const text =
+    all && all.length
+      ? buildGlance(all, new Date(), { tempUnit, speedUnit, clockTime }, currentTemp, mapGeo, trend, earthquakes)
+      : null;
+  const parts = text ? text.split(" · ") : [];
+  // the frost part pulses for the time set in Settings (ALERT & FROST PULSE),
+  // then stays light blue; everything else stays still
+  const hasFrost = parts.some((p) => p.startsWith("frost risk"));
+  if (!hasFrost) frostSince.current = null;
+  else if (frostSince.current === null) frostSince.current = Date.now();
+  const pulseMs = (ALERT_PULSE_STEPS[alertPulse] || ALERT_PULSE_STEPS[ALERT_PULSE_STEPS.length - 1]).ms;
+  const frostPulsing =
+    hasFrost && (pulseMs === Infinity || Date.now() - frostSince.current < pulseMs);
+  // redraw once when the pulse time is up
+  useEffect(() => {
+    if (!frostPulsing || pulseMs === Infinity) return undefined;
+    const t = setTimeout(() => setTick((x) => x + 1), frostSince.current + pulseMs - Date.now() + 50);
+    return () => clearTimeout(t);
+  }, [frostPulsing, pulseMs]);
   if (!text) return null;
-  // the frost part pulses; everything else stays still
-  const parts = text.split(" · ");
   return (
     <div className={`${styles.glance} panel-frame`}>
       {parts.map((p, i) => (
         <React.Fragment key={i}>
           {i ? " · " : null}
-          {p.startsWith("frost risk") ? <span className={styles.frost}>{p}</span> : p}
+          {p.startsWith("frost risk") ? (
+            <span className={frostPulsing ? styles.frost : `${styles.frost} ${styles.still}`}>{p}</span>
+          ) : (
+            p
+          )}
         </React.Fragment>
       ))}
     </div>

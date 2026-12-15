@@ -11,6 +11,7 @@ import PropTypes from "prop-types";
 import "!style-loader!css-loader!./animations.css";
 import PinPad from "~/components/PinPad";
 import { RADAR_OPACITY_STEP } from "~/services/radar";
+import { ALERT_PULSE_STEPS } from "~/services/alertPulse";
 
 /**
  * Settings page
@@ -251,6 +252,8 @@ const ToggleButtons = () => {
     saveClockTime,
     radarOpacity,
     saveRadarOpacity,
+    alertPulse,
+    saveAlertPulse,
   } = useContext(AppContext);
 
   return (
@@ -298,19 +301,44 @@ const ToggleButtons = () => {
           />
         </div>
       </div>
-      <div className={styles.label}>RADAR OVERLAY</div>
-      <div className={styles.sliderRow}>
-        <input
-          type="range"
-          className={styles.slider}
-          min={0}
-          max={1}
-          step={RADAR_OPACITY_STEP}
-          value={radarOpacity}
-          onChange={(e) => saveRadarOpacity(e.target.value)}
-          aria-label="Radar overlay opacity"
-        />
-        <span className={styles.sliderValue}>{Math.round(radarOpacity * 100)}%</span>
+      {/* two sliders side by side: one row each would push the last setting off the 600 px screen */}
+      <div className={styles.sliderPair}>
+        <div className={styles.sliderCol}>
+          <div className={styles.label}>RADAR OVERLAY</div>
+          <div className={styles.sliderRow}>
+            <input
+              type="range"
+              className={styles.slider}
+              min={0}
+              max={1}
+              step={RADAR_OPACITY_STEP}
+              value={radarOpacity}
+              onChange={(e) => saveRadarOpacity(e.target.value)}
+              aria-label="Radar overlay opacity"
+            />
+            <span className={styles.sliderValue}>
+              {Math.round(radarOpacity * 100)}%
+            </span>
+          </div>
+        </div>
+        <div className={styles.sliderCol}>
+          <div className={styles.label}>ALERT &amp; FROST PULSE</div>
+          <div className={styles.sliderRow}>
+            <input
+              type="range"
+              className={styles.slider}
+              min={0}
+              max={ALERT_PULSE_STEPS.length - 1}
+              step={1}
+              value={alertPulse}
+              onChange={(e) => saveAlertPulse(e.target.value)}
+              aria-label="How long a severe or extreme alert banner and the frost risk note pulse"
+            />
+            <span className={`${styles.sliderValue} ${styles.sliderValueWide}`}>
+              {ALERT_PULSE_STEPS[alertPulse].label}
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );
