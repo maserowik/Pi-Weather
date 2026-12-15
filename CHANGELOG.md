@@ -62,7 +62,23 @@ No program change (still 3.20.3). The Pi's own apt jobs now run at night, and wh
 
 ### Overview
 
-Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0, 3.20.0, 3.20.1, 3.20.2, 3.20.3 and 3.20.4. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers (fixed for smaller windows in 3.20.1); in 3.20.2 the map keeps the chosen area at any window size (a closer fit in 3.20.3; in 3.20.4 no hairline lines, and the panel fits windows down to 600 px). Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0, 3.20.0, 3.20.1, 3.20.2, 3.20.3, 3.20.4 and 3.21.0. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers (fixed for smaller windows in 3.20.1); in 3.20.2 the map keeps the chosen area at any window size (a closer fit in 3.20.3; in 3.20.4 no hairline lines, and the panel fits windows down to 600 px). In 3.21.0 the 5-day temperature chart shows the daily low as well as the high. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+
+---
+
+### Page and Server (ToggleChart, weatherCache) — 3.21.0
+
+#### Changes
+
+**1. Daily Low on the 5-Day Temperature Chart**
+
+- The 5-day chart showed only the daily high. It now has two lines: High (solid orange) and Low (dotted orange), plus Precip (dashed blue). Legend: "5 Day — High ··· Low -- Precip". The 24-hour chart keeps one line.
+- Server: `temperatureMin` added to the 5-day request (same request, no extra call). Checked on the Pi first with one test request (HTTP 200 on the free plan): Dec 14–18 highs 57/65/71/69/67 °F, lows 33/35/39/38/41 °F; the existing daily "temperature" equals `temperatureMax`, so "High" is right.
+- The left axis covers both lines (e.g. 30–80 °F instead of 55–75). Saved 5-day data from before the update has no lows: the chart then shows High and Precip only, until the next 5-day fetch (every 6 h).
+
+#### Testing
+
+- Kiosk size, dark and light, 24 hour and 5 day, with the Pi's real Dec 14 forecast: lines and dash styles right, legend fits the 265 px panel, panel 600/600, no page errors. Without lows (old saved data): as before.
 
 ---
 

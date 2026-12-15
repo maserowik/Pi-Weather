@@ -81,7 +81,8 @@ const TYPES = {
   daily: {
     timesteps: "1d",
     fields: [
-      "temperature",
+      "temperature", // daily: the high (checked Dec 14: equals temperatureMax)
+      "temperatureMin", // daily low, for the 5-day chart; same request, no extra call
       "precipitationProbability",
       "precipitationIntensity",
       "windSpeed",

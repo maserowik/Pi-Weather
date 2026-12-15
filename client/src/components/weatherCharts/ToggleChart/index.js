@@ -13,9 +13,12 @@ import { fontColor } from "../common";
  */
 const KINDS = {
   temp: {
-    title: { hourly: "24 Hour Temp / Precipitation", daily: "5 Day High Temp / Precipitation" },
-    legend: { hourly: ["Temp", "Precip"], daily: ["High Temp", "Precip"] },
+    title: { hourly: "24 Hour Temp / Precipitation", daily: "5 Day High / Low Temp / Precipitation" },
+    legend: { hourly: ["Temp", "Precip"], daily: ["High", "Precip"] },
     left: { field: "temperature", unit: "temp", label: "Temp" },
+    // 5 day only: the daily low as a dotted line in the same colour as the high
+    // (told apart by line style); left out if the data has no lows
+    dailyLow: { field: "temperatureMin", label: "Low" },
     right: { field: "precipitationProbability", unit: "percent", label: "Precipitation" },
   },
   humidity: {
@@ -222,6 +225,11 @@ const ToggleChart = ({ kind, range, onTap }) => {
     const k = KINDS[kind];
     const rightField =
       range === "daily" && k.right.dailyField ? k.right.dailyField : k.right.field;
+    const lows =
+      range === "daily" && k.dailyLow
+        ? intervals.map((e) => convert(e.values[k.dailyLow.field], k.left.unit, units))
+        : [];
+    const lowData = lows.some((v) => v !== null) ? lows : null;
     return {
       labels: intervals.map((e) => xLabel(e.startTime, range, clockTime)),
       datasets: [
@@ -235,6 +243,21 @@ const ToggleChart = ({ kind, range, onTap }) => {
           borderWidth: 2,
           fill: false,
         },
+        ...(lowData
+          ? [
+              {
+                radius: 0,
+                label: k.dailyLow.label,
+                data: lowData,
+                yAxisID: "y-axis-1",
+                borderColor: lineColors(darkMode).main,
+                backgroundColor: lineColors(darkMode).main,
+                borderWidth: 2,
+                borderDash: [2, 3],
+                fill: false,
+              },
+            ]
+          : []),
         {
           radius: 0,
           label: k.right.label,
@@ -279,6 +302,14 @@ const ToggleChart = ({ kind, range, onTap }) => {
           </svg>
           {KINDS[kind].legend[range][0]}
         </span>
+        {chartData.datasets.length > 2 ? (
+          <span className={styles.legendItem}>
+            <svg width="18" height="6" aria-hidden="true">
+              <line x1="0" y1="3" x2="18" y2="3" stroke={lineColors(darkMode).main} strokeWidth="2" strokeDasharray="2 3" />
+            </svg>
+            {KINDS[kind].dailyLow.label}
+          </span>
+        ) : null}
         <span className={styles.legendItem} style={{ color: rightAxisColor(darkMode) }}>
           <svg width="18" height="6" aria-hidden="true">
             <line x1="0" y1="3" x2="18" y2="3" stroke={lineColors(darkMode).second} strokeWidth="2" strokeDasharray="5 3" />
