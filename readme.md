@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.21.1 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.21.2 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -607,7 +607,7 @@ After `shutdown`, wait until the green light stops blinking before unplugging th
 
 ### Charts
 Three charts, each switching between 24 hours and 5 days (tap, or automatically every 20 seconds):
-- Temperature / precipitation (5 day: the daily High as a solid line and the daily Low as a dotted line, same colour, told apart by line style; 24 hour: one line, hour by hour)
+- Temperature / precipitation (both have a dotted Low line in the same colour as the temperature, told apart by line style. 5 day: the daily High solid and the daily Low dotted; 24 hour: the hourly temperature solid and a flat dotted Low at the lowest hour)
 - Wind / gusts
 - UV index / cloud cover
 
@@ -875,7 +875,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.21.1
+**Version:** 3.21.2
 
 ---
 

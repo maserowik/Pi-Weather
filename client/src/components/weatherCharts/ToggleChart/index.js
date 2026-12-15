@@ -16,8 +16,9 @@ const KINDS = {
     title: { hourly: "24 Hour Temp / Precipitation", daily: "5 Day High / Low Temp / Precipitation" },
     legend: { hourly: ["Temp", "Precip"], daily: ["High", "Precip"] },
     left: { field: "temperature", unit: "temp", label: "Temp" },
-    // 5 day only: the daily low as a dotted line in the same colour as the high
-    // (told apart by line style); left out if the data has no lows
+    // the low as a dotted line in the same colour as the temperature (told
+    // apart by line style): 5 day each day's low, 24 hour the lowest hour;
+    // left out if the data has no lows
     dailyLow: { field: "temperatureMin", label: "Low" },
     right: { field: "precipitationProbability", unit: "percent", label: "Precipitation" },
   },
@@ -271,10 +272,17 @@ const ToggleChart = ({ kind, range, onTap, onHover }) => {
     const k = KINDS[kind];
     const rightField =
       range === "daily" && k.right.dailyField ? k.right.dailyField : k.right.field;
-    const lows =
-      range === "daily" && k.dailyLow
-        ? intervals.map((e) => convert(e.values[k.dailyLow.field], k.left.unit, units))
-        : [];
+    // 5 day: each day's low. 24 hour: a flat line at the lowest hour, so both
+    // charts show a dotted Low in the same style
+    let lows = [];
+    if (k.dailyLow && range === "daily") {
+      lows = intervals.map((e) => convert(e.values[k.dailyLow.field], k.left.unit, units));
+    } else if (k.dailyLow) {
+      const temps = intervals
+        .map((e) => convert(e.values[k.left.field], k.left.unit, units))
+        .filter((v) => v !== null);
+      if (temps.length) lows = intervals.map(() => Math.min(...temps));
+    }
     const lowData = lows.some((v) => v !== null) ? lows : null;
     return {
       labels: intervals.map((e) => xLabel(e.startTime, range, clockTime)),
