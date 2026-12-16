@@ -62,7 +62,22 @@ No program change (still 3.20.3). The Pi's own apt jobs now run at night, and wh
 
 ### Overview
 
-Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0, 3.20.0, 3.20.1, 3.20.2, 3.20.3, 3.20.4, 3.21.0, 3.21.1, 3.21.2 and 3.22.0. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers (fixed for smaller windows in 3.20.1); in 3.20.2 the map keeps the chosen area at any window size (a closer fit in 3.20.3; in 3.20.4 no hairline lines, and the panel fits windows down to 600 px). In 3.21.0 the 5-day temperature chart shows the daily low as well as the high (the 24-hour chart too in 3.21.2), and in 3.21.1 mouse-over shows every value at that time. 3.22.0 adds a setting for how long alerts and the frost note pulse, and the place name and sunrise times now try again after a failed lookup. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+Versions 3.17.0, 3.17.1, 3.18.0, 3.18.1, 3.19.0, 3.20.0, 3.20.1, 3.20.2, 3.20.3, 3.20.4, 3.21.0, 3.21.1, 3.21.2, 3.22.0 and 3.22.1. Easier reading from across the room: the dew point / humidity chart is gone so the other three charts are taller, the 5-day charts name the days (Tue, Wed, Thu), and the stat labels and radar legend text are bigger. In 3.17.1 the temperature trend moved under the temperature, so the stats always fit, now at 12 px. In 3.18.0 the newest radar frame stays up longer, "Feels" shows only when it differs, the trend arrow is steadier and the home pin is smaller (smaller again in 3.18.1). In 3.19.0 the clock shows seconds. In 3.20.0 earthquakes appear on the map and in the glance line, and the side panel sizes itself on PC browsers (fixed for smaller windows in 3.20.1); in 3.20.2 the map keeps the chosen area at any window size (a closer fit in 3.20.3; in 3.20.4 no hairline lines, and the panel fits windows down to 600 px). In 3.21.0 the 5-day temperature chart shows the daily low as well as the high (the 24-hour chart too in 3.21.2), and in 3.21.1 mouse-over shows every value at that time. 3.22.0 adds a setting for how long alerts and the frost note pulse, and the place name and sunrise times now try again after a failed lookup; in 3.22.1 saving Settings no longer moves the map unless the home changed. Also confirmed on the Pi this morning: the 3.16.1 update count ran at 3:37 AM, and 3.17.0 was checked on the kiosk at 1:03 PM.
+
+---
+
+### Page (AppContext) — 3.22.1
+
+#### Bug Fixes
+
+**1. Saving Settings Moved the Map**
+
+- Save always moved the map to the home location (as the arrow button does), even when the home had not changed, e.g. after only setting the pulse slider (Dec 15, 5:11 PM: the USA view slid so Arizona was centred). The map then saved that as the chosen area (3.20.2).
+- Now Save moves the map only when the starting latitude or longitude changed.
+
+#### Testing
+
+- 1920 × 1080 with a USA view saved: Save with nothing changed: home pin and saved view unchanged. Save with latitude 34.5: map centred on the new home and saved. No page errors.
 
 ---
 

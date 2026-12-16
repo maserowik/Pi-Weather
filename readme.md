@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.22.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.22.1 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -270,7 +270,7 @@ On first start the settings page opens by itself. Enter the keys and your home l
 | `mapApiKey` | Mapbox access token (required) |
 | `reverseGeoApiKey` | LocationIQ key (optional; without it, coordinates are shown instead of a place name; if a lookup fails, coordinates are shown and it tries again after 2 min, then every 10 min) |
 | `airNowApiKey` | AirNow key (optional; Settings: AIR QUALITY API KEY. Without it, no AQI is shown) |
-| `startingLat` | Home latitude, e.g. `33.4484` |
+| `startingLat` | Home latitude, e.g. `33.4484`. Changing the home in Settings moves the map to it on Save; saving anything else leaves the map where it is |
 | `startingLon` | Home longitude, e.g. `-112.0740` |
 
 `settings.example.json` shows the format.
@@ -875,7 +875,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.22.0
+**Version:** 3.22.1
 
 ---
 

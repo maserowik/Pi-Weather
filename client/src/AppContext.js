@@ -680,6 +680,9 @@ export function AppContextProvider({ children }) {
    * @returns {Promise} Resolves when complete
    */
   function saveSettingsToJson({ mapsKey, weatherKey, geoKey, airNowKey, lat, lon }) {
+    // home as it was before this save: the map only moves if it changed
+    const prevLat = parseFloat(customLat);
+    const prevLon = parseFloat(customLon);
     return new Promise((resolve, reject) => {
       axios
         .put("/settings", {
@@ -709,10 +712,12 @@ export function AppContextProvider({ children }) {
           );
           setCustomLat(lat);
           setCustomLon(lon);
-          // New home takes effect now: same path as the arrow button
+          // A new home takes effect now: same path as the arrow button. Saving
+          // anything else (keys, nothing changed) leaves the map where it is.
           const newLat = parseFloat(lat);
           const newLon = parseFloat(lon);
-          if (!Number.isNaN(newLat) && !Number.isNaN(newLon)) {
+          const homeChanged = newLat !== prevLat || newLon !== prevLon;
+          if (homeChanged && !Number.isNaN(newLat) && !Number.isNaN(newLon)) {
             const home = { latitude: newLat, longitude: newLon };
             setBrowserGeo(home);
             setMapPosition(home);
