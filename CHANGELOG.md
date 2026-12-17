@@ -40,6 +40,12 @@ Version 3.23.0. The Pi emails a daily health report at a time set in Settings, a
 - Report with sample logs: run times "Dec 17 5:05 AM-5:06 AM: nothing to install"; with problems added (2 restarts, an out-of-memory kill, budget reached, 75 failed NWS checks, an update error, a reboot waiting) the subject reads "6 item(s) need attention" and each one is listed.
 - Page at 1024 × 600: both pages fit; Save, Send test email and Back work; read-only state before setup shows the reasons; `/system` and `info.sh` unchanged; no page errors.
 
+#### Confirmed on the Pi (Dec 17)
+
+- One-time setup done: `/etc/msmtprc` `640 root:weather`, helper installed, sudoers rule `parsed OK`, and `sudo -k; sudo -n /usr/local/sbin/pi-weather-updates check` printed `ok`. The first check said "a password is required" because the sudoers step had been skipped; installing it fixed that.
+- Test email at 8:35 AM arrived with real values: up 8 days, 55.3 °C, `0x0`, kiosk page 143 MB, 207/470 calls, 10 failed NWS checks in 24 h, last update run 5:05–5:06 AM with nothing to install, Wi-Fi −55 dBm, disk 20%. Log: `[report] test email sent (All OK)`.
+- Daily report set to 7:00 AM; update email When installed (already set the night before); automatic updates and reboot on.
+
 ---
 
 ## [2026-12-16]
