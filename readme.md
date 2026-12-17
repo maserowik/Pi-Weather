@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.26.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.27.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -880,14 +880,25 @@ Read-only, refreshed every 5 seconds while open:
 
 ### Daily Health Email
 
-Once a day, at the time set in Settings → **EMAIL & UPDATES**, the Pi emails a plain-text report on itself and the app. The first line says **All OK** or lists what needs attention, followed by four sections:
+Once a day, at the time set in Settings → **EMAIL & UPDATES**, the Pi emails a plain-text report on itself and the app. The first line says **All OK** or lists what needs attention, followed by five sections:
 
-- **Pi:** uptime and when it last started, temperature and throttling, load, RAM and swap, the kiosk page's memory, weather-app restarts and out-of-memory kills since boot
-- **Weather app:** version and whether GitHub has newer changes, the last weather update, API calls today and whether the budget was reached, active NWS alerts and failed checks in 24 hours, AQI, earthquakes
+- **Pi:** uptime and when it last started, temperature, throttling on its own line (*none since boot (0x0)*, or each problem in words with the code), load, RAM and swap, the kiosk page's memory, weather-app restarts and out-of-memory kills since boot
+- **Weather app:** version and whether GitHub has newer changes, the last weather update, API calls (see below), active NWS alerts and failed checks in 24 hours, AQI, earthquakes
 - **Updates:** how many are waiting, the last 5 AM run (times, result, packages installed), whether a reboot is waiting, and the automatic-update settings
+- **Email:** active or not ready, sent and failed today, the last send (time, OK or the reason it failed, how many recipients, size) and the last failure today. From msmtp's log, as on the info screen; no addresses
 - **Network and disk:** Wi-Fi network and signal, Wi-Fi driver messages since boot, IP address, disk space
 
-**Needs attention** when: 75 °C or more; any throttling or under-voltage; the weather app restarted; an out-of-memory kill; under 50 MB of memory available; the disk 90% full; no weather update for 30 minutes; the call budget reached; 60 or more failed NWS checks in 24 hours (about 288 checks a day; the worst day in Dec 2026 was 29); the kiosk page over 250 MB; Wi-Fi weaker than −75 dBm; an error in the update run; a reboot waiting; security updates waiting with automatic updates off.
+**API calls** are given three ways. Tomorrow.io's day starts at midnight UTC, which is **5 PM in Arizona**, so "since 5 PM" is the day the 470-call limit applies to:
+
+```
+  API calls     223 / 470 since 5 PM (Tomorrow.io's day), this hour 7 / 22
+  By kind       since 5 PM: current 203, hourly 17, daily 3, other 0 (start-ups or other places)
+  Last 24 h     316 scheduled (current 288, hourly 24, daily 4), 0 skipped, budget reached 0 time(s)
+```
+
+The kinds come from the app's own `tick done (current, hourly)` log lines; a call refused by the budget is not counted. **Other** is the day's count minus the scheduled calls: fetches when the app starts with old data, and places other than home (browsing the map from a PC). A normal day is 316: current every 5 minutes, hourly every hour, daily every 6 hours.
+
+**Needs attention** when: 75 °C or more; any throttling or under-voltage; the weather app restarted; an out-of-memory kill; under 50 MB of memory available; the disk 90% full; no weather update for 30 minutes; the call budget reached; 60 or more failed NWS checks in 24 hours (about 288 checks a day; the worst day in Dec 2026 was 29); the kiosk page over 250 MB; Wi-Fi weaker than −75 dBm; an error in the update run; a reboot waiting; security updates waiting with automatic updates off; email not ready; an email that failed today.
 
 - One a day: a restart never sends a second one (`health-report.json` remembers the day). If the Pi was off at that time, it is sent when the app starts within 3 hours; later than that, that day is skipped. A failed send is tried again every 10 minutes within those 3 hours.
 - Setting a time that passed less than 3 hours ago sends today's report within a minute.
@@ -1093,7 +1104,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.26.0
+**Version:** 3.27.0
 
 ---
 

@@ -8,7 +8,34 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.23.0 to 3.26.0. The Pi emails a daily health report at a time set in Settings, and the automatic-update settings can be changed from Settings too. In 3.24.0 both emails can go to up to 5 addresses. In 3.25.0 the Pi can email a screenshot of the kiosk screen every few hours, and add the latest one to the daily report. In 3.26.0 the info screen and /status show whether email is active and the last send. Also confirmed this morning: the first automatic update run worked (5:05:51–5:06:21 AM, 30 seconds, all five origins, nothing to install, no reboot, no email as expected).
+Versions 3.23.0 to 3.27.0. The Pi emails a daily health report at a time set in Settings, and the automatic-update settings can be changed from Settings too. In 3.24.0 both emails can go to up to 5 addresses. In 3.25.0 the Pi can email a screenshot of the kiosk screen every few hours, and add the latest one to the daily report. In 3.26.0 the info screen and /status show whether email is active and the last send. In 3.27.0 the daily report gets a throttling line, the API calls by kind, and an email section. Also confirmed this morning: the first automatic update run worked (5:05:51–5:06:21 AM, 30 seconds, all five origins, nothing to install, no reboot, no email as expected).
+
+---
+
+### Server (healthReport, mailStatus) — 3.27.0
+
+#### Changes
+
+**1. Throttling on Its Own Line**
+
+- Was part of the Temperature line. Now `Throttling   none since boot (0x0)`, or each problem in words with the code, e.g. `Under-voltage now, Throttled now, Under-voltage since boot, Throttled since boot (0x50005)`. Still listed under "needs attention".
+
+**2. API Calls by Kind**
+
+- `API calls` now says the count is since 5 PM (Tomorrow.io's day starts at midnight UTC) and adds this hour.
+- `By kind`: since 5 PM, current, hourly, daily and other (start-ups or other places), from the app's `tick done (...)` lines; a call refused by the budget is not counted. Other = the day's count minus the scheduled calls (start-up fetches are not logged as ticks).
+- `Last 24 h`: scheduled calls by kind, skipped calls, budget reached.
+
+**3. Email Section**
+
+- Status (active, sent and failed today), last send, and the last failure today when it is not the last send. From msmtp's log via `mailStatus.js` (now also gives the last failure); no addresses.
+- "Needs attention" when email is not ready or an email failed today.
+
+#### Testing
+
+- Before building: on the Pi, the last 24 h of the app log held 264 `tick done (current)`, 20 `(current, hourly)`, 4 `(current, hourly, daily)` and 0 skipped.
+- Counter on a synthetic day built the same way (Arizona time): current 288, hourly 24, daily 4 over 24 h; since 5 PM 203, 17, 3 = 223, the same as the Pi's day count at 9:50 AM. A budget skip lowers the count by one, a timed-out call does not (it was made); an unreadable log gives no rows.
+- Full report with throttling 0x50005 and a failed email today: both under "needs attention", the throttling flags in words, the email failure with the address removed; the duplicate "Last failure" line left out when it is the last send. All-OK case: "none since boot (0x0)", no failure line.
 
 ---
 

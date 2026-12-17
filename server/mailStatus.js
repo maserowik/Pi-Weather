@@ -79,6 +79,8 @@ async function build() {
   start.setHours(0, 0, 0, 0);
   const today = sends.filter((s) => new Date(s.at) >= start);
   out.today = { ok: today.filter((s) => s.ok).length, failed: today.filter((s) => !s.ok).length };
+  const fails = today.filter((s) => !s.ok);
+  out.lastFailure = fails.length ? fails[fails.length - 1] : null;
   return out;
 }
 

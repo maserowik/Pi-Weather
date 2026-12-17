@@ -18,6 +18,7 @@ const { execFile } = require("child_process");
 const mailSettings = require("./mailSettings");
 const mailer = require("./mailer");
 const screenshots = require("./screenshots");
+const mailStatus = require("./mailStatus");
 const systemInfo = require("./systemInfo");
 const weatherCache = require("./weatherCache");
 const earthquakes = require("./earthquakes");
@@ -178,12 +179,50 @@ async function lastUpdateRun() {
   return out;
 }
 
+/**
+ * Scheduled weather calls by kind, from the app's own "tick done (current,
+ * hourly)" lines: over the last 24 h, and since midnight UTC (5 PM Arizona),
+ * which is the day Tomorrow.io counts and the app's day count uses. A
+ * scheduled call refused by the budget is not counted (it was never made).
+ */
+function apiCallsFromLog(text, now = new Date()) {
+  if (text === null) return null;
+  const dayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const zero = () => ({ current: 0, hourly: 0, daily: 0 });
+  const last24 = zero();
+  const sinceDay = zero();
+  let skipped24 = 0;
+  text.split("\n").forEach((l) => {
+    const t = Date.parse(l.split(" ")[0].replace(/([+-]\d{2})(\d{2})$/, "$1:$2"));
+    const inDay = !Number.isNaN(t) && t >= dayStart;
+    const m = l.match(/tick done \(([a-z, ]+)\)/);
+    if (m) {
+      m[1].split(",").map((k) => k.trim()).forEach((k) => {
+        if (k in last24) {
+          last24[k] += 1;
+          if (inDay) sinceDay[k] += 1;
+        }
+      });
+    }
+    const s = l.match(/scheduled (current|hourly|daily) fetch skipped: (.*)/);
+    if (s) {
+      skipped24 += 1;
+      if (/budget/i.test(s[2])) {
+        last24[s[1]] = Math.max(0, last24[s[1]] - 1);
+        if (inDay) sinceDay[s[1]] = Math.max(0, sinceDay[s[1]] - 1);
+      }
+    }
+  });
+  const sum = (o) => o.current + o.hourly + o.daily;
+  return { last24, sinceDay, scheduled24: sum(last24), scheduledDay: sum(sinceDay), skipped24 };
+}
+
 async function gather() {
   const [sys, restarts, kern, app, upd] = await Promise.all([
     systemInfo.collect().catch(() => null),
     run(SYSTEMCTL, ["show", "pi-weather", "-p", "NRestarts", "--value"]),
     journal(["-k", "-b", "-o", "cat"]),
-    journal(["-u", "pi-weather", "--since", "-24 hours", "-o", "cat"]),
+    journal(["-u", "pi-weather", "--since", "-24 hours", "-o", "short-iso"]),
     lastUpdateRun(),
   ]);
   return {
@@ -193,6 +232,8 @@ async function gather() {
     oom: count(kern, /out of memory|oom-kill/i),
     wifiMsgs: count(kern, /mmc1: Controller never released/),
     nwsFailed: count(app, /NWS alerts fetch failed/),
+    apiCalls: apiCallsFromLog(app),
+    email: await mailStatus.get(),
     budgetReached: count(app, /budget reached/),
     browser: browserMB(),
     weatherAt: weatherCache.lastUpdate(),
@@ -261,6 +302,10 @@ function build(g) {
   const ur = g.updateRun;
   if (ur.failed || ur.error) problems.push(`Automatic update run: ${ur.error || "failed"}`);
   if (g.rebootNeeded) problems.push("An update is waiting for a reboot");
+  if (g.email && !g.email.ready) problems.push(`Email not ready: ${g.email.reason}`);
+  if (g.email && g.email.today && g.email.today.failed) {
+    problems.push(`${g.email.today.failed} email(s) failed today (last: ${g.email.lastFailure ? g.email.lastFailure.error : "?"})`);
+  }
   if (upd && upd.security > 0 && !g.updateSettings.auto) problems.push(`${upd.security} security update(s) waiting (automatic updates are off)`);
 
   const subject = `Pi-Weather daily report: ${problems.length ? `${problems.length} item(s) need attention` : "All OK"}`;
@@ -280,12 +325,15 @@ function build(g) {
     const boot = new Date(g.now - s.uptimeSec * 1000);
     lines.push(row("Up", `${uptimeText(s.uptimeSec)} (since ${fmtShort(boot)}, ${fmtTime(boot)})`));
   } else lines.push(row("Up", null));
+  lines.push(row("Temperature", typeof s.tempC === "number" ? `${s.tempC} °C (the Pi slows down at 80)` : null));
   lines.push(
     row(
-      "Temperature",
-      typeof s.tempC === "number"
-        ? `${s.tempC} °C, ${thr && thr.available ? (thr.flags.length ? thr.flags.join(", ") : `no throttling (${thr.raw})`) : "throttling not available"}`
-        : null
+      "Throttling",
+      thr && thr.available
+        ? thr.flags.length
+          ? `${thr.flags.join(", ")} (${thr.raw})`
+          : `none since boot (${thr.raw})`
+        : "not available"
     )
   );
   lines.push(row("Load", s.load ? `${s.load.join(" ")} (1, 5, 15 min)` : null));
@@ -314,12 +362,32 @@ function build(g) {
     lines.push(row("Version", `${appv.running} (${gh})`));
   } else lines.push(row("Version", null));
   lines.push(row("Last update", g.weatherAt ? `${fmtTime(new Date(g.weatherAt))} (${weatherAgeMin} min ago)` : "none yet"));
+  const ac = g.apiCalls;
   lines.push(
     row(
       "API calls",
-      budget ? `today ${budget.day} / ${budget.dayLimit}, budget reached ${g.budgetReached === null ? "?" : g.budgetReached} time(s) in 24 h` : null
+      budget
+        ? `${budget.day} / ${budget.dayLimit} since 5 PM (Tomorrow.io's day), this hour ${budget.hour} / ${budget.hourLimit}`
+        : null
     )
   );
+  if (ac && budget) {
+    const d = ac.sinceDay;
+    const other = Math.max(0, budget.day - ac.scheduledDay);
+    lines.push(
+      row("By kind", `since 5 PM: current ${d.current}, hourly ${d.hourly}, daily ${d.daily}, other ${other} (start-ups or other places)`)
+    );
+  }
+  if (ac) {
+    const w = ac.last24;
+    lines.push(
+      row(
+        "Last 24 h",
+        `${ac.scheduled24} scheduled (current ${w.current}, hourly ${w.hourly}, daily ${w.daily}), ` +
+          `${ac.skipped24} skipped, budget reached ${g.budgetReached === null ? "?" : g.budgetReached} time(s)`
+      )
+    );
+  }
   lines.push(
     row(
       "NWS alerts",
@@ -360,6 +428,36 @@ function build(g) {
   lines.push(
     row("Settings", us.installed ? `automatic ${us.auto ? "on" : "off"}, reboot ${us.reboot ? "on" : "off"}, ${mailWord}` : "automatic updates not installed")
   );
+  lines.push("");
+
+  // email (msmtp's own log; no addresses)
+  const em = g.email;
+  lines.push("EMAIL");
+  if (!em) lines.push(row("Status", null));
+  else {
+    const td = em.today;
+    lines.push(
+      row(
+        "Status",
+        em.ready
+          ? `active${td ? `, ${td.ok} sent today, ${td.failed} failed` : ""}`
+          : `not ready: ${em.reason}`
+      )
+    );
+    const l = em.last;
+    lines.push(
+      row(
+        "Last send",
+        l
+          ? `${fmtShort(new Date(l.at))} ${fmtTime(new Date(l.at))}, ${l.ok ? "OK" : `FAILED: ${l.error}`}` +
+              `${l.recipients ? `, ${l.recipients} recipient(s)` : ""}${l.bytes ? `, ${Math.round(l.bytes / 1024)} KB` : ""}`
+          : "none yet"
+      )
+    );
+    const f = em.lastFailure;
+    // only when the last send was fine: otherwise the line above already says it
+    if (f && (!l || l.at !== f.at)) lines.push(row("Last failure", `${fmtTime(new Date(f.at))}: ${f.error}`));
+  }
   lines.push("");
 
   // network and disk
@@ -460,4 +558,4 @@ function start() {
   setTimeout(tick, 30 * 1000); // after a restart: catch up if within the window
 }
 
-module.exports = { start, getStatus, sendTest, gather, build, _test: { tick, dayKey, LIMITS } };
+module.exports = { start, getStatus, sendTest, gather, build, _test: { tick, dayKey, LIMITS, apiCallsFromLog } };
