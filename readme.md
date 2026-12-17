@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.25.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.26.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -361,7 +361,7 @@ What a healthy result looks like:
 The counts start over at every reboot, because the Pi keeps its log in memory.
 
 ### Info Screen as Text
-The info screen (ⓘ) printed in the terminal, from the same data: name, uptime, CPU, temperature, throttling, RAM, swap, disk, IP, Wi-Fi, weather calls, updates and who is logged in:
+The info screen (ⓘ) printed in the terminal, from the same data: name, uptime, CPU, temperature, throttling, RAM, swap, disk, IP, Wi-Fi, weather calls, updates, email (active, sent and failed today, last send) and who is logged in:
 ```bash
 ~/pi-weather-station/info.sh
 ```
@@ -849,6 +849,7 @@ Read-only, refreshed every 5 seconds while open:
 - Logged-in users
 - Weather API calls used this hour and today
 - Updates waiting: Pi system packages (with how many are security updates) and newer versions of this app on GitHub. Display only; the app installs nothing (Pi updates install themselves at about 5 AM, see [Automatic Pi Updates](#automatic-pi-updates)). The Pi count is refreshed when the package list changes, but only from 3:30 to 6 AM (right after the 3:02 AM browser restart, when apt takes about 10 seconds; in the afternoon it can take minutes). The first count after an install is the one exception. A failed count is not retried every 10 minutes: the line shows the reason and "next count 3:30 AM". The last count is saved in `update-status.json`, so a server restart does not start a new one. GitHub is checked every 6 hours
+- **Email** (next to Updates): **Status** says *Active* and how many emails were sent and failed today, or *Not ready* and why (e.g. `/etc/msmtprc` not readable); **Last send** gives the time, OK or FAILED with the reason, how many recipients and the size, e.g. *9:26 AM · OK · 1 recipient · 137 KB*. Taken from msmtp's own log, so it counts every email from the Pi: daily reports, screenshots, test emails and the 5 AM update emails. Read at most once a minute. The info screen and `/status` need no PIN, so they never show addresses: only how many, and any address inside an error message is replaced by "(address)". Long lines end in "…" (the full text is in `journalctl -t msmtp`)
 
 ### Daily Health Email
 
@@ -1065,7 +1066,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.25.0
+**Version:** 3.26.0
 
 ---
 

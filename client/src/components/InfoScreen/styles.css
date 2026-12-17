@@ -45,11 +45,13 @@
 .grid {
   margin-top: 12px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* minmax(0, 1fr): a long line never widens its column (it ends in …) */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-gap: 10px 18px;
 }
 
 .section {
+  min-width: 0;
   background-color: rgba(255, 255, 255, 0.06);
   padding: 6px 10px 8px;
 }
@@ -79,6 +81,7 @@
 }
 
 .value {
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -197,9 +197,14 @@ const InfoBody = () => {
         <Row label="Air quality" value={airText(data.airQuality)} />
       </Section>
 
-      <Section title="UPDATES" wide>
+      <Section title="UPDATES">
         <Row label="Pi system" value={systemUpdateText(data.updates)} />
         <Row label="App" value={appUpdateText(data.updates)} />
+      </Section>
+
+      <Section title="EMAIL">
+        <Row label="Status" value={emailStatusText(data.email)} />
+        <Row label="Last send" value={lastSendText(data.email)} />
       </Section>
 
       <Section title="LOGGED IN" wide>
@@ -309,6 +314,33 @@ function shortTime(iso) {
     ? "?"
     : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
+/** "Active · 3 sent today, 0 failed" or "Not ready: <reason>" */
+function emailStatusText(e) {
+  if (!e) return "–";
+  if (!e.ready) return `Not ready: ${e.reason || "unknown"}`;
+  const t = e.today;
+  if (!t) return e.logReadable === false ? "Active · log not readable" : "Active";
+  return `Active · ${t.ok} sent today${t.failed ? `, ${t.failed} failed` : ", 0 failed"}`;
+}
+
+/** "9:26 AM · OK · 1 recipient · 137 KB" or "9:10 AM · FAILED: <reason>" */
+function lastSendText(e) {
+  const l = e && e.last;
+  if (!l) return e && e.logReadable === false ? "–" : "none yet";
+  const d = new Date(l.at);
+  const today = new Date();
+  const day =
+    d.toDateString() === today.toDateString()
+      ? ""
+      : `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })} `;
+  const time = `${day}${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+  if (!l.ok) return `${time} · FAILED: ${l.error || "unknown"}`;
+  const n = l.recipients;
+  const who = n ? ` · ${n} recipient${n === 1 ? "" : "s"}` : "";
+  const size = l.bytes ? ` · ${Math.round(l.bytes / 1024)} KB` : "";
+  return `${time} · OK${who}${size}`;
+}
+
 function appUpdateText(u) {
   const a = u && u.app;
   if (!a) return "checking…";

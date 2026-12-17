@@ -8,6 +8,7 @@ const { execFile } = require("child_process");
 const weatherCache = require("./weatherCache");
 const updateCheck = require("./updateCheck");
 const airQuality = require("./airQuality");
+const mailStatus = require("./mailStatus");
 
 const THROTTLE_BITS = [
   [0, "Under-voltage now"],
@@ -166,11 +167,12 @@ function temperature() {
 
 /** Everything the info screen shows (also used by the daily health email) */
 async function collect() {
-  const [cpu, thr, wf, who] = await Promise.all([
+  const [cpu, thr, wf, who, email] = await Promise.all([
     cpuUsage(),
     throttled(),
     wifi(),
     users(),
+    mailStatus.get(),
   ]);
   return {
       at: new Date().toISOString(),
@@ -187,6 +189,7 @@ async function collect() {
       weatherBudget: weatherCache.getBudget(),
       updates: updateCheck.getStatus(),
       airQuality: airQuality.getStatus(),
+      email,
   };
 }
 

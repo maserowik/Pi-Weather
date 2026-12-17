@@ -8,7 +8,30 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.23.0, 3.24.0 and 3.25.0. The Pi emails a daily health report at a time set in Settings, and the automatic-update settings can be changed from Settings too. In 3.24.0 both emails can go to up to 5 addresses. In 3.25.0 the Pi can email a screenshot of the kiosk screen every few hours, and add the latest one to the daily report. Also confirmed this morning: the first automatic update run worked (5:05:51–5:06:21 AM, 30 seconds, all five origins, nothing to install, no reboot, no email as expected).
+Versions 3.23.0 to 3.26.0. The Pi emails a daily health report at a time set in Settings, and the automatic-update settings can be changed from Settings too. In 3.24.0 both emails can go to up to 5 addresses. In 3.25.0 the Pi can email a screenshot of the kiosk screen every few hours, and add the latest one to the daily report. In 3.26.0 the info screen and /status show whether email is active and the last send. Also confirmed this morning: the first automatic update run worked (5:05:51–5:06:21 AM, 30 seconds, all five origins, nothing to install, no reboot, no email as expected).
+
+---
+
+### Page and Server (InfoScreen, mailStatus, systemInfo, info.sh) — 3.26.0
+
+#### Changes
+
+**1. Email Block on the Info Screen and /status**
+
+- New EMAIL block beside UPDATES (both now half width, so the screen is no taller): **Status** "Active · 3 sent today, 0 failed" or "Not ready: <reason>"; **Last send** "9:26 AM · OK · 1 recipient · 137 KB" or "9:40 AM · FAILED: <reason>".
+- New `server/mailStatus.js` reads msmtp's own log (`journalctl -t msmtp`, as the weather user in the adm group), so it covers every email: daily reports, screenshots, tests and the 5 AM update emails. Read at most once a minute (the screen asks every 5 s). `/system` gets an `email` field.
+- No PIN on these pages, so no addresses: only how many recipients, and any address inside an error message becomes "(address)".
+- `info.sh`: new Email line, in the Pi's local time.
+
+#### Bug Fixes
+
+- The info screen's two columns could grow past the screen when one line was very long (seen with a long email error): the whole grid slid off the right edge. The columns now stay half width and long lines end in "…".
+
+#### Testing
+
+- Before building: on the Pi, `journalctl -t msmtp -n 3 -o short-iso` worked without sudo and showed the line format (time with `-07:00`, recipients, mailsize, exitcode).
+- With those three real lines plus one from the day before: "3 sent today, 0 failed", last send 9:26 AM, 1 recipient, 137 KB. With a failure whose message held an address: "3 sent today, 1 failed", "FAILED: recipient address (address) not accepted by the server", no "@" anywhere in `/system`. 10 requests read the log once.
+- Info screen at 1024 × 600 with the Pi's four logged-in sessions: 22 px to spare, the same as before the block; the long failure text ends in "…" and nothing moves. `/status` at 1024 px: no sideways scrolling. `info.sh` shows 9:40 AM local time (first version showed UTC; fixed). No page errors.
 
 ---
 

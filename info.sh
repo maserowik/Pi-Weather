@@ -7,6 +7,7 @@ data=$(curl -sf --max-time 10 localhost:8080/system) || {
 }
 echo "$data" | python3 -c '
 import json, sys
+from datetime import datetime
 d = json.load(sys.stdin)
 MB, GB = 1024 * 1024, 1024 ** 3
 m, k, t, w, b = d["memory"], d["disk"], d["throttled"], d["network"]["wifi"], d["weatherBudget"]
@@ -30,5 +31,10 @@ print("Pi updates  %s waiting (%s security)%s%s" % (s.get("waiting", "checking")
       (" | last check failed: " + s["error"]) if s.get("error") else "",
       (" | next count " + s["nextCount"]) if s.get("nextCount") else ""))
 print("App         running v%s, GitHub v%s, behind %s" % (a["running"], a["latest"], a["behind"]))
+e = d.get("email") or {}
+l, t = e.get("last"), e.get("today")
+print("Email       %s%s%s" % ("active" if e.get("ready") else "not ready: %s" % e.get("reason"),
+      (" | today %s sent, %s failed" % (t["ok"], t["failed"])) if t else "",
+      (" | last %s %s" % (datetime.fromisoformat(l["at"].replace("Z", "+00:00")).astimezone().strftime("%b %d %I:%M %p"), "OK" if l["ok"] else "FAILED: " + str(l["error"]))) if l else ""))
 for x in d["users"]: print("Logged in   %s %s since %s from %s" % (x["user"], x["terminal"], x["since"], x["from"]))
 '
