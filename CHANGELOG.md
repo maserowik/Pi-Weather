@@ -28,6 +28,11 @@ Versions 3.23.0 and 3.24.0. The Pi emails a daily health report at a time set in
 - Helper: 1, 2 and 5 addresses written and read back by `apt-config`; 6 addresses, a trailing, leading or double comma, spaces, an injected command and a non-address refused.
 - Server: a list with extra spaces and a repeat saved as `mike@example.net, WIFE@example.com`; 6 addresses and a bad one refused; the test email's `To:` line lists both addresses. Page at 1024 × 600 fits; no page errors.
 
+#### Confirmed on the Pi (Dec 17)
+
+- Updated, helper installed again, service restarted. Two addresses saved on the page; Send test email reached both.
+- The update-email path (`sudo mail` with both addresses as one comma list, as unattended-upgrades sends) reached both.
+
 ---
 
 ### Page and Server (Settings, MailPage, mailSettings, healthReport, systemInfo, weatherCache, earthquakes) — 3.23.0
