@@ -4,6 +4,49 @@ All notable changes to this project are documented in this file. Entries are org
 
 ---
 
+## [2026-12-16]
+
+### Overview
+
+No program change (still 3.22.1). A health check found the Pi and the app healthy. The Pi now installs its own system updates every morning, with an email report, and apt loads half as many package lists.
+
+---
+
+### Pi Setup (apt)
+
+#### Changes
+
+**1. 32-bit Package Lists Turned Off**
+
+- Every repository was listed twice, arm64 and armhf (the Raspberry Pi OS 64-bit default), but 0 armhf packages were installed. `sudo dpkg --remove-architecture armhf`; `apt update` now fetches only the arm64 lists. Undo: `sudo dpkg --add-architecture armhf`.
+
+**2. Waiting Updates Installed**
+
+- 16 updates (8 security), among them network-manager and gstreamer; no reboot needed. The running kernel (6.18.65) was already the newest installed. Weather service, network and kiosk browser all running afterwards.
+
+**3. Automatic Updates (unattended-upgrades)**
+
+- Installed and switched on (`20auto-upgrades`). `52unattended-upgrades-local` adds the Raspberry Pi Foundation and trixie-updates origins (Debian's defaults leave out the Pi kernel, firmware and Pi packages), reboots right away only when an update asks for it (in the 5:00–5:20 AM run, screen off) and removes unused kernels. NodeSource (Node.js) is not included. Dry run confirmed all five origins.
+- The dry run kept going over 15 minutes after printing the origins (state `D`, swap rising), and Ctrl+C did not stop it; it finished on its own. The first real run is to be checked the next morning.
+
+**4. Email Reports**
+
+- msmtp (sendmail) and bsd-mailx installed; `/etc/msmtprc` root-only (600). Report on change only. Test email delivered.
+
+---
+
+### Findings (no change made)
+
+**1. Health Check (Dec 16, 1:56 PM)**
+
+- Up 7 days, load 0.4–0.6, 49–51 °C, `0x0`, browser 165 MB (RAM + swap, restarted 3:02 AM), disk 17%, no failed services, no OOM kills, budget 277/470, 23 Wi-Fi driver messages (21 the day before). apt jobs at 4:25 AM (1 min) and 5:04 AM (5 min). A one-shot `top` showed the browser at 92%, but that is one very short sample (load 0.5).
+
+**2. NWS Alert Checks Failing**
+
+- Failed checks per day, Dec 9–16: 1, 6, 11, 29, 27, 24, 17, 7 (by 2 PM). Timeouts and 500/502/503 from the NWS; the last list is kept each time. Rising and falling with nothing changed on the Pi, so on the NWS side. Left as is.
+
+---
+
 ## [2026-12-14]
 
 ### Overview

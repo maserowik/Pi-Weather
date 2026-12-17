@@ -413,10 +413,10 @@ journalctl -u pi-weather --since "-10 min" --no-pager | grep "tick done" | tail 
 
 ### Night-time apt Jobs
 
-Debian's own `apt-daily` (downloads package lists) and `apt-daily-upgrade` (cleans up; installs nothing here, as `unattended-upgrades` is not installed) ran at random times in the day; on the Pi Zero they took up to an hour each (Dec 12, 2026: 8:45–9:44 AM; Dec 14: 6:28–7:40 AM), slowing the page and making the NWS alerts request time out. Both now run at night with the screen off, after the update count (3:30–6 AM, usually about 3:37):
+Debian's own `apt-daily` (downloads package lists) and `apt-daily-upgrade` (installs updates since Dec 16, 2026; see [Automatic Pi Updates](#automatic-pi-updates)) ran at random times in the day; on the Pi Zero they took up to an hour each (Dec 12, 2026: 8:45–9:44 AM; Dec 14: 6:28–7:40 AM), slowing the page and making the NWS alerts request time out. Both now run at night with the screen off, after the update count (3:30–6 AM, usually about 3:37):
 
-- `apt-daily` 4:00–4:30 AM (Dec 13: 32 s; Dec 14: 16 min)
-- `apt-daily-upgrade` 5:00–5:20 AM
+- `apt-daily` 4:00–4:30 AM (Dec 13: 32 s; Dec 14: 16 min; Dec 16: 1 min)
+- `apt-daily-upgrade` 5:00–5:20 AM (Dec 16: 5 min, before it installed anything)
 
 Set up (run one block at a time):
 ```bash
@@ -440,6 +440,107 @@ systemctl list-timers 'apt-daily*' --no-pager | cat
 journalctl -u apt-daily -u apt-daily-upgrade --since "-12 hours" --no-pager | grep -E "Starting|Finished"
 ```
 Undo: `sudo systemctl revert apt-daily.timer apt-daily-upgrade.timer`
+
+### Automatic Pi Updates
+
+Since Dec 16, 2026 the Pi installs its own system updates with `unattended-upgrades`, in the 5:00–5:20 AM `apt-daily-upgrade` run (screen off). It reboots right away only when an update asks for it, and emails a report only when something was installed. Node.js (the NodeSource repository) is not included, so the weather service's Node never changes on its own.
+
+**1. Turn off 32-bit packages.** Raspberry Pi OS 64-bit lists every repository twice, 64-bit (arm64) and 32-bit (armhf), so apt loads two sets of package lists. Check that nothing 32-bit is installed (prints `armhf` and then `0`):
+```bash
+dpkg --print-foreign-architectures; dpkg -l | grep -c ':armhf'
+```
+```bash
+sudo dpkg --remove-architecture armhf
+```
+```bash
+sudo apt update
+```
+`apt-cache policy | grep -c armhf` should print `0`. Undo: `sudo dpkg --add-architecture armhf`, then `sudo apt update`.
+
+**2. Install what is waiting, by hand, once** (read the list before answering Y):
+```bash
+sudo apt update
+```
+```bash
+sudo apt full-upgrade
+```
+```bash
+ls /var/run/reboot-required
+```
+If the file exists, reboot. Also compare `uname -r` with `dpkg -l 'linux-image*' | grep ^ii`: Raspberry Pi kernels do not always set the reboot flag.
+
+**3. Install unattended-upgrades** (answer Yes):
+```bash
+sudo apt install -y unattended-upgrades apt-listchanges
+```
+```bash
+sudo dpkg-reconfigure --priority=low unattended-upgrades
+```
+`cat /etc/apt/apt.conf.d/20auto-upgrades` should show both lines ending in `"1";`.
+
+**4. Settings.** Debian's defaults only allow Debian and Debian-Security, which would leave out the Raspberry Pi kernel, firmware and Pi packages. Run `sudo -v` first and wait for the prompt, so the password prompt cannot swallow the block:
+```bash
+sudo tee /etc/apt/apt.conf.d/52unattended-upgrades-local << 'EOF'
+Unattended-Upgrade::Origins-Pattern {
+  "origin=Raspberry Pi Foundation,codename=${distro_codename},label=Raspberry Pi Foundation";
+  "origin=Debian,codename=${distro_codename}-updates,label=Debian";
+};
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "now";
+Unattended-Upgrade::Automatic-Reboot-WithUsers "true";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Mail "you@example.com";
+Unattended-Upgrade::MailReport "on-change";
+EOF
+```
+`WithUsers` is needed because the kiosk is always logged in on the screen. Check the allowed origins (a dry run; installs nothing):
+```bash
+sudo unattended-upgrade --dry-run -d 2>&1 | grep -A1 "Allowed origins"
+```
+The list must include `Raspberry Pi Foundation` and `trixie-updates`. On the Pi Zero the dry run keeps going for 15 minutes or more after printing this (state `D`, waiting on the SD card, with the browser using most of the memory); Ctrl+C does nothing while it waits. Leave it to finish on its own, and do not type ahead while it runs.
+
+**5. Email reports** (optional; any mail account that allows SMTP, e.g. Gmail with an app password):
+```bash
+sudo apt install -y msmtp msmtp-mta bsd-mailx
+```
+`ls -l /usr/sbin/sendmail` should point to `../bin/msmtp`. Create `/etc/msmtprc` with `sudo nano /etc/msmtprc` (type the password only on the Pi, never in a script or chat):
+```
+defaults
+auth on
+tls on
+tls_trust_file /etc/ssl/certs/ca-certificates.crt
+syslog LOG_MAIL
+
+account mail
+host smtp.example.com
+port 587
+from you@example.com
+user you@example.com
+password YOUR_APP_PASSWORD
+
+account default : mail
+```
+```bash
+sudo chmod 600 /etc/msmtprc
+```
+```bash
+sudo chown root:root /etc/msmtprc
+```
+Put your address in the update settings, then send a test:
+```bash
+sudo sed -i 's/you@example.com/YOUR_ADDRESS/' /etc/apt/apt.conf.d/52unattended-upgrades-local
+```
+```bash
+echo "Test email from Pi-Weather" | sudo mail -s "Pi-Weather test" YOUR_ADDRESS
+```
+`sudo journalctl -t msmtp -n 10 --no-pager` should show `smtpstatus=250` and `exitcode=EX_OK`.
+
+Check the morning run:
+```bash
+journalctl -u apt-daily-upgrade --since today --no-pager | grep -E "Starting|Finished"
+sudo tail -5 /var/log/unattended-upgrades/unattended-upgrades.log
+```
+Undo: `sudo apt remove unattended-upgrades` (the night-time timers stay).
 
 ### Kiosk Display
 Reload the kiosk page (picks up a new page after `git pull`):
@@ -533,6 +634,12 @@ print(len(feats), "alert(s) in the last 24 hours")
 EOF
 ```
 While an alert is active the Pi checks the NWS every minute; with none it checks every 5 minutes.
+
+Failed checks per day (the last list is kept and the next check tries again; 500/502/503 answers come from the NWS itself):
+```bash
+journalctl -u pi-weather --since "-7 days" --no-pager | grep "NWS alerts fetch failed" | awk '{print $1,$2}' | uniq -c
+```
+Dec 9–16, 2026: 1, 6, 11, 29, 27, 24, 17, then 7 by 2 PM on Dec 16, with nothing changed on the Pi: rising and falling on the NWS side. Worth a look only if it climbs and stays up; mostly timeouts with few 5xx answers would point at the Pi's network instead.
 
 ### Air Quality (AQI)
 The reading the Pi has now, the same as the badge (`null` = no AirNow key saved):
@@ -693,7 +800,7 @@ Read-only, refreshed every 5 seconds while open:
 - IP address and Wi-Fi signal
 - Logged-in users
 - Weather API calls used this hour and today
-- Updates waiting: Pi system packages (with how many are security updates) and newer versions of this app on GitHub. Display only; nothing is installed. The Pi count is refreshed when the package list changes, but only from 3:30 to 6 AM (right after the 3:02 AM browser restart, when apt takes about 10 seconds; in the afternoon it can take minutes). The first count after an install is the one exception. A failed count is not retried every 10 minutes: the line shows the reason and "next count 3:30 AM". The last count is saved in `update-status.json`, so a server restart does not start a new one. GitHub is checked every 6 hours
+- Updates waiting: Pi system packages (with how many are security updates) and newer versions of this app on GitHub. Display only; the app installs nothing (Pi updates install themselves at about 5 AM, see [Automatic Pi Updates](#automatic-pi-updates)). The Pi count is refreshed when the package list changes, but only from 3:30 to 6 AM (right after the 3:02 AM browser restart, when apt takes about 10 seconds; in the afternoon it can take minutes). The first count after an install is the one exception. A failed count is not retried every 10 minutes: the line shows the reason and "next count 3:30 AM". The last count is saved in `update-status.json`, so a server restart does not start a new one. GitHub is checked every 6 hours
 
 ---
 
@@ -736,9 +843,12 @@ sudo systemctl restart pi-weather   # if anything under server/ changed
 sudo reboot                         # if the page (client/dist) changed
 ```
 
-Pi system updates, when the info screen shows some waiting:
+Pi system updates install themselves every morning at about 5 AM (see [Automatic Pi Updates](#automatic-pi-updates)). To install by hand, one at a time (`full-upgrade` already does everything `upgrade` does):
 ```bash
-sudo apt update && sudo apt full-upgrade
+sudo apt update
+```
+```bash
+sudo apt full-upgrade
 ```
 
 > **Note:** `git pull` never touches `settings.json`, `settings-auth.json` or `weather-cache.json`. They are listed in `.gitignore`.
