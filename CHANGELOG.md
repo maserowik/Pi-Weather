@@ -12,6 +12,21 @@ Versions 3.23.0 to 3.26.0. The Pi emails a daily health report at a time set in 
 
 ---
 
+### Pi Setup (msmtp, sudo, cron)
+
+#### Changes
+
+**1. Mail for Local Users Reaches the Owner**
+
+- The new info screen block showed 1 failed send today. Cause: at 8:30:23 `sudo` mailed `root` about the `sudo -n` check that failed before the sudoers rule was installed; Verizon refused `root` as an address (`553`). Before msmtp, such mail went nowhere.
+- `/etc/aliases` (`root:` and `default:` to the owner) with `aliases /etc/aliases` in `/etc/msmtprc`: the address was then right, but Verizon still refused the message (`554 6.6.0`).
+- Tested header by header: `To: root` refused, a real `To:` accepted; then `From: root` refused (`550 Mailbox unavailable`), no `From:` accepted.
+- Fixed at the source: `/etc/sudoers.d/mailto` (`Defaults mailto=...`, checked with `visudo -cf` before installing) and `MAILTO=` as the first crontab line (backup `~/crontab.backup`, the other three lines unchanged). And `set_from_header on` in `/etc/msmtprc`, so msmtp always writes the account address as the sender; the app's emails already used it.
+- Checked: the `From: root` test then sent (9:47, `250`); a failed `sudo -n` sent its notice to the owner (9:48, `250`, `EX_OK`).
+- README: these steps added to the email setup, with placeholder addresses.
+
+---
+
 ### Page and Server (InfoScreen, mailStatus, systemInfo, info.sh) — 3.26.0
 
 #### Changes

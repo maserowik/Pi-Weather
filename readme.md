@@ -532,6 +532,8 @@ auth on
 tls on
 tls_trust_file /etc/ssl/certs/ca-certificates.crt
 syslog LOG_MAIL
+aliases /etc/aliases
+set_from_header on
 
 account mail
 host smtp.example.com
@@ -556,6 +558,31 @@ sudo sed -i 's/you@example.com/YOUR_ADDRESS/' /etc/apt/apt.conf.d/52unattended-u
 echo "Test email from Pi-Weather" | sudo mail -s "Pi-Weather test" YOUR_ADDRESS
 ```
 `sudo journalctl -t msmtp -n 10 --no-pager` should show `smtpstatus=250` and `exitcode=EX_OK`.
+
+**Mail for local users (sudo, cron).** Once msmtp is the Pi's mailer, `sudo` emails `root` after a failed password and `cron` emails `weather` when a job prints something. Some providers refuse those as they are: Verizon (Yahoo mail servers) refused `To: root` (`554 6.6.0`) and `From: root` (`550 Mailbox unavailable`), measured Dec 17, 2026. The two lines in the `defaults` part of `/etc/msmtprc` above handle the sending side: `aliases` delivers mail for local names to you, and `set_from_header on` always writes your account address as the sender (the app's emails already use it, so they do not change). Then point sudo and cron at your address, one block at a time:
+```bash
+printf 'root: you@example.com\ndefault: you@example.com\n' | sudo tee /etc/aliases
+```
+```bash
+printf 'Defaults mailto="you@example.com"\n' > /tmp/mailto.sudoers
+```
+```bash
+sudo visudo -cf /tmp/mailto.sudoers
+```
+```bash
+sudo install -m 440 -o root -g root /tmp/mailto.sudoers /etc/sudoers.d/mailto
+```
+```bash
+sudo visudo -c
+```
+Add `MAILTO=` as the first line of the crontab (a backup is kept; `crontab ~/crontab.backup` restores it):
+```bash
+crontab -l > ~/crontab.backup && (echo 'MAILTO=you@example.com'; grep -v '^MAILTO=' ~/crontab.backup) | crontab - && crontab -l
+```
+Check: this makes sudo send its notice (it must end in `exitcode=EX_OK`, and the email arrives):
+```bash
+sudo -k; sudo -n true; sleep 5; journalctl -t msmtp -n 1 --no-pager -o short-iso | grep -o "recipients=[^ ]*\|smtpstatus=[0-9]*\|exitcode=[A-Z_]*"
+```
 
 **6. Let the weather app send email and change these settings** (for Settings → **EMAIL & UPDATES**, version 3.23.0 and later). From `~/pi-weather-station`, one block at a time.
 
