@@ -632,11 +632,25 @@ function lastUpdate() {
   return newest;
 }
 
+/** Home's temperature trend (latest, today's low/high so far), or null */
+async function homeTrend() {
+  const home = await getHome();
+  const entry = home && state.entries[keyFor(home.lat, home.lon)];
+  return entry ? tempTrend(entry) : null;
+}
+
+/** Alerts in force at home now: [{ event, onset, ends }] (for the day record) */
+function activeAlertNames() {
+  return activeAlerts().map((a) => ({ event: a.event, onset: a.onset || null, ends: a.ends || null }));
+}
+
 module.exports = {
   start,
   getWeather,
   getAlerts,
   getBudget,
   lastUpdate,
+  homeTrend,
+  activeAlertNames,
   tempTrend, // for tests
 };

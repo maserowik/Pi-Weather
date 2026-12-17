@@ -17,6 +17,11 @@ screenshot-status.json
 screenshot-status.json.tmp
 screenshot-latest.jpg
 screenshot-latest.jpg.tmp.jpg
+weather-history.json
+weather-history.json.tmp
+problem-status.json
+problem-status.json.tmp
+weekly-report.json
 
 # local backups
 *.bak

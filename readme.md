@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.27.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.28.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -300,6 +300,8 @@ Settings → **EMAIL & UPDATES** (a button at the bottom of the settings page, b
 - **Daily health email:** Off or On, and the time in half-hour steps (see [Daily Health Email](#daily-health-email))
 - **Pi update email:** Off, When installed, or Every run (each 5 AM run, even when there is nothing to install)
 - **Automatic Pi updates (5 AM)** and **Reboot after an update that needs it:** On or Off
+- **Problem emails:** On or Off (see [Problem Emails](#problem-emails))
+- **Weekly summary:** Off or a day of the week, at the daily report's time (see [Weekly Summary](#weekly-summary)); **Weekly test** sends it now
 - **Send test email** and **Save**; above them, whether sending is ready and when the last daily report went out (or why the last try failed)
 
 These are stored on the Pi, not in the browser: the address and time in `mail-settings.json` (private, git-ignored), the update settings in the Pi's own apt files, changed through a small root helper. Both need the one-time setup in [Automatic Pi Updates](#automatic-pi-updates), step 6. Until then the update choices are shown read-only and the test button is off, with the reason on the page.
@@ -907,6 +909,35 @@ The kinds come from the app's own `tick done (current, hourly)` log lines; a cal
 - Log: `journalctl -u pi-weather --no-pager | grep -E "\[report\]|\[mail\]"`
 - With **Add the latest screenshot** on (Settings → SCREENSHOTS), the email has a SCREENSHOT line and the picture attached: a fresh one when the report time is between 6 AM and 11 PM, otherwise the newest saved one with its time.
 
+### Problem Emails
+
+With Settings → EMAIL & UPDATES → **Problem emails** on, the Pi checks itself every 10 minutes and emails as soon as something goes wrong, instead of waiting for the next daily report:
+
+- **Lasting problems** get one email when they start and one ("OK again") when they clear: 75 °C or more; under-voltage or throttling now; under 50 MB of memory available; the disk 90% full; no weather update for 30 minutes (not in the first 20 minutes after a start); the day's weather calls used up.
+- **One-off events** get one email each: a new "since boot" throttling flag; the weather app crashed and was restarted; an out-of-memory kill; an error in the automatic update run; an email that failed.
+- A problem that lasts is not repeated (the daily report still lists it). Several at once come in one email.
+- Only cheap readings (the info screen's data, systemctl, the kernel log since boot, the last update run), not the 24-hour log. `problem-status.json` (private) remembers what was already told, so a restart does not repeat it; the very first check only notes what is there.
+- If sending fails, it tries again after an hour.
+- Log: `journalctl -u pi-weather --no-pager | grep "\[problem\]"`
+
+### Weekly Summary
+
+On the weekday chosen in Settings → EMAIL & UPDATES → **Weekly summary**, at the daily report's time, one email about the past 7 days:
+
+- **Weather (home):** the week's low and high and the days they came, each day's range in °F, worst AQI, and the NWS alerts in force, then the alerts with their days
+- **Pi and app:** reboots, app starts, problem emails sent, updates installed (by day)
+- **Weather calls:** the week's scheduled calls, the daily average (a full day is 316) and each day's count
+- **Email:** sent and failed
+
+It is built from one small record per day in `weather-history.json` (private, 14 days kept), so a reboot during the week loses nothing:
+
+- Every 10 minutes the app notes home's low and high so far, the worst AQI, the alerts in force and whether the Pi started that day, all from data it already has.
+- Just after midnight it closes the day with one read of that day's logs: scheduled calls by kind and app starts, msmtp's sends and failures, and packages from the update log.
+- A day when the app was not running at midnight shows "no record"; days before the first record show "not recorded yet". The first summaries cover only the days since this version was installed.
+- Temperatures are in °F with °C in brackets: the units setting is kept in each browser, not on the Pi.
+- **Weekly test** on the settings page sends this week's summary now (at most once every 30 seconds).
+- Log: `journalctl -u pi-weather --no-pager | grep -E "\[days\]|\[weekly\]"`
+
 ### Scheduled Screenshots
 
 Emails a picture of what the kiosk screen shows, as often as set in Settings → **SCREENSHOTS**.
@@ -943,7 +974,7 @@ Emails a picture of what the kiosk screen shows, as often as set in Settings →
 - **Server lock:** once a PIN is set, the Pi refuses every settings change that does not come from an unlocked keypad.
 - **PIN storage:** stored only as a salted hash (scrypt) in `settings-auth.json`, never in plain text.
 - **Hidden keys:** the Tomorrow.io, LocationIQ and AirNow keys are shown as dots and are never sent to a browser. Place-name lookups go through the Pi.
-- **Private files:** `settings.json`, `settings-auth.json`, `weather-cache.json`, `mail-settings.json`, `health-report.json`, `screenshot-settings.json`, `screenshot-status.json` and `screenshot-latest.jpg` are readable only by the user running the app.
+- **Private files:** `settings.json`, `settings-auth.json`, `weather-cache.json`, `mail-settings.json`, `health-report.json`, `screenshot-settings.json`, `screenshot-status.json`, `screenshot-latest.jpg`, `weather-history.json`, `problem-status.json` and `weekly-report.json` are readable only by the user running the app.
 - **Email password:** `/etc/msmtprc` is readable by root and the weather user only (`640 root:weather`), so the app can send its daily report. The Settings pages never show it.
 - **Update settings:** the weather user may run one root script without a password, `/usr/local/sbin/pi-weather-updates`, which only switches the automatic-update settings and checks every value. `sudo` still asks for the password for everything else.
 
@@ -1104,7 +1135,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.27.0
+**Version:** 3.28.0
 
 ---
 

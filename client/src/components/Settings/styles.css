@@ -218,6 +218,11 @@
   display: flex;
   gap: 10px;
 }
+/* weekday buttons: as wide as their text (padding and border come on top of min-width) */
+.compact-toggle > .button {
+  min-width: 0;
+  padding: 0 6px;
+}
 .shot-times {
   margin-top: 8px;
   font-size: 13px;

@@ -8,7 +8,40 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.23.0 to 3.27.0. The Pi emails a daily health report at a time set in Settings, and the automatic-update settings can be changed from Settings too. In 3.24.0 both emails can go to up to 5 addresses. In 3.25.0 the Pi can email a screenshot of the kiosk screen every few hours, and add the latest one to the daily report. In 3.26.0 the info screen and /status show whether email is active and the last send. In 3.27.0 the daily report gets a throttling line, the API calls by kind, and an email section. Also confirmed this morning: the first automatic update run worked (5:05:51–5:06:21 AM, 30 seconds, all five origins, nothing to install, no reboot, no email as expected).
+Versions 3.23.0 to 3.28.0. The Pi emails a daily health report at a time set in Settings, and the automatic-update settings can be changed from Settings too. In 3.24.0 both emails can go to up to 5 addresses. In 3.25.0 the Pi can email a screenshot of the kiosk screen every few hours, and add the latest one to the daily report. In 3.26.0 the info screen and /status show whether email is active and the last send. In 3.27.0 the daily report gets a throttling line, the API calls by kind, and an email section. In 3.28.0 the Pi emails a problem as soon as it starts (and when it clears), and a weekly summary. Also confirmed this morning: the first automatic update run worked (5:05:51–5:06:21 AM, 30 seconds, all five origins, nothing to install, no reboot, no email as expected).
+
+---
+
+### Page and Server (problemAlerts, dayLog, weeklyReport, MailPage, mailSettings) — 3.28.0
+
+#### Changes
+
+**1. Problem Emails**
+
+- New `server/problemAlerts.js`: a check every 10 minutes using only cheap readings. Lasting problems (75 °C, throttling now, under 50 MB free, disk 90%, weather 30 min old, the day's calls used up) get one email when they start and one when they clear; one-off events (a new since-boot throttling flag, a crash restart, an out-of-memory kill, an update-run error, a failed email) one each. Several at once in one email. `problem-status.json` remembers what was told; the first check only notes the counters. A failed send is tried again after an hour.
+
+**2. Weekly Summary**
+
+- New `server/dayLog.js`: one record per day in `weather-history.json` (14 kept). Samples every 10 minutes what the app already has (home's low and high so far, worst AQI, alerts in force, a start that day); closes the day just after midnight with one read of that day's app log, msmtp's log and the update log. Saved after every sample, so restarts and reboots keep it. Not relying on the week-long system log: it only reaches back to the last boot, and automatic updates can now reboot.
+- New `server/weeklyReport.js`: on the chosen weekday at the daily report's time, the week's weather (°F with °C), alerts, reboots, app starts, problem emails, updates, scheduled calls by day, and emails. Missing days say why.
+
+**3. Settings**
+
+- EMAIL & UPDATES gets Problem emails (On/Off) and Weekly summary (Off, SU to SA), and a Weekly test button. Stored in `mail-settings.json`; an older page that does not send them keeps what is saved.
+- `weatherCache` gives `homeTrend()` and `activeAlertNames()` (no extra calls); `healthReport` exports `lastUpdateRun()`.
+
+#### Bug Fixes
+
+- The weekday row ran 50 px past the settings panel during testing: a minimum width is measured inside the padding and border. The weekday buttons now size to their text; the other ON/OFF rows keep their width.
+
+#### Testing
+
+- Before building: on the Pi the system log reached back to the Dec 9 boot (5 MB) and held 2015 ticks, 6 new alerts and 22 starts for the past 7 days.
+- Settings: saved and read back; an old page body keeps them; a bad weekday and turning them on without an address refused.
+- Problem emails: throttling (0x50005) gave one email with the problem and the new since-boot flags; two more checks while it lasted sent nothing; clearing it sent "OK again"; a failed email gave one email; each counted in the day record; a restart sent nothing again.
+- Day close: the day in progress closed with its low and high, alert, worst AQI, 288/24/4 calls and emails; journalctl asked for exactly midnight to midnight, including Dec 31 to Jan 1.
+- Weekly summary from a seeded week with one missing day: low 31°F (-1.1 °C → 30.9 °F) on the right day, alerts with their days, a reboot and its update, 1855 calls = 5 × 316 + 275 (average 309), 28 sent and 1 failed; days before the first record say "not recorded yet".
+- Page at 1024 × 600: both Settings pages fit; no page errors.
 
 ---
 

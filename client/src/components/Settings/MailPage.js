@@ -10,6 +10,17 @@ const UPDATE_MAIL = [
   ["always", "EVERY RUN"],
 ];
 
+const WEEKLY = [
+  [null, "OFF"],
+  [0, "SU"],
+  [1, "MO"],
+  [2, "TU"],
+  [3, "WE"],
+  [4, "TH"],
+  [5, "FR"],
+  [6, "SA"],
+];
+
 /** "07:30" <-> slider step 0-47 (half hours) */
 const timeToStep = (t) => {
   const [h, m] = String(t || "07:00").split(":").map(Number);
@@ -38,8 +49,12 @@ const errText = (e, fallback) => {
 /**
  * One row of choice buttons
  */
-const Choice = ({ options, val, cb, disabled }) => (
-  <div className={`${styles.toggleContainer} ${styles.wideToggle} ${disabled ? styles.disabled : ""}`}>
+const Choice = ({ options, val, cb, disabled, compact }) => (
+  <div
+    className={`${styles.toggleContainer} ${styles.wideToggle} ${compact ? styles.compactToggle : ""} ${
+      disabled ? styles.disabled : ""
+    }`}
+  >
     {options.map(([v, label]) => (
       <div
         key={String(v)}
@@ -57,6 +72,7 @@ Choice.propTypes = {
   val: PropTypes.any,
   cb: PropTypes.func.isRequired,
   disabled: PropTypes.bool,
+  compact: PropTypes.bool,
 };
 
 /**
@@ -74,6 +90,8 @@ const MailPage = ({ onBack }) => {
   const [auto, setAuto] = useState(true);
   const [reboot, setReboot] = useState(true);
   const [mail, setMail] = useState("off");
+  const [problems, setProblems] = useState(false);
+  const [weekly, setWeekly] = useState(null);
   const [message, setMessage] = useState("Loading...");
   const [busy, setBusy] = useState(false);
 
@@ -85,6 +103,8 @@ const MailPage = ({ onBack }) => {
     setAuto(Boolean(d.updates && d.updates.auto));
     setReboot(Boolean(d.updates && d.updates.reboot));
     setMail((d.updates && d.updates.mail) || "off");
+    setProblems(Boolean(d.problems));
+    setWeekly(d.weekly === undefined ? null : d.weekly);
   };
 
   useEffect(() => {
@@ -108,7 +128,7 @@ const MailPage = ({ onBack }) => {
     axios
       .put(
         "/mail-settings",
-        { email, report: { enabled: reportOn, time }, updates: { auto, reboot, mail } },
+        { email, report: { enabled: reportOn, time }, updates: { auto, reboot, mail }, problems, weekly },
         { headers }
       )
       .then((res) => {
@@ -135,6 +155,17 @@ const MailPage = ({ onBack }) => {
         setLoaded((d) => (d ? { ...d, lastReport: { ...d.lastReport, lastError: null, lastErrorAt: null } } : d));
       })
       .catch((e) => setMessage(`Test email failed: ${errText(e, "no answer from the Pi")}`))
+      .then(() => setBusy(false));
+  };
+
+  const weeklyTest = () => {
+    if (busy) return;
+    setBusy(true);
+    setMessage("Sending this week's summary...");
+    axios
+      .post("/mail-settings/weekly-test", { email }, { headers, timeout: 90000 })
+      .then(() => setMessage("Weekly summary sent. Check your inbox."))
+      .catch((e) => setMessage(`Weekly summary failed: ${errText(e, "no answer from the Pi")}`))
       .then(() => setBusy(false));
   };
 
@@ -219,6 +250,24 @@ const MailPage = ({ onBack }) => {
         </div>
       </div>
 
+      <div className={`${styles.sliderPair} ${styles.settingsItem}`}>
+        <div className={styles.sliderCol}>
+          <div className={styles.label}>PROBLEM EMAILS (start and clear)</div>
+          <Choice
+            options={[
+              [true, "ON"],
+              [false, "OFF"],
+            ]}
+            val={problems}
+            cb={setProblems}
+          />
+        </div>
+        <div className={styles.sliderCol}>
+          <div className={styles.label}>WEEKLY SUMMARY (at the report time)</div>
+          <Choice options={WEEKLY} val={weekly} cb={setWeekly} compact />
+        </div>
+      </div>
+
       <div className={styles.mailStatus}>
         <div>
           Sending email: {loaded ? (emailReady ? "ready" : `not ready (${loaded.emailStatus.reason})`) : "..."}
@@ -230,6 +279,9 @@ const MailPage = ({ onBack }) => {
             ? ` · last try failed ${when(last.lastErrorAt)}: ${last.lastError}`
             : ""}
         </div>
+        {loaded && loaded.lastWeekly && loaded.lastWeekly.lastSentAt ? (
+          <div>Last weekly summary: {when(loaded.lastWeekly.lastSentAt)}</div>
+        ) : null}
         <div className={styles.mailMessage}>{message}</div>
       </div>
 
@@ -243,6 +295,12 @@ const MailPage = ({ onBack }) => {
             onClick={() => emailReady && test()}
           >
             SEND TEST EMAIL
+          </div>
+          <div
+            className={`${styles.button} ${styles.textButton} ${cursor} ${busy || !emailReady ? styles.disabled : ""}`}
+            onClick={() => emailReady && weeklyTest()}
+          >
+            WEEKLY TEST
           </div>
           <div
             className={`${styles.button} ${styles.textButton} ${cursor} ${busy || !loaded ? styles.disabled : ""}`}

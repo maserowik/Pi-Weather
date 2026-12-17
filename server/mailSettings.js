@@ -83,6 +83,8 @@ function readSettings() {
       enabled: r.enabled === true,
       time: TIME_RE.test(r.time || "") ? r.time : DEFAULTS.report.time,
     },
+    problems: s.problems === true,
+    weekly: Number.isInteger(s.weekly) && s.weekly >= 0 && s.weekly <= 6 ? s.weekly : null,
   };
 }
 
@@ -170,6 +172,9 @@ async function state() {
   return {
     email: s.email,
     report: s.report,
+    problems: s.problems,
+    weekly: s.weekly,
+    lastWeekly: require("./weeklyReport").getStatus(), // eslint-disable-line global-require
     updates: readUpdateSettings(),
     emailStatus: emailStatus(),
     helperStatus: helper,
@@ -207,11 +212,21 @@ async function putMailSettings(req, res) {
   if (typeof u.auto !== "boolean" || typeof u.reboot !== "boolean" || !MAIL_MODES.includes(u.mail)) {
     return res.status(400).json({ message: "Update settings are incomplete" });
   }
-  if (!email && (r.enabled || u.mail !== "off")) {
+  // optional, so an older page that does not send them keeps what is saved
+  const saved = readSettings();
+  const problems = typeof b.problems === "boolean" ? b.problems : saved.problems;
+  let weekly = saved.weekly;
+  if (b.weekly !== undefined) {
+    if (b.weekly !== null && !(Number.isInteger(b.weekly) && b.weekly >= 0 && b.weekly <= 6)) {
+      return res.status(400).json({ message: "Weekly summary: off or a day of the week" });
+    }
+    weekly = b.weekly;
+  }
+  if (!email && (r.enabled || u.mail !== "off" || problems || weekly !== null)) {
     return res.status(400).json({ message: "Enter an email address first" });
   }
 
-  writeSettings({ email, report: { enabled: r.enabled, time: r.time } });
+  writeSettings({ email, report: { enabled: r.enabled, time: r.time }, problems, weekly });
 
   const cur = readUpdateSettings();
   const wantAddress = u.mail === "off" ? "" : list.join(",");
@@ -238,6 +253,8 @@ async function putMailSettings(req, res) {
   }
   log(
     `settings saved: daily report ${r.enabled ? `on at ${r.time}` : "off"}; ` +
+      `problem emails ${problems ? "on" : "off"}; ` +
+      `weekly summary ${weekly === null ? "off" : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][weekly]}; ` +
       (changed
         ? updatesSaved
           ? `updates ${u.auto ? "on" : "off"}, reboot ${u.reboot ? "on" : "off"}, update email ${u.mail}`

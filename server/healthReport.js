@@ -558,4 +558,4 @@ function start() {
   setTimeout(tick, 30 * 1000); // after a restart: catch up if within the window
 }
 
-module.exports = { start, getStatus, sendTest, gather, build, _test: { tick, dayKey, LIMITS, apiCallsFromLog } };
+module.exports = { start, getStatus, sendTest, gather, build, lastUpdateRun, _test: { tick, dayKey, LIMITS, apiCallsFromLog } };
