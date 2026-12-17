@@ -13,6 +13,7 @@ import PinPad from "~/components/PinPad";
 import { RADAR_OPACITY_STEP } from "~/services/radar";
 import { ALERT_PULSE_STEPS } from "~/services/alertPulse";
 import MailPage from "./MailPage";
+import ScreenshotPage from "./ScreenshotPage";
 
 /**
  * Settings page
@@ -42,7 +43,7 @@ const Settings = () => {
   const [airNowKey, setAirNowKey] = useState(null);
   const [lat, setLat] = useState(null);
   const [lon, setLon] = useState(null);
-  const [page, setPage] = useState("main"); // "main" or "mail"
+  const [page, setPage] = useState("main"); // "main", "mail" or "shots"
 
   const [currentMapsKey, setCurrentMapsKey] = useState(null);
   const [currentWeatherKey, setCurrentWeatherKey] = useState(null);
@@ -106,7 +107,11 @@ const Settings = () => {
           />
         ) : null}
         <div className={styles.header}>
-          {page === "mail" ? "SETTINGS · EMAIL & UPDATES" : "SETTINGS"}
+          {page === "mail"
+            ? "SETTINGS · EMAIL & UPDATES"
+            : page === "shots"
+            ? "SETTINGS · SCREENSHOTS"
+            : "SETTINGS"}
         </div>
         <div
           className={styles.closeButton}
@@ -118,6 +123,8 @@ const Settings = () => {
         </div>
         {page === "mail" ? (
           <MailPage onBack={() => setPage("main")} />
+        ) : page === "shots" ? (
+          <ScreenshotPage onBack={() => setPage("main")} />
         ) : (
         <div className={styles.settingsContainer}>
           <ToggleButtons />
@@ -183,6 +190,16 @@ const Settings = () => {
                 onClick={() => setPage("mail")}
               >
                 EMAIL &amp; UPDATES
+              </div>
+            </div>
+            <div className={styles.saveButtonContainer}>
+              <div
+                className={`${styles.button} ${styles.textButton} ${
+                  !mouseHide ? styles.showMouse : ""
+                }`}
+                onClick={() => setPage("shots")}
+              >
+                SCREENSHOTS
               </div>
             </div>
             <div className={styles.saveButtonContainer}>

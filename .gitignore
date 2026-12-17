@@ -11,6 +11,12 @@ mail-settings.json
 mail-settings.json.tmp
 health-report.json
 health-report.json.tmp
+screenshot-settings.json
+screenshot-settings.json.tmp
+screenshot-status.json
+screenshot-status.json.tmp
+screenshot-latest.jpg
+screenshot-latest.jpg.tmp.jpg
 
 # local backups
 *.bak

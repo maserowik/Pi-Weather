@@ -14,8 +14,10 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { execFile, spawn } = require("child_process");
+const { execFile } = require("child_process");
 const mailSettings = require("./mailSettings");
+const mailer = require("./mailer");
+const screenshots = require("./screenshots");
 const systemInfo = require("./systemInfo");
 const weatherCache = require("./weatherCache");
 const earthquakes = require("./earthquakes");
@@ -378,50 +380,14 @@ function build(g) {
   return { subject, text: `${lines.join("\n")}\n`, problems };
 }
 
-// ---------- sending ----------
-function send(to, subject, text) {
-  return new Promise((resolve) => {
-    const list = mailSettings.parseList(to);
-    if (!list) return resolve({ ok: false, error: "no valid email address" });
-    const es = mailSettings.emailStatus();
-    if (!es.ready) return resolve({ ok: false, error: es.reason });
-    const msg =
-      `To: ${mailSettings.formatList(list)}\n` +
-      `Subject: ${subject}\n` +
-      "MIME-Version: 1.0\n" +
-      "Content-Type: text/plain; charset=UTF-8\n" +
-      "Content-Transfer-Encoding: 8bit\n\n" +
-      text;
-    let err = "";
-    let done = false;
-    const p = spawn(mailSettings.SENDMAIL, ["-t"], { stdio: ["pipe", "ignore", "pipe"] });
-    const timer = setTimeout(() => {
-      p.kill();
-      finish({ ok: false, error: "sendmail took over 60 s" });
-    }, 60000);
-    function finish(r) {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      resolve(r);
-    }
-    p.stderr.on("data", (d) => {
-      err += d;
-    });
-    p.on("error", (e) => finish({ ok: false, error: e.message }));
-    p.on("close", (code) =>
-      finish(code === 0 ? { ok: true, error: null } : { ok: false, error: (err.trim().split("\n").pop() || `exit ${code}`).slice(0, 200) })
-    );
-    p.stdin.on("error", () => null);
-    p.stdin.end(msg);
-  });
-}
-
+// ---------- sending (server/mailer.js) ----------
 async function sendReport(to, testing) {
   const g = await gather();
   const r = build(g);
   const subject = testing ? `Test - ${r.subject}` : r.subject;
-  const res = await send(to, subject, r.text);
+  const shot = await screenshots.forReport(g.now);
+  const text = shot.line ? r.text.replace("\nSent by ", `\nSCREENSHOT\n  ${shot.line}\n\nSent by `) : r.text;
+  const res = await mailer.send(to, subject, text, shot.attachment ? [shot.attachment] : []);
   return { ...res, summary: r.problems.length ? `${r.problems.length} item(s) need attention` : "All OK" };
 }
 

@@ -218,3 +218,8 @@
   display: flex;
   gap: 10px;
 }
+.shot-times {
+  margin-top: 8px;
+  font-size: 13px;
+  opacity: 0.85;
+}

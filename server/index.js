@@ -16,6 +16,7 @@ const airQuality = require("./airQuality");
 const earthquakes = require("./earthquakes");
 const mailSettings = require("./mailSettings");
 const healthReport = require("./healthReport");
+const screenshots = require("./screenshots");
 
 const {
   setSetting,
@@ -79,6 +80,10 @@ app.get("/reverse-geo", settingsAuth.reverseGeo);
 app.get("/mail-settings", requireUnlock, mailSettings.getMailSettings);
 app.put("/mail-settings", requireUnlock, mailSettings.putMailSettings);
 app.post("/mail-settings/test", requireUnlock, healthReport.sendTest);
+// Settings > SCREENSHOTS
+app.get("/screenshot-settings", requireUnlock, screenshots.getShotSettings);
+app.put("/screenshot-settings", requireUnlock, screenshots.putShotSettings);
+app.post("/screenshot-settings/now", requireUnlock, screenshots.sendNow);
 
 app.get("/geolocation", getCoords);
 app.get("/weather", weatherCache.getWeather);
@@ -115,4 +120,5 @@ updateCheck.start();
 airQuality.start();
 earthquakes.start();
 healthReport.start();
+screenshots.start();
 settingsAuth.makeFilesPrivate();

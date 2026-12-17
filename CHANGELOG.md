@@ -8,7 +8,35 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.23.0 and 3.24.0. The Pi emails a daily health report at a time set in Settings, and the automatic-update settings can be changed from Settings too. In 3.24.0 both emails can go to up to 5 addresses. Also confirmed this morning: the first automatic update run worked (5:05:51–5:06:21 AM, 30 seconds, all five origins, nothing to install, no reboot, no email as expected).
+Versions 3.23.0, 3.24.0 and 3.25.0. The Pi emails a daily health report at a time set in Settings, and the automatic-update settings can be changed from Settings too. In 3.24.0 both emails can go to up to 5 addresses. In 3.25.0 the Pi can email a screenshot of the kiosk screen every few hours, and add the latest one to the daily report. Also confirmed this morning: the first automatic update run worked (5:05:51–5:06:21 AM, 30 seconds, all five origins, nothing to install, no reboot, no email as expected).
+
+---
+
+### Page and Server (ScreenshotPage, screenshots, mailer, healthReport) — 3.25.0
+
+#### Changes
+
+**1. Scheduled Screenshots**
+
+- New Settings → SCREENSHOTS page (its own button next to EMAIL & UPDATES): email a screenshot every 1, 2, 3, 4, 6, 8 or 12 hours, or Off; add the latest one to the daily health email; Take & send now. Behind the PIN, like the other settings pages.
+- On the hour from 6 AM; none from 11 PM to 6 AM while the screen sleeps. Once per hour slot (`screenshot-status.json`), so a restart never sends it twice; a failed send is tried again after 5 minutes, within 15 minutes of the hour.
+- New `server/screenshots.js`: `scrot` as the weather user (same user as the screen, `DISPLAY=:0`), at `nice 10`, JPEG quality 80. Only the latest picture is kept (`screenshot-latest.jpg`, mode 600, git-ignored). Under 20 KB is marked as looking blank.
+
+**2. Daily Report With the Screenshot**
+
+- With that option on, the daily health email gets a SCREENSHOT line and the picture: a fresh one in screen hours, otherwise the newest saved one with its time.
+
+**3. One Mailer**
+
+- New `server/mailer.js` sends every email (plain text, or multipart/mixed with base64 attachments in 76-character lines). The daily health email now uses it too; its own send code was removed.
+
+#### Testing
+
+- Before building: on the Pi, `env -i DISPLAY=:0 XAUTHORITY=/home/weather/.Xauthority /usr/bin/scrot -o -q 80 /tmp/kiosk-test.jpg` wrote a 113,854-byte JPEG, so the service can take shots without sudo.
+- With a stand-in scrot: settings saved and refused correctly (missing field, 5 hours not a choice); every choice gives only hours from 6 AM to 10 PM. Take & send now: the email parsed with no defects, `To:` both addresses, the attached JPEG identical to the picture taken; a second one within 30 s refused.
+- Schedule at 9:11 AM with every 3 h: the 9 AM shot sent once; not again after a restart. Blank picture: marked in the email. scrot failing: the reason shown on the page and saved; the next good one clears it.
+- Daily report: SCREENSHOT line and the picture attached; at 11:30 PM the saved picture is used and no new shot is taken.
+- Page at 1024 × 600: main Settings (now HIDE MOUSE, EMAIL & UPDATES, SCREENSHOTS, SAVE) and the SCREENSHOTS page fit; Save, Take & send now, Back work; EMAIL & UPDATES still opens; no page errors.
 
 ---
 

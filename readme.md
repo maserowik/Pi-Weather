@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.24.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.25.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -304,6 +304,15 @@ Settings → **EMAIL & UPDATES** (a button at the bottom of the settings page, b
 
 These are stored on the Pi, not in the browser: the address and time in `mail-settings.json` (private, git-ignored), the update settings in the Pi's own apt files, changed through a small root helper. Both need the one-time setup in [Automatic Pi Updates](#automatic-pi-updates), step 6. Until then the update choices are shown read-only and the test button is off, with the reason on the page.
 
+### Screenshot Settings
+Settings → **SCREENSHOTS** (next to EMAIL & UPDATES, behind the same PIN):
+
+- **Email a screenshot of the kiosk screen every:** Off, 1, 2, 3, 4, 6, 8 or 12 hours. The page lists the times, e.g. every 3 hours: 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM
+- **Add the latest screenshot to the daily health email:** On or Off
+- **Take & send now** and **Save**; above them, where it is sent (the addresses from EMAIL & UPDATES) and when the last screenshot was taken and sent
+
+Stored on the Pi in `screenshot-settings.json` (private, git-ignored). See [Scheduled Screenshots](#scheduled-screenshots).
+
 ---
 
 ## Usage
@@ -368,6 +377,8 @@ Take a screenshot of what the touchscreen shows:
 DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority scrot -o /tmp/kiosk.png && ls -l /tmp/kiosk.png
 ```
 A normal screenshot is a few hundred KB. A file of only a few KB is a blank screen, usually because the page was still loading.
+
+Or by email, from any browser: Settings → **SCREENSHOTS** → **Take & send now** (see [Scheduled Screenshots](#scheduled-screenshots)).
 
 **PC (Windows PowerShell)** — copy it to Downloads and open it:
 ```powershell
@@ -855,6 +866,19 @@ Once a day, at the time set in Settings → **EMAIL & UPDATES**, the Pi emails a
 - **Send test email** sends the same report now, marked "Test" (at most once every 30 seconds).
 - Reads only: it changes nothing on the Pi. It reads the logs as the weather user (a member of the `adm` group).
 - Log: `journalctl -u pi-weather --no-pager | grep -E "\[report\]|\[mail\]"`
+- With **Add the latest screenshot** on (Settings → SCREENSHOTS), the email has a SCREENSHOT line and the picture attached: a fresh one when the report time is between 6 AM and 11 PM, otherwise the newest saved one with its time.
+
+### Scheduled Screenshots
+
+Emails a picture of what the kiosk screen shows, as often as set in Settings → **SCREENSHOTS**.
+
+- On the hour from 6 AM, every 1, 2, 3, 4, 6, 8 or 12 hours, and never from 11 PM to 6 AM while the screen sleeps. Every 3 hours: 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM.
+- One email per shot to the addresses from EMAIL & UPDATES, subject e.g. "Pi-Weather screen 9:00 AM", with a JPEG attached (about 110 KB on the kiosk). A picture under 20 KB is marked as looking blank (usually the page was loading).
+- Taken with `scrot` by the weather app itself (it runs as the same user as the screen), at low CPU priority; no sudo. `scrot` must be installed (see [Screenshot of the Kiosk Screen](#screenshot-of-the-kiosk-screen)).
+- Only the latest picture is kept on the Pi (`screenshot-latest.jpg`, private, git-ignored).
+- Once per hour slot: a restart never sends it twice (`screenshot-status.json`). A failed send is tried again 5 minutes later, within 15 minutes of the hour; after that the slot is skipped. The reason is shown on the settings page.
+- **Take & send now** sends one at any time (at most once every 30 seconds).
+- Log: `journalctl -u pi-weather --no-pager | grep "\[screen\]"`
 
 ---
 
@@ -880,7 +904,7 @@ Once a day, at the time set in Settings → **EMAIL & UPDATES**, the Pi emails a
 - **Server lock:** once a PIN is set, the Pi refuses every settings change that does not come from an unlocked keypad.
 - **PIN storage:** stored only as a salted hash (scrypt) in `settings-auth.json`, never in plain text.
 - **Hidden keys:** the Tomorrow.io, LocationIQ and AirNow keys are shown as dots and are never sent to a browser. Place-name lookups go through the Pi.
-- **Private files:** `settings.json`, `settings-auth.json`, `weather-cache.json`, `mail-settings.json` and `health-report.json` are readable only by the user running the app.
+- **Private files:** `settings.json`, `settings-auth.json`, `weather-cache.json`, `mail-settings.json`, `health-report.json`, `screenshot-settings.json`, `screenshot-status.json` and `screenshot-latest.jpg` are readable only by the user running the app.
 - **Email password:** `/etc/msmtprc` is readable by root and the weather user only (`640 root:weather`), so the app can send its daily report. The Settings pages never show it.
 - **Update settings:** the weather user may run one root script without a password, `/usr/local/sbin/pi-weather-updates`, which only switches the automatic-update settings and checks every value. `sudo` still asks for the password for everything else.
 
@@ -1041,7 +1065,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.24.0
+**Version:** 3.25.0
 
 ---
 

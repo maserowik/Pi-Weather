@@ -1,0 +1,272 @@
+/**
+ * Scheduled kiosk screenshots, emailed as JPEG pictures.
+ *
+ * - Settings > SCREENSHOTS: how often (off, or every 1, 2, 3, 4, 6, 8 or 12
+ *   hours) and whether the daily health email gets the latest one.
+ * - Shots are taken on the hour from 6 AM, and never from 11 PM to 6 AM while
+ *   the screen sleeps. Every 3 hours: 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM.
+ * - Taken with scrot as this user (the same user as the kiosk screen), at low
+ *   CPU priority; about 110 KB each. Only the latest one is kept on the Pi.
+ * - Sent to the email list from Settings > EMAIL & UPDATES.
+ */
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { execFile } = require("child_process");
+const mailSettings = require("./mailSettings");
+const mailer = require("./mailer");
+
+const APP_DIR = path.join(__dirname, "..");
+// the SHOT_* overrides are for tests only; unset on the Pi
+const SETTINGS_FILE = process.env.SHOT_SETTINGS_FILE || path.join(APP_DIR, "screenshot-settings.json");
+const STATUS_FILE = process.env.SHOT_STATUS_FILE || path.join(APP_DIR, "screenshot-status.json");
+const LATEST_FILE = process.env.SHOT_LATEST_FILE || path.join(APP_DIR, "screenshot-latest.jpg");
+const SCROT = process.env.SHOT_SCROT_CMD || "/usr/bin/scrot";
+const XAUTHORITY = process.env.SHOT_XAUTHORITY || path.join(os.homedir(), ".Xauthority");
+const TICK_MS = Number(process.env.SHOT_TICK_MS) || 60 * 1000;
+
+const EVERY_CHOICES = [0, 1, 2, 3, 4, 6, 8, 12]; // 0 = off
+const DAY_START_H = 6; // screen on (crontab: xset dpms force on)
+const DAY_END_H = 23; // screen asleep from 11 PM
+const SLOT_WINDOW_MIN = 15; // a missed hour is not sent later than this
+const RETRY_MS = 5 * 60 * 1000;
+const BLANK_BYTES = 20 * 1024; // a real screen is about 110 KB
+const NOW_GAP_MS = 30 * 1000;
+
+let status = null; // { lastSlot, lastShotAt, lastBytes, lastSentAt, lastError, lastErrorAt }
+let busy = false;
+let retryAt = 0;
+let lastNowAt = 0;
+
+function log(...args) {
+  console.log("[screen]", ...args);
+}
+
+function readJson(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeJson(file, data) {
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), { mode: 0o600 });
+  fs.renameSync(tmp, file);
+}
+
+function readSettings() {
+  const s = readJson(SETTINGS_FILE) || {};
+  return {
+    every: EVERY_CHOICES.includes(s.every) ? s.every : 0,
+    inReport: s.inReport === true,
+  };
+}
+
+function loadStatus() {
+  if (!status) status = readJson(STATUS_FILE) || {};
+  return status;
+}
+
+function saveStatus(patch) {
+  status = { ...loadStatus(), ...patch };
+  try {
+    writeJson(STATUS_FILE, status);
+  } catch (e) {
+    log(`could not save ${path.basename(STATUS_FILE)}: ${e.message}`);
+  }
+}
+
+/** Hours of the day a shot is due: from 6 AM every N hours, before 11 PM */
+function slotHours(every) {
+  const out = [];
+  if (!every) return out;
+  for (let h = DAY_START_H; h < DAY_END_H; h += every) out.push(h);
+  return out;
+}
+
+const pad = (n) => String(n).padStart(2, "0");
+const slotKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}`;
+const fmtTime = (d) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+function inDayHours(d) {
+  const h = d.getHours();
+  return h >= DAY_START_H && h < DAY_END_H;
+}
+
+/** Takes a screenshot into LATEST_FILE. Resolves { ok, bytes, at, blank, error } */
+function capture() {
+  return new Promise((resolve) => {
+    if (busy) return resolve({ ok: false, error: "a screenshot is already being taken" });
+    busy = true;
+    const tmp = `${LATEST_FILE}.tmp.jpg`;
+    const env = { DISPLAY: ":0", XAUTHORITY, PATH: "/usr/bin:/bin" };
+    execFile("nice", ["-n", "10", SCROT, "-o", "-q", "80", tmp], { env, timeout: 20000 }, (err, stdout, stderr) => {
+      busy = false;
+      if (err) {
+        const msg = String(stderr || err.message || "").trim().split("\n").pop().slice(0, 200);
+        return resolve({ ok: false, error: `screenshot failed: ${msg || "scrot error"}` });
+      }
+      try {
+        const bytes = fs.statSync(tmp).size;
+        fs.renameSync(tmp, LATEST_FILE);
+        fs.chmodSync(LATEST_FILE, 0o600);
+        const at = new Date();
+        saveStatus({ lastShotAt: at.toISOString(), lastBytes: bytes });
+        return resolve({ ok: true, bytes, at, blank: bytes < BLANK_BYTES, error: null });
+      } catch (e) {
+        return resolve({ ok: false, error: `screenshot failed: ${e.message}` });
+      }
+    });
+  });
+}
+
+/** The saved latest screenshot, or null */
+function latest() {
+  const st = loadStatus();
+  try {
+    const data = fs.readFileSync(LATEST_FILE);
+    return { data, at: st.lastShotAt ? new Date(st.lastShotAt) : fs.statSync(LATEST_FILE).mtime };
+  } catch (e) {
+    return null;
+  }
+}
+
+function attachmentFor(shot) {
+  const d = shot.at;
+  const name = `kiosk-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.jpg`;
+  return { filename: name, contentType: "image/jpeg", data: shot.data };
+}
+
+/**
+ * For the daily health email: a fresh shot in screen hours, otherwise the
+ * newest saved one. Resolves { attachment, line } (attachment may be null).
+ */
+async function forReport(now) {
+  if (!readSettings().inReport) return { attachment: null, line: null };
+  if (inDayHours(now)) {
+    const c = await capture();
+    if (!c.ok) log(c.error);
+  }
+  const shot = latest();
+  if (!shot) return { attachment: null, line: "not available (no screenshot taken yet)" };
+  const age = Math.round((now - shot.at) / 60000);
+  const blank = shot.data.length < BLANK_BYTES ? ", looks blank (page loading?)" : "";
+  return {
+    attachment: attachmentFor(shot),
+    line: `attached, taken ${fmtTime(shot.at)}${age > 5 ? ` (${age} min ago)` : ""}${blank}`,
+  };
+}
+
+/** Take one and email it. Resolves { ok, error, bytes } */
+async function shootAndSend(reason) {
+  const to = mailSettings.readSettings().email;
+  if (!to) return { ok: false, error: "no email address: set it on Settings > EMAIL & UPDATES" };
+  const c = await capture();
+  if (!c.ok) {
+    saveStatus({ lastError: c.error, lastErrorAt: new Date().toISOString() });
+    return { ok: false, error: c.error };
+  }
+  const shot = latest();
+  const when = fmtTime(c.at);
+  const text =
+    `Pi-Weather kiosk screen at ${when} (${reason}).\n` +
+    `Picture: ${Math.round(c.bytes / 1024)} KB` +
+    `${c.blank ? " - looks blank: the page may have been loading" : ""}.\n\n` +
+    `Sent by ${os.hostname()}. Change how often or turn it off: Settings > SCREENSHOTS.\n`;
+  const r = await mailer.send(to, `Pi-Weather screen ${when}`, text, [attachmentFor(shot)]);
+  if (r.ok) saveStatus({ lastSentAt: new Date().toISOString(), lastError: null, lastErrorAt: null });
+  else saveStatus({ lastError: r.error, lastErrorAt: new Date().toISOString() });
+  return { ...r, bytes: c.bytes };
+}
+
+async function tick() {
+  const s = readSettings();
+  if (!s.every) return;
+  const now = new Date();
+  if (!slotHours(s.every).includes(now.getHours()) || now.getMinutes() >= SLOT_WINDOW_MIN) return;
+  const key = slotKey(now);
+  const st = loadStatus();
+  if (st.lastSlot === key || Date.now() < retryAt || busy) return;
+  const r = await shootAndSend(`every ${s.every} h`);
+  if (r.ok) {
+    saveStatus({ lastSlot: key });
+    retryAt = 0;
+    log(`screenshot sent (${Math.round(r.bytes / 1024)} KB)`);
+  } else {
+    retryAt = Date.now() + RETRY_MS;
+    log(`screenshot not sent: ${r.error}; trying again at ${fmtTime(new Date(retryAt))} if still within ${SLOT_WINDOW_MIN} min of the hour`);
+  }
+}
+
+function emailState() {
+  const m = mailSettings.readSettings();
+  return { to: m.email, emailStatus: mailSettings.emailStatus() };
+}
+
+function publicStatus() {
+  const st = loadStatus();
+  return {
+    lastShotAt: st.lastShotAt || null,
+    lastBytes: st.lastBytes || null,
+    lastSentAt: st.lastSentAt || null,
+    lastError: st.lastError || null,
+    lastErrorAt: st.lastErrorAt || null,
+  };
+}
+
+/** GET /screenshot-settings */
+function getShotSettings(req, res) {
+  res.set("Cache-Control", "no-store");
+  const s = readSettings();
+  res.status(200).json({ ...s, slots: slotHours(s.every), choices: EVERY_CHOICES, ...emailState(), status: publicStatus() });
+}
+
+/** PUT /screenshot-settings { every, inReport } */
+function putShotSettings(req, res) {
+  res.set("Cache-Control", "no-store");
+  const b = req.body || {};
+  if (!EVERY_CHOICES.includes(b.every) || typeof b.inReport !== "boolean") {
+    return res.status(400).json({ message: "Choose how often and whether to add it to the daily report" });
+  }
+  if ((b.every || b.inReport) && !mailSettings.readSettings().email) {
+    return res.status(400).json({ message: "Set an email address on EMAIL & UPDATES first" });
+  }
+  writeJson(SETTINGS_FILE, { every: b.every, inReport: b.inReport });
+  const hours = slotHours(b.every);
+  log(
+    `settings saved: ${b.every ? `every ${b.every} h (${hours.map((h) => fmtTime(new Date(2000, 0, 1, h))).join(", ")})` : "off"}; ` +
+      `daily report ${b.inReport ? "with" : "without"} screenshot`
+  );
+  const s = readSettings();
+  return res.status(200).json({ ...s, slots: hours, choices: EVERY_CHOICES, ...emailState(), status: publicStatus(), saved: true });
+}
+
+/** POST /screenshot-settings/now - take one and email it now */
+async function sendNow(req, res) {
+  res.set("Cache-Control", "no-store");
+  if (Date.now() - lastNowAt < NOW_GAP_MS) {
+    return res.status(429).json({ ok: false, error: "Wait 30 seconds between screenshots" });
+  }
+  lastNowAt = Date.now();
+  const r = await shootAndSend("sent from Settings");
+  log(r.ok ? `screenshot sent from Settings (${Math.round(r.bytes / 1024)} KB)` : `screenshot from Settings failed: ${r.error}`);
+  return res.status(r.ok ? 200 : 502).json({ ...r, status: publicStatus() });
+}
+
+function start() {
+  loadStatus();
+  setInterval(() => {
+    tick().catch((e) => log(`schedule error: ${e.message}`));
+  }, TICK_MS);
+}
+
+module.exports = {
+  start,
+  forReport,
+  getShotSettings,
+  putShotSettings,
+  sendNow,
+  _test: { slotHours, tick, readSettings, EVERY_CHOICES },
+};
