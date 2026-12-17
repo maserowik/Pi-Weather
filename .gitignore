@@ -22,6 +22,8 @@ weather-history.json.tmp
 problem-status.json
 problem-status.json.tmp
 weekly-report.json
+screen-settings.json
+screen-settings.json.tmp
 
 # local backups
 *.bak

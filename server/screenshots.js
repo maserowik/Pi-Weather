@@ -15,6 +15,7 @@ const path = require("path");
 const { execFile } = require("child_process");
 const mailSettings = require("./mailSettings");
 const mailer = require("./mailer");
+const screenPower = require("./screenPower");
 
 const APP_DIR = path.join(__dirname, "..");
 // the SHOT_* overrides are for tests only; unset on the Pi
@@ -26,8 +27,7 @@ const XAUTHORITY = process.env.SHOT_XAUTHORITY || path.join(os.homedir(), ".Xaut
 const TICK_MS = Number(process.env.SHOT_TICK_MS) || 60 * 1000;
 
 const EVERY_CHOICES = [0, 1, 2, 3, 4, 6, 8, 12]; // 0 = off
-const DAY_START_H = 6; // screen on (crontab: xset dpms force on)
-const DAY_END_H = 23; // screen asleep from 11 PM
+// screen hours: Settings > SCREEN (screenPower.js)
 const SLOT_WINDOW_MIN = 15; // a missed hour is not sent later than this
 const RETRY_MS = 5 * 60 * 1000;
 const BLANK_BYTES = 20 * 1024; // a real screen is about 110 KB
@@ -78,12 +78,9 @@ function saveStatus(patch) {
   }
 }
 
-/** Hours of the day a shot is due: from 6 AM every N hours, before 11 PM */
+/** Hours of the day a shot is due: every N hours while the screen is on */
 function slotHours(every) {
-  const out = [];
-  if (!every) return out;
-  for (let h = DAY_START_H; h < DAY_END_H; h += every) out.push(h);
-  return out;
+  return screenPower.shotHours(every);
 }
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -91,8 +88,17 @@ const slotKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getD
 const fmtTime = (d) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 function inDayHours(d) {
-  const h = d.getHours();
-  return h >= DAY_START_H && h < DAY_END_H;
+  return !screenPower.isOffTime(d);
+}
+
+/** For the page: the hours for every choice, and the screen times */
+function pageExtras() {
+  const sp = screenPower.readSettings();
+  const hoursByEvery = {};
+  EVERY_CHOICES.forEach((n) => {
+    hoursByEvery[n] = slotHours(n);
+  });
+  return { hoursByEvery, screen: sp };
 }
 
 /** Takes a screenshot into LATEST_FILE. Resolves { ok, bytes, at, blank, error } */
@@ -220,7 +226,7 @@ function publicStatus() {
 function getShotSettings(req, res) {
   res.set("Cache-Control", "no-store");
   const s = readSettings();
-  res.status(200).json({ ...s, slots: slotHours(s.every), choices: EVERY_CHOICES, ...emailState(), status: publicStatus() });
+  res.status(200).json({ ...s, slots: slotHours(s.every), choices: EVERY_CHOICES, ...pageExtras(), ...emailState(), status: publicStatus() });
 }
 
 /** PUT /screenshot-settings { every, inReport } */
@@ -240,7 +246,7 @@ function putShotSettings(req, res) {
       `daily report ${b.inReport ? "with" : "without"} screenshot`
   );
   const s = readSettings();
-  return res.status(200).json({ ...s, slots: hours, choices: EVERY_CHOICES, ...emailState(), status: publicStatus(), saved: true });
+  return res.status(200).json({ ...s, slots: hours, choices: EVERY_CHOICES, ...pageExtras(), ...emailState(), status: publicStatus(), saved: true });
 }
 
 /** POST /screenshot-settings/now - take one and email it now */

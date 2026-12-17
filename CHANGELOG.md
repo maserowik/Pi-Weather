@@ -8,7 +8,30 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Versions 3.23.0 to 3.28.0. The Pi emails a daily health report at a time set in Settings, and the automatic-update settings can be changed from Settings too. In 3.24.0 both emails can go to up to 5 addresses. In 3.25.0 the Pi can email a screenshot of the kiosk screen every few hours, and add the latest one to the daily report. In 3.26.0 the info screen and /status show whether email is active and the last send. In 3.27.0 the daily report gets a throttling line, the API calls by kind, and an email section. In 3.28.0 the Pi emails a problem as soon as it starts (and when it clears), and a weekly summary. Also confirmed this morning: the first automatic update run worked (5:05:51–5:06:21 AM, 30 seconds, all five origins, nothing to install, no reboot, no email as expected).
+Versions 3.23.0 to 3.29.0. The Pi emails a daily health report at a time set in Settings, and the automatic-update settings can be changed from Settings too. In 3.24.0 both emails can go to up to 5 addresses. In 3.25.0 the Pi can email a screenshot of the kiosk screen every few hours, and add the latest one to the daily report. In 3.26.0 the info screen and /status show whether email is active and the last send. In 3.27.0 the daily report gets a throttling line, the API calls by kind, and an email section. In 3.28.0 the Pi emails a problem as soon as it starts (and when it clears), and a weekly summary. In 3.29.0 the screen's off and on times are set in Settings instead of the crontab. Also confirmed this morning: the first automatic update run worked (5:05:51–5:06:21 AM, 30 seconds, all five origins, nothing to install, no reboot, no email as expected).
+
+---
+
+### Page and Server (ScreenPage, screenPower, screenshots) — 3.29.0
+
+#### Changes
+
+**1. Screen Off and On From Settings**
+
+- New Settings → SCREEN page: Schedule or Always on; off and on times in half-hour steps (may cross midnight; default 11:00 PM and 6:00 AM); Turn off now / Turn on now (until the next switch time).
+- New `server/screenPower.js` runs the same `xset` commands the crontab did, as the weather user on `:0` (no sudo). It checks once a minute but only acts at the switch times, so a tap at night is not undone; if the app starts inside the off hours it turns the screen off then (before, a night reboot left it on until 11 PM). Saving new times applies them at once if the screen should change.
+- The two crontab `xset` lines are no longer needed: the README shows how to remove them with a backup.
+
+**2. Screenshots Follow the Screen Hours**
+
+- The fixed 6 AM to 11 PM in `screenshots.js` is gone: shots run every N hours from the on time while the screen is on (Always on: from 6 AM round the clock), and the SCREENSHOTS page lists the times worked out on the Pi. With the default hours nothing changes (every 1 to 12 hours: the same hours as before).
+
+#### Testing
+
+- Before building: on the Pi, `env -i DISPLAY=:0 XAUTHORITY=/home/weather/.Xauthority /usr/bin/xset q` worked (DPMS block, "Disabled" in the day, "Off: 120" from the night command).
+- With a stand-in xset recording each call: nothing at a start in the on hours or between switch times; at the off time `+dpms`, `dpms 0 0 120`, `dpms force off`; at the on time `dpms force on`, `-dpms`; Always on never switched off; a fresh start inside the off hours switched it off. 22:59 on, 23:00 off, 05:59 off, 06:00 on.
+- Settings: times not on the half hour, an unknown mode and equal times refused; off 8 PM / on 7:30 AM moved screenshots every 3 h to 8, 11, 14, 17 and the SCREENSHOTS page got them; saving right after a start in the on hours touched nothing. Turn off/on now worked; an xset failure showed its reason on the page (HTTP 502).
+- Page at 1024 × 600: the main Settings row (HIDE MOUSE, EMAIL & UPDATES, SCREENSHOTS, SCREEN, SAVE) and the SCREEN page fit; no page errors.
 
 ---
 

@@ -20,6 +20,7 @@ const screenshots = require("./screenshots");
 const dayLog = require("./dayLog");
 const problemAlerts = require("./problemAlerts");
 const weeklyReport = require("./weeklyReport");
+const screenPower = require("./screenPower");
 
 const {
   setSetting,
@@ -88,6 +89,10 @@ app.post("/mail-settings/weekly-test", requireUnlock, weeklyReport.sendTest);
 app.get("/screenshot-settings", requireUnlock, screenshots.getShotSettings);
 app.put("/screenshot-settings", requireUnlock, screenshots.putShotSettings);
 app.post("/screenshot-settings/now", requireUnlock, screenshots.sendNow);
+// Settings > SCREEN
+app.get("/screen-settings", requireUnlock, screenPower.getScreenSettings);
+app.put("/screen-settings", requireUnlock, screenPower.putScreenSettings);
+app.post("/screen-settings/now", requireUnlock, screenPower.screenNow);
 
 app.get("/geolocation", getCoords);
 app.get("/weather", weatherCache.getWeather);
@@ -128,4 +133,5 @@ screenshots.start();
 dayLog.start();
 problemAlerts.start();
 weeklyReport.start();
+screenPower.start();
 settingsAuth.makeFilesPrivate();

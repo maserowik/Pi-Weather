@@ -189,11 +189,11 @@ Restart the browser fully every night at 3:02 AM, which hands back memory a page
 ```bash
 2 3 * * * pkill -x surf
 ```
-Optional: put the screen to sleep at night (11 PM to 6 AM, backlight off). A tap wakes it; it goes dark again 2 minutes after the last touch. Add these two lines to the same crontab:
+The screen sleeps at night by itself (11 PM to 6 AM unless changed in Settings → **SCREEN**, see [Screen Settings](#screen-settings)). Since version 3.29.0 the app does this; no crontab lines are needed. If an older install has the two `xset` lines in its crontab, remove them (keep the 3:02 AM line and any `MAILTO=`), so the screen is not switched from two places:
 ```bash
-0 23 * * * DISPLAY=:0 XAUTHORITY=/home/weather/.Xauthority sh -c 'xset +dpms; xset dpms 0 0 120; xset dpms force off'
-0 6 * * * DISPLAY=:0 XAUTHORITY=/home/weather/.Xauthority sh -c 'xset dpms force on; xset -dpms'
+crontab -l > ~/crontab.backup && grep -v 'xset' ~/crontab.backup | crontab - && crontab -l
 ```
+`crontab ~/crontab.backup` puts the old one back.
 Add to the end of `~/.bashrc`, so the display starts on the screen's console only:
 ```bash
 if [ -z "$DISPLAY" ] && [ "$(tty)" = "/dev/tty1" ]; then
@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.28.1 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.29.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -306,10 +306,20 @@ Settings → **EMAIL & UPDATES** (a button at the bottom of the settings page, b
 
 These are stored on the Pi, not in the browser: the address and time in `mail-settings.json` (private, git-ignored), the update settings in the Pi's own apt files, changed through a small root helper. Both need the one-time setup in [Automatic Pi Updates](#automatic-pi-updates), step 6. Until then the update choices are shown read-only and the test button is off, with the reason on the page.
 
+### Screen Settings
+Settings → **SCREEN** (next to SCREENSHOTS, behind the same PIN):
+
+- **Kiosk screen:** Schedule, or Always on
+- **Screen off at** and **Screen on at:** half-hour steps; may cross midnight (default 11:00 PM and 6:00 AM)
+- **Turn off now** and **Turn on now:** until the next switch time; the schedule then takes over again
+- Below: when the screen is off, and whether it is on or off now and why (or the reason it could not be switched)
+
+The app switches the screen itself with the same commands the crontab used (`xset +dpms; xset dpms 0 0 120; xset dpms force off` at night: a tap wakes it, dark again 2 minutes after the last touch; `xset dpms force on; xset -dpms` in the morning), as the weather user on display `:0`; no sudo. It checks once a minute but only acts at the switch times, so a tap at night is not undone; if the app starts inside the off hours (e.g. after a reboot at night), it turns the screen off then. Scheduled screenshots follow these hours. Stored on the Pi in `screen-settings.json` (private, git-ignored). Log: `journalctl -u pi-weather --no-pager | grep "\[screen-power\]"`
+
 ### Screenshot Settings
 Settings → **SCREENSHOTS** (next to EMAIL & UPDATES, behind the same PIN):
 
-- **Email a screenshot of the kiosk screen every:** Off, 1, 2, 3, 4, 6, 8 or 12 hours. The page lists the times, e.g. every 3 hours: 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM
+- **Email a screenshot of the kiosk screen every:** Off, 1, 2, 3, 4, 6, 8 or 12 hours. The page lists the times, worked out from the screen hours (Settings → SCREEN), e.g. with the screen on 6 AM to 11 PM, every 3 hours: 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM
 - **Add the latest screenshot to the daily health email:** On or Off
 - **Take & send now** and **Save**; above them, where it is sent (the addresses from EMAIL & UPDATES) and when the last screenshot was taken and sent
 
@@ -628,18 +638,18 @@ Restart the kiosk browser fully (frees all of its memory; the autostart loop ope
 ```bash
 pkill -x surf
 ```
-Screen off now, the same as at 11 PM (a tap wakes it; dark again 2 minutes after the last touch):
+Easiest: Settings → **SCREEN** → **Turn off now** / **Turn on now**. From the command line, screen off now, the same as at night (a tap wakes it; dark again 2 minutes after the last touch):
 ```bash
 DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority sh -c 'xset +dpms; xset dpms 0 0 120; xset dpms force off'
 ```
-Screen on and staying on, the same as at 6 AM:
+Screen on and staying on, the same as in the morning:
 ```bash
 DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority sh -c 'xset dpms force on; xset -dpms'
 DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority xset q | grep "DPMS is"   # should say Disabled
 ```
 Check the screen sleep ran overnight:
 ```bash
-journalctl -u cron --since "$(date -d 'yesterday 22:55' '+%F %T')" --until "$(date -d 'today 06:05' '+%F %T')" --no-pager | grep -i xset
+journalctl -u pi-weather --since yesterday --no-pager | grep "\[screen-power\]"
 ```
 Check the loop is running (the second line should show `sh` running the loop, not `/sbin/init`):
 ```bash
@@ -907,7 +917,7 @@ The kinds come from the app's own `tick done (current, hourly)` log lines; a cal
 - **Send test email** sends the same report now, marked "Test" (at most once every 30 seconds).
 - Reads only: it changes nothing on the Pi. It reads the logs as the weather user (a member of the `adm` group).
 - Log: `journalctl -u pi-weather --no-pager | grep -E "\[report\]|\[mail\]"`
-- With **Add the latest screenshot** on (Settings → SCREENSHOTS), the email has a SCREENSHOT line and the picture attached: a fresh one when the report time is between 6 AM and 11 PM, otherwise the newest saved one with its time.
+- With **Add the latest screenshot** on (Settings → SCREENSHOTS), the email has a SCREENSHOT line and the picture attached: a fresh one when the screen is on at the report time (Settings → SCREEN), otherwise the newest saved one with its time.
 
 ### Problem Emails
 
@@ -942,7 +952,7 @@ It is built from one small record per day in `weather-history.json` (private, 14
 
 Emails a picture of what the kiosk screen shows, as often as set in Settings → **SCREENSHOTS**.
 
-- On the hour from 6 AM, every 1, 2, 3, 4, 6, 8 or 12 hours, and never from 11 PM to 6 AM while the screen sleeps. Every 3 hours: 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM.
+- On the hour from the screen's on time, every 1, 2, 3, 4, 6, 8 or 12 hours, and never while the screen sleeps (Settings → SCREEN). With the default 6 AM to 11 PM, every 3 hours: 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM; with Always on, from 6 AM round the clock.
 - One email per shot to the addresses from EMAIL & UPDATES, subject e.g. "Pi-Weather screen 9:00 AM", with a JPEG attached (about 110 KB on the kiosk). A picture under 20 KB is marked as looking blank (usually the page was loading).
 - Taken with `scrot` by the weather app itself (it runs as the same user as the screen), at low CPU priority; no sudo. `scrot` must be installed (see [Screenshot of the Kiosk Screen](#screenshot-of-the-kiosk-screen)).
 - Only the latest picture is kept on the Pi (`screenshot-latest.jpg`, private, git-ignored).
@@ -1060,10 +1070,10 @@ Commit the rebuilt `client/dist/bundle.min.js`, then update the Pi.
 - If it was installed before version 3.1.0: `pkill surf; rm -rf ~/.surf/cache; sudo reboot`
 
 **Kiosk screen is dark**
-- Between 11 PM and 6 AM that is the screen sleep: tap the screen
-- During the day, turn it on and keep it on: `DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority sh -c 'xset dpms force on; xset -dpms'`
-- Check the crontab has both lines: `crontab -l`
-- If the Pi rebooted during the night, the screen stays on until the next 11 PM (the autostart turns blanking off). That is harmless
+- During the off hours (Settings → SCREEN; default 11 PM to 6 AM) that is the screen sleep: tap the screen
+- During the day, turn it on: Settings → SCREEN → **Turn on now**, or `DISPLAY=:0 XAUTHORITY=$HOME/.Xauthority sh -c 'xset dpms force on; xset -dpms'`
+- Check what the app did: `journalctl -u pi-weather --since today --no-pager | grep "\[screen-power\]"` (a "could not turn the screen" line gives the reason)
+- If the Pi rebooted during the night, the app turns the screen off again when it starts
 
 **Kiosk screenshot is blank (the file is only a few KB)**
 - It was taken while the page was still loading, e.g. right after a reboot or `pkill -HUP surf`
@@ -1135,7 +1145,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.28.1
+**Version:** 3.29.0
 
 ---
 

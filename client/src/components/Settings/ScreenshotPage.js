@@ -88,7 +88,16 @@ const ScreenshotPage = ({ onBack }) => {
 
   const emailReady = Boolean(loaded && loaded.emailStatus && loaded.emailStatus.ready && loaded.to);
   const st = loaded && loaded.status;
-  const slots = slotsFor(every);
+  // the Pi works the hours out from Settings > SCREEN; the fixed rule is only a fallback
+  const slots = loaded && loaded.hoursByEvery ? loaded.hoursByEvery[every] || [] : slotsFor(every);
+  const sc = loaded && loaded.screen;
+  const tl = (t) => {
+    const [h, m] = t.split(":").map(Number);
+    return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  };
+  const night = sc && sc.mode === "always"
+    ? "The screen is always on, so they run day and night."
+    : `None from ${sc ? tl(sc.offTime) : "11:00 PM"} to ${sc ? tl(sc.onTime) : "6:00 AM"} while the screen sleeps (Settings > SCREEN).`;
 
   const save = () => {
     if (busy || !loaded) return;
@@ -127,7 +136,7 @@ const ScreenshotPage = ({ onBack }) => {
         <Choice options={EVERY} val={every} cb={setEvery} />
         <div className={styles.shotTimes}>
           {every
-            ? `At ${slots.map(hourLabel).join(", ")}. None from 11 PM to 6 AM while the screen sleeps.`
+            ? `At ${slots.map(hourLabel).join(", ")}. ${night}`
             : "No scheduled screenshots."}
         </div>
       </div>

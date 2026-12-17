@@ -14,6 +14,7 @@ import { RADAR_OPACITY_STEP } from "~/services/radar";
 import { ALERT_PULSE_STEPS } from "~/services/alertPulse";
 import MailPage from "./MailPage";
 import ScreenshotPage from "./ScreenshotPage";
+import ScreenPage from "./ScreenPage";
 
 /**
  * Settings page
@@ -43,7 +44,7 @@ const Settings = () => {
   const [airNowKey, setAirNowKey] = useState(null);
   const [lat, setLat] = useState(null);
   const [lon, setLon] = useState(null);
-  const [page, setPage] = useState("main"); // "main", "mail" or "shots"
+  const [page, setPage] = useState("main"); // "main", "mail", "shots" or "screen"
 
   const [currentMapsKey, setCurrentMapsKey] = useState(null);
   const [currentWeatherKey, setCurrentWeatherKey] = useState(null);
@@ -111,6 +112,8 @@ const Settings = () => {
             ? "SETTINGS · EMAIL & UPDATES"
             : page === "shots"
             ? "SETTINGS · SCREENSHOTS"
+            : page === "screen"
+            ? "SETTINGS · SCREEN"
             : "SETTINGS"}
         </div>
         <div
@@ -125,6 +128,8 @@ const Settings = () => {
           <MailPage onBack={() => setPage("main")} />
         ) : page === "shots" ? (
           <ScreenshotPage onBack={() => setPage("main")} />
+        ) : page === "screen" ? (
+          <ScreenPage onBack={() => setPage("main")} />
         ) : (
         <div className={styles.settingsContainer}>
           <ToggleButtons />
@@ -200,6 +205,16 @@ const Settings = () => {
                 onClick={() => setPage("shots")}
               >
                 SCREENSHOTS
+              </div>
+            </div>
+            <div className={styles.saveButtonContainer}>
+              <div
+                className={`${styles.button} ${styles.textButton} ${
+                  !mouseHide ? styles.showMouse : ""
+                }`}
+                onClick={() => setPage("screen")}
+              >
+                SCREEN
               </div>
             </div>
             <div className={styles.saveButtonContainer}>
