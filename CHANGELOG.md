@@ -12,6 +12,14 @@ Versions 3.23.0 to 3.28.0. The Pi emails a daily health report at a time set in 
 
 ---
 
+### Page (MailPage) — 3.28.1
+
+#### Bug Fixes
+
+- Settings → EMAIL & UPDATES: Daily health email showed OFF · ON while every other on/off row shows ON · OFF. Now ON · OFF like the rest (display only; the setting is unchanged). Rows with more than two choices keep OFF first.
+
+---
+
 ### Page and Server (problemAlerts, dayLog, weeklyReport, MailPage, mailSettings) — 3.28.0
 
 #### Changes

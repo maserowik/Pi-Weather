@@ -193,8 +193,8 @@ const MailPage = ({ onBack }) => {
         <div className={styles.mailRow}>
           <Choice
             options={[
-              [false, "OFF"],
               [true, "ON"],
+              [false, "OFF"],
             ]}
             val={reportOn}
             cb={setReportOn}
