@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.22.1 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.23.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -292,6 +292,17 @@ node server/setPin.js --remove
 
 ### Display Settings
 On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit (in/mm), 12/24-hour clock, **Radar overlay** (a slider from 0 to 100% in 5% steps, default 50%; the map radar and the legend change as you drag, and 0% hides the radar), **Alert & frost pulse** (next to it; how long a Severe or Extreme alert banner and the glance line's "frost risk" note pulse before they stay solid: Off, 30 sec, 1 min, 5 min, 15 min, 1 hour or Constant; default Constant), and Hide Mouse. These are stored in the browser, so each screen can have its own: set the kiosk's on the kiosk itself.
+
+### Email and Updates Settings
+Settings → **EMAIL & UPDATES** (a button at the bottom of the settings page, behind the same PIN) opens a second page:
+
+- **Email address:** for the daily health email and the Pi's update emails
+- **Daily health email:** Off or On, and the time in half-hour steps (see [Daily Health Email](#daily-health-email))
+- **Pi update email:** Off, When installed, or Every run (each 5 AM run, even when there is nothing to install)
+- **Automatic Pi updates (5 AM)** and **Reboot after an update that needs it:** On or Off
+- **Send test email** and **Save**; above them, whether sending is ready and when the last daily report went out (or why the last try failed)
+
+These are stored on the Pi, not in the browser: the address and time in `mail-settings.json` (private, git-ignored), the update settings in the Pi's own apt files, changed through a small root helper. Both need the one-time setup in [Automatic Pi Updates](#automatic-pi-updates), step 6. Until then the update choices are shown read-only and the test button is off, with the reason on the page.
 
 ---
 
@@ -534,6 +545,32 @@ sudo sed -i 's/you@example.com/YOUR_ADDRESS/' /etc/apt/apt.conf.d/52unattended-u
 echo "Test email from Pi-Weather" | sudo mail -s "Pi-Weather test" YOUR_ADDRESS
 ```
 `sudo journalctl -t msmtp -n 10 --no-pager` should show `smtpstatus=250` and `exitcode=EX_OK`.
+
+**6. Let the weather app send email and change these settings** (for Settings → **EMAIL & UPDATES**, version 3.23.0 and later). From `~/pi-weather-station`, one block at a time.
+
+Let the weather user read the mail settings (the app sends its daily report itself):
+```bash
+sudo chgrp weather /etc/msmtprc
+```
+```bash
+sudo chmod 640 /etc/msmtprc
+```
+Install the update helper as a root-owned copy (install it again if a later version changes `scripts/pi-weather-updates`):
+```bash
+sudo install -m 755 -o root -g root scripts/pi-weather-updates /usr/local/sbin/pi-weather-updates
+```
+Let the weather user run only that script without a password:
+```bash
+sudo install -m 440 -o root -g root scripts/pi-weather-updates.sudoers /etc/sudoers.d/pi-weather-updates
+```
+```bash
+sudo visudo -c
+```
+Check: it must print `ok` (`sudo -k` first, so a password typed a moment ago does not count):
+```bash
+sudo -k; sudo -n /usr/local/sbin/pi-weather-updates check
+```
+The helper accepts only on/off, the three email choices and a checked address, and writes only `20auto-upgrades` and `52unattended-upgrades-local`; the Raspberry Pi and trixie-updates origins are always kept. Saving on the page rewrites `52unattended-upgrades-local`, so changes made there by hand are replaced. Everything else still asks for the password. Undo: `sudo rm /etc/sudoers.d/pi-weather-updates /usr/local/sbin/pi-weather-updates`, then `sudo chgrp root /etc/msmtprc` and `sudo chmod 600 /etc/msmtprc`.
 
 Check the morning run:
 ```bash
@@ -802,6 +839,23 @@ Read-only, refreshed every 5 seconds while open:
 - Weather API calls used this hour and today
 - Updates waiting: Pi system packages (with how many are security updates) and newer versions of this app on GitHub. Display only; the app installs nothing (Pi updates install themselves at about 5 AM, see [Automatic Pi Updates](#automatic-pi-updates)). The Pi count is refreshed when the package list changes, but only from 3:30 to 6 AM (right after the 3:02 AM browser restart, when apt takes about 10 seconds; in the afternoon it can take minutes). The first count after an install is the one exception. A failed count is not retried every 10 minutes: the line shows the reason and "next count 3:30 AM". The last count is saved in `update-status.json`, so a server restart does not start a new one. GitHub is checked every 6 hours
 
+### Daily Health Email
+
+Once a day, at the time set in Settings → **EMAIL & UPDATES**, the Pi emails a plain-text report on itself and the app. The first line says **All OK** or lists what needs attention, followed by four sections:
+
+- **Pi:** uptime and when it last started, temperature and throttling, load, RAM and swap, the kiosk page's memory, weather-app restarts and out-of-memory kills since boot
+- **Weather app:** version and whether GitHub has newer changes, the last weather update, API calls today and whether the budget was reached, active NWS alerts and failed checks in 24 hours, AQI, earthquakes
+- **Updates:** how many are waiting, the last 5 AM run (times, result, packages installed), whether a reboot is waiting, and the automatic-update settings
+- **Network and disk:** Wi-Fi network and signal, Wi-Fi driver messages since boot, IP address, disk space
+
+**Needs attention** when: 75 °C or more; any throttling or under-voltage; the weather app restarted; an out-of-memory kill; under 50 MB of memory available; the disk 90% full; no weather update for 30 minutes; the call budget reached; 60 or more failed NWS checks in 24 hours (about 288 checks a day; the worst day in Dec 2026 was 29); the kiosk page over 250 MB; Wi-Fi weaker than −75 dBm; an error in the update run; a reboot waiting; security updates waiting with automatic updates off.
+
+- One a day: a restart never sends a second one (`health-report.json` remembers the day). If the Pi was off at that time, it is sent when the app starts within 3 hours; later than that, that day is skipped. A failed send is tried again every 10 minutes within those 3 hours.
+- Setting a time that passed less than 3 hours ago sends today's report within a minute.
+- **Send test email** sends the same report now, marked "Test" (at most once every 30 seconds).
+- Reads only: it changes nothing on the Pi. It reads the logs as the weather user (a member of the `adm` group).
+- Log: `journalctl -u pi-weather --no-pager | grep -E "\[report\]|\[mail\]"`
+
 ---
 
 ## Weather Call Budget
@@ -826,7 +880,9 @@ Read-only, refreshed every 5 seconds while open:
 - **Server lock:** once a PIN is set, the Pi refuses every settings change that does not come from an unlocked keypad.
 - **PIN storage:** stored only as a salted hash (scrypt) in `settings-auth.json`, never in plain text.
 - **Hidden keys:** the Tomorrow.io, LocationIQ and AirNow keys are shown as dots and are never sent to a browser. Place-name lookups go through the Pi.
-- **Private files:** `settings.json`, `settings-auth.json` and `weather-cache.json` are readable only by the user running the app.
+- **Private files:** `settings.json`, `settings-auth.json`, `weather-cache.json`, `mail-settings.json` and `health-report.json` are readable only by the user running the app.
+- **Email password:** `/etc/msmtprc` is readable by root and the weather user only (`640 root:weather`), so the app can send its daily report. The Settings pages never show it.
+- **Update settings:** the weather user may run one root script without a password, `/usr/local/sbin/pi-weather-updates`, which only switches the automatic-update settings and checks every value. `sudo` still asks for the password for everything else.
 
 > **Warning:** The app serves the whole home network on port 8080. Do not forward port 8080 to the internet.
 
@@ -985,7 +1041,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.22.1
+**Version:** 3.23.0
 
 ---
 

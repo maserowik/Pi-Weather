@@ -12,6 +12,7 @@ import "!style-loader!css-loader!./animations.css";
 import PinPad from "~/components/PinPad";
 import { RADAR_OPACITY_STEP } from "~/services/radar";
 import { ALERT_PULSE_STEPS } from "~/services/alertPulse";
+import MailPage from "./MailPage";
 
 /**
  * Settings page
@@ -41,6 +42,7 @@ const Settings = () => {
   const [airNowKey, setAirNowKey] = useState(null);
   const [lat, setLat] = useState(null);
   const [lon, setLon] = useState(null);
+  const [page, setPage] = useState("main"); // "main" or "mail"
 
   const [currentMapsKey, setCurrentMapsKey] = useState(null);
   const [currentWeatherKey, setCurrentWeatherKey] = useState(null);
@@ -103,7 +105,9 @@ const Settings = () => {
             onCancel={() => setSettingsMenuOpen(false)}
           />
         ) : null}
-        <div className={styles.header}>SETTINGS</div>
+        <div className={styles.header}>
+          {page === "mail" ? "SETTINGS · EMAIL & UPDATES" : "SETTINGS"}
+        </div>
         <div
           className={styles.closeButton}
           onClick={() => {
@@ -112,6 +116,9 @@ const Settings = () => {
         >
           <InlineIcon icon={closeSharp} />
         </div>
+        {page === "mail" ? (
+          <MailPage onBack={() => setPage("main")} />
+        ) : (
         <div className={styles.settingsContainer}>
           <ToggleButtons />
           <Input
@@ -169,6 +176,16 @@ const Settings = () => {
               />
             </div>
             <div className={styles.saveButtonContainer}>
+              <div
+                className={`${styles.button} ${styles.textButton} ${
+                  !mouseHide ? styles.showMouse : ""
+                }`}
+                onClick={() => setPage("mail")}
+              >
+                EMAIL &amp; UPDATES
+              </div>
+            </div>
+            <div className={styles.saveButtonContainer}>
               <SaveButton
                 mapsKey={mapsKey}
                 weatherKey={weatherKey}
@@ -180,6 +197,7 @@ const Settings = () => {
             </div>
           </div>
         </div>
+        )}
       </div>
     </CSSTransition>
   );

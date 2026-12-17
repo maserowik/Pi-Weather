@@ -178,3 +178,43 @@
 .save-button-container {
   margin-top: 15px;
 }
+
+/* Settings > EMAIL & UPDATES */
+.wide-toggle > .button {
+  width: auto;
+  min-width: 50px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.text-button {
+  width: auto;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.mail-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.mail-slider {
+  flex: 1;
+  margin-bottom: 0;
+}
+.mail-status {
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  min-height: 62px;
+}
+.mail-message {
+  color: #ef9f27;
+  min-height: 20px;
+}
+.mail-buttons {
+  display: flex;
+  gap: 10px;
+}

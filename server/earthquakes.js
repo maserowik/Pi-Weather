@@ -143,4 +143,11 @@ function getEarthquakes(req, res) {
   });
 }
 
-module.exports = { start, refresh, getEarthquakes, summarize, distanceMi, direction };
+/** Short status for the daily health email */
+function getStatus() {
+  const now = Date.now();
+  const day = quakes.filter((q) => now - q.time <= DAY_MS);
+  return { count: day.length, nearest: day[0] || null, checkedAt, error: lastError };
+}
+
+module.exports = { start, refresh, getEarthquakes, getStatus, summarize, distanceMi, direction };

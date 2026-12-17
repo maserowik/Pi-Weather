@@ -14,6 +14,8 @@ const systemInfo = require("./systemInfo");
 const updateCheck = require("./updateCheck");
 const airQuality = require("./airQuality");
 const earthquakes = require("./earthquakes");
+const mailSettings = require("./mailSettings");
+const healthReport = require("./healthReport");
 
 const {
   setSetting,
@@ -73,6 +75,10 @@ app.put("/settings", requireUnlock, keepMaskedKeys, refreshAirQuality, replaceSe
 app.patch("/setting", requireUnlock, keepMaskedKeys, setSetting);
 app.delete("/setting", requireUnlock, keepMaskedKeys, deleteSetting);
 app.get("/reverse-geo", settingsAuth.reverseGeo);
+// Settings > EMAIL & UPDATES: all behind the PIN (the page shows the address)
+app.get("/mail-settings", requireUnlock, mailSettings.getMailSettings);
+app.put("/mail-settings", requireUnlock, mailSettings.putMailSettings);
+app.post("/mail-settings/test", requireUnlock, healthReport.sendTest);
 
 app.get("/geolocation", getCoords);
 app.get("/weather", weatherCache.getWeather);
@@ -108,4 +114,5 @@ weatherCache.start();
 updateCheck.start();
 airQuality.start();
 earthquakes.start();
+healthReport.start();
 settingsAuth.makeFilesPrivate();

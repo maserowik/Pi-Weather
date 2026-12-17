@@ -4,6 +4,44 @@ All notable changes to this project are documented in this file. Entries are org
 
 ---
 
+## [2026-12-17]
+
+### Overview
+
+Version 3.23.0. The Pi emails a daily health report at a time set in Settings, and the automatic-update settings can be changed from Settings too. Also confirmed this morning: the first automatic update run worked (5:05:51–5:06:21 AM, 30 seconds, all five origins, nothing to install, no reboot, no email as expected).
+
+---
+
+### Page and Server (Settings, MailPage, mailSettings, healthReport, systemInfo, weatherCache, earthquakes) — 3.23.0
+
+#### Changes
+
+**1. Daily Health Email**
+
+- New `server/healthReport.js`: once a day at the set time, a plain-text email with a status line (All OK, or what needs attention) and four sections: Pi, Weather app, Updates, Network and disk. It reads what the info screen shows plus log counts (restarts, out-of-memory kills, Wi-Fi driver messages, failed NWS checks, budget reached) and the result of the 5 AM update run.
+- One a day: `health-report.json` remembers the day, so a restart never sends a second. If the Pi was off at that time it is sent within 3 hours of the set time, otherwise skipped. A failed send is tried again every 10 minutes; the reason is logged and shown on the settings page.
+- Sent with sendmail (msmtp). Needs `/etc/msmtprc` readable by the weather user (`640 root:weather`).
+
+**2. Settings → EMAIL & UPDATES**
+
+- A button at the bottom of Settings opens a second page (the main page was full at 600 px): email address, daily health email on/off and time (half-hour steps), Pi update email (Off / When installed / Every run), automatic updates on/off, reboot after an update on/off, Send test email, Save. Behind the same PIN; every new route refuses without the unlock token.
+- The address and time are kept in `mail-settings.json` (private, git-ignored), not `settings.json`: the main Save replaces that whole file, which would have wiped them.
+- The update settings are changed through `scripts/pi-weather-updates`, installed root-owned at `/usr/local/sbin/pi-weather-updates`, with a sudoers rule that lets the weather user run only that script without a password. It accepts only fixed words and a checked address and writes only `20auto-upgrades` and `52unattended-upgrades-local` (via a temporary file, so apt never reads a half-written one). Without it the update choices are shown read-only with the reason.
+
+**3. Small Server Additions**
+
+- `systemInfo.collect()` (the `/system` data, unchanged reply), `weatherCache.lastUpdate()`, `earthquakes.getStatus()`.
+
+#### Testing
+
+- Helper as an ordinary user against a test folder: valid settings written and parsed by `apt-config`; bad words, bad and injected addresses, extra arguments refused; no temporary files left. Sudoers file: `visudo -c` parsed OK.
+- Settings saves: bad address, missing address, bad time, bad mode and a header-injection address refused; an unchanged save does not run the helper; `mail-settings.json` mode 600.
+- Schedule: sent once at the first check after the set time; not again after a restart the same day; a time more than 3 hours past skipped; a failing send logged with the retry time and shown on the page; a good test email clears the old failure note.
+- Report with sample logs: run times "Dec 17 5:05 AM-5:06 AM: nothing to install"; with problems added (2 restarts, an out-of-memory kill, budget reached, 75 failed NWS checks, an update error, a reboot waiting) the subject reads "6 item(s) need attention" and each one is listed.
+- Page at 1024 × 600: both pages fit; Save, Send test email and Back work; read-only state before setup shows the reasons; `/system` and `info.sh` unchanged; no page errors.
+
+---
+
 ## [2026-12-16]
 
 ### Overview

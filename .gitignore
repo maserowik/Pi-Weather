@@ -7,6 +7,10 @@ weather-cache.json
 weather-cache.json.tmp
 update-status.json
 update-status.json.tmp
+mail-settings.json
+mail-settings.json.tmp
+health-report.json
+health-report.json.tmp
 
 # local backups
 *.bak

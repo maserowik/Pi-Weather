@@ -164,16 +164,15 @@ function temperature() {
   return t ? Math.round(parseInt(t, 10) / 100) / 10 : null;
 }
 
-async function getSystem(req, res) {
-  try {
-    const [cpu, thr, wf, who] = await Promise.all([
-      cpuUsage(),
-      throttled(),
-      wifi(),
-      users(),
-    ]);
-    res.set("Cache-Control", "no-store");
-    res.status(200).json({
+/** Everything the info screen shows (also used by the daily health email) */
+async function collect() {
+  const [cpu, thr, wf, who] = await Promise.all([
+    cpuUsage(),
+    throttled(),
+    wifi(),
+    users(),
+  ]);
+  return {
       at: new Date().toISOString(),
       hostname: os.hostname(),
       uptimeSec: Math.round(os.uptime()),
@@ -188,10 +187,17 @@ async function getSystem(req, res) {
       weatherBudget: weatherCache.getBudget(),
       updates: updateCheck.getStatus(),
       airQuality: airQuality.getStatus(),
-    });
+  };
+}
+
+async function getSystem(req, res) {
+  try {
+    const data = await collect();
+    res.set("Cache-Control", "no-store");
+    res.status(200).json(data);
   } catch (e) {
     res.status(500).json({ message: e.message });
   }
 }
 
-module.exports = { getSystem };
+module.exports = { getSystem, collect };

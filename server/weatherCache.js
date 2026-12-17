@@ -622,10 +622,21 @@ function getBudget() {
   };
 }
 
+/** Time of the newest current-conditions answer (ms), or null */
+function lastUpdate() {
+  let newest = null;
+  Object.values(state.entries).forEach((e) => {
+    const at = e && e.current && e.current.at;
+    if (at && (!newest || at > newest)) newest = at;
+  });
+  return newest;
+}
+
 module.exports = {
   start,
   getWeather,
   getAlerts,
   getBudget,
+  lastUpdate,
   tempTrend, // for tests
 };

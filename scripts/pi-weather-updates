@@ -1,0 +1,75 @@
+#!/bin/bash
+# pi-weather-updates: lets the weather app change the Pi's automatic-update
+# settings from its Settings page, and nothing else.
+#
+# Installed root-owned at /usr/local/sbin/pi-weather-updates, with one sudoers
+# rule allowing the weather user to run only this script without a password.
+# It accepts only fixed words and a checked email address, and writes only:
+#   /etc/apt/apt.conf.d/20auto-upgrades
+#   /etc/apt/apt.conf.d/52unattended-upgrades-local
+#
+# Usage:
+#   pi-weather-updates set <updates on|off> <reboot on|off> <mail off|on-change|always> <address|->
+#   pi-weather-updates check      (prints "ok": used to test the sudo rule)
+set -euo pipefail
+PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 022
+
+# the APT_CONF_DIR override is for tests only; under sudo it is never passed on
+CONF_DIR="${PI_WEATHER_TEST_CONF_DIR:-/etc/apt/apt.conf.d}"
+if [ "$(id -u)" -eq 0 ]; then CONF_DIR=/etc/apt/apt.conf.d; fi
+TMP_DIR="$(dirname "$CONF_DIR")"
+
+fail() { echo "error: $*" >&2; exit 2; }
+
+[ "${1:-}" = "check" ] && [ $# -eq 1 ] && { echo ok; exit 0; }
+[ "${1:-}" = "set" ] && [ $# -eq 5 ] || fail "usage: set <on|off> <on|off> <off|on-change|always> <address|->"
+
+updates="$2"; reboot="$3"; mail="$4"; address="$5"
+case "$updates" in on|off) ;; *) fail "updates must be on or off" ;; esac
+case "$reboot" in on|off) ;; *) fail "reboot must be on or off" ;; esac
+case "$mail" in off|on-change|always) ;; *) fail "mail must be off, on-change or always" ;; esac
+if [ "$address" != "-" ]; then
+  [ ${#address} -le 254 ] || fail "address too long"
+  [[ "$address" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$ ]] || fail "not an email address"
+fi
+if [ "$mail" != "off" ] && [ "$address" = "-" ]; then fail "an email address is needed for update emails"; fi
+
+[ "$updates" = on ] && uu=1 || uu=0
+[ "$reboot" = on ] && rb=true || rb=false
+
+# write next to the folder, then move in: apt never sees a half-written file
+put() {
+  local name="$1" tmp
+  tmp="$(mktemp "$TMP_DIR/.pi-weather-updates.XXXXXX")"
+  cat > "$tmp"
+  chmod 644 "$tmp"
+  mv -f "$tmp" "$CONF_DIR/$name"
+}
+
+put 20auto-upgrades <<EOF
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "$uu";
+EOF
+
+{
+  cat <<'EOF'
+// Written by the weather app (Settings > EMAIL & UPDATES) through
+// /usr/local/sbin/pi-weather-updates. Changes made by hand are replaced
+// the next time those settings are saved.
+Unattended-Upgrade::Origins-Pattern {
+  "origin=Raspberry Pi Foundation,codename=${distro_codename},label=Raspberry Pi Foundation";
+  "origin=Debian,codename=${distro_codename}-updates,label=Debian";
+};
+EOF
+  echo "Unattended-Upgrade::Automatic-Reboot \"$rb\";"
+  echo 'Unattended-Upgrade::Automatic-Reboot-Time "now";'
+  echo 'Unattended-Upgrade::Automatic-Reboot-WithUsers "true";'
+  echo 'Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";'
+  if [ "$mail" != "off" ]; then
+    echo "Unattended-Upgrade::Mail \"$address\";"
+    echo "Unattended-Upgrade::MailReport \"$mail\";"
+  fi
+} | put 52unattended-upgrades-local
+
+echo "ok updates=$updates reboot=$reboot mail=$mail"
