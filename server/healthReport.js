@@ -381,11 +381,12 @@ function build(g) {
 // ---------- sending ----------
 function send(to, subject, text) {
   return new Promise((resolve) => {
-    if (!mailSettings.validEmail(to)) return resolve({ ok: false, error: "no valid email address" });
+    const list = mailSettings.parseList(to);
+    if (!list) return resolve({ ok: false, error: "no valid email address" });
     const es = mailSettings.emailStatus();
     if (!es.ready) return resolve({ ok: false, error: es.reason });
     const msg =
-      `To: ${to}\n` +
+      `To: ${mailSettings.formatList(list)}\n` +
       `Subject: ${subject}\n` +
       "MIME-Version: 1.0\n" +
       "Content-Type: text/plain; charset=UTF-8\n" +
@@ -465,7 +466,9 @@ async function tick() {
 async function sendTest(req, res) {
   res.set("Cache-Control", "no-store");
   const to = (req.body && typeof req.body.email === "string" && req.body.email.trim()) || mailSettings.readSettings().email;
-  if (!mailSettings.validEmail(to)) return res.status(400).json({ ok: false, error: "Enter an email address first" });
+  if (!mailSettings.parseList(to)) {
+    return res.status(400).json({ ok: false, error: "Enter up to 5 email addresses, separated by commas" });
+  }
   if (Date.now() - lastTestAt < TEST_GAP_MS) {
     return res.status(429).json({ ok: false, error: "Wait 30 seconds between test emails" });
   }

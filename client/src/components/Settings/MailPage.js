@@ -143,7 +143,10 @@ const MailPage = ({ onBack }) => {
   return (
     <div className={styles.settingsContainer}>
       <div className={styles.settingsItem}>
-        <div className={styles.label}>EMAIL ADDRESS (daily report and update emails)</div>
+        <div className={styles.label}>
+          EMAIL ADDRESSES (daily report and update emails)
+          <span className={styles.hint}> · up to 5, separated by commas</span>
+        </div>
         <div className={styles.inputContainer}>
           <input
             type="text"

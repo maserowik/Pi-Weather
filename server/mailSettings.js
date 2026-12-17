@@ -33,8 +33,36 @@ function log(...args) {
   console.log("[mail]", ...args);
 }
 
+const MAX_ADDRESSES = 5;
+
 function validEmail(e) {
   return typeof e === "string" && e.length <= 254 && EMAIL_RE.test(e);
+}
+
+/**
+ * "a@x.com, b@y.net" -> ["a@x.com", "b@y.net"], or null if any part is not an
+ * address, there are more than 5, or the list is empty. Each address is
+ * checked on its own, so nothing but addresses and commas can get through.
+ */
+function parseList(text) {
+  if (typeof text !== "string") return null;
+  const parts = text
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (!parts.length || parts.length > MAX_ADDRESSES || !parts.every(validEmail)) return null;
+  const seen = new Set();
+  return parts.filter((p) => {
+    const k = p.toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+/** Saved form: "a@x.com, b@y.net" */
+function formatList(list) {
+  return list.join(", ");
 }
 
 function readJson(file) {
@@ -50,7 +78,7 @@ function readSettings() {
   const s = readJson(FILE) || {};
   const r = s.report || {};
   return {
-    email: validEmail(s.email) ? s.email : "",
+    email: parseList(s.email) ? formatList(parseList(s.email)) : "",
     report: {
       enabled: r.enabled === true,
       time: TIME_RE.test(r.time || "") ? r.time : DEFAULTS.report.time,
@@ -163,10 +191,16 @@ async function getMailSettings(req, res) {
 async function putMailSettings(req, res) {
   res.set("Cache-Control", "no-store");
   const b = req.body || {};
-  const email = typeof b.email === "string" ? b.email.trim() : "";
+  const raw = typeof b.email === "string" ? b.email.trim() : "";
+  const list = raw ? parseList(raw) : [];
   const r = b.report || {};
   const u = b.updates || {};
-  if (email && !validEmail(email)) return res.status(400).json({ message: "That is not an email address" });
+  if (list === null) {
+    return res
+      .status(400)
+      .json({ message: `Use up to ${MAX_ADDRESSES} email addresses, separated by commas` });
+  }
+  const email = formatList(list);
   if (typeof r.enabled !== "boolean" || !TIME_RE.test(r.time || "")) {
     return res.status(400).json({ message: "Daily report needs on/off and a time (HH:MM)" });
   }
@@ -180,9 +214,12 @@ async function putMailSettings(req, res) {
   writeSettings({ email, report: { enabled: r.enabled, time: r.time } });
 
   const cur = readUpdateSettings();
-  const wantAddress = u.mail === "off" ? "" : email;
+  const wantAddress = u.mail === "off" ? "" : list.join(",");
   const changed =
-    cur.auto !== u.auto || cur.reboot !== u.reboot || cur.mail !== u.mail || (u.mail !== "off" && cur.address !== wantAddress);
+    cur.auto !== u.auto ||
+    cur.reboot !== u.reboot ||
+    cur.mail !== u.mail ||
+    (u.mail !== "off" && cur.address.replace(/\s+/g, "") !== wantAddress);
   let updatesSaved = true;
   let updatesError = null;
   if (changed && !fs.existsSync(HELPER)) {
@@ -216,6 +253,8 @@ module.exports = {
   readUpdateSettings,
   emailStatus,
   validEmail,
+  parseList,
+  formatList,
   getMailSettings,
   putMailSettings,
   SENDMAIL,

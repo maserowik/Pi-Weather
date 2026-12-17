@@ -8,7 +8,25 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Version 3.23.0. The Pi emails a daily health report at a time set in Settings, and the automatic-update settings can be changed from Settings too. Also confirmed this morning: the first automatic update run worked (5:05:51–5:06:21 AM, 30 seconds, all five origins, nothing to install, no reboot, no email as expected).
+Versions 3.23.0 and 3.24.0. The Pi emails a daily health report at a time set in Settings, and the automatic-update settings can be changed from Settings too. In 3.24.0 both emails can go to up to 5 addresses. Also confirmed this morning: the first automatic update run worked (5:05:51–5:06:21 AM, 30 seconds, all five origins, nothing to install, no reboot, no email as expected).
+
+---
+
+### Page and Server (MailPage, mailSettings, healthReport, pi-weather-updates) — 3.24.0
+
+#### Changes
+
+**1. Up to 5 Email Addresses**
+
+- Settings → EMAIL & UPDATES takes a list separated by commas, e.g. `you@example.com, other@example.net`. Every address gets the daily health email and the Pi's update emails (one list for both, as with one address before).
+- Each address is checked on its own (the same strict pattern as before), so only addresses and commas get through; more than 5, an empty part or anything that is not an address is refused with "Use up to 5 email addresses, separated by commas". Extra spaces and repeated addresses are tidied up when saved.
+- `scripts/pi-weather-updates` accepts the same list (no spaces) for the `Mail` line. The installed copy must be installed again after this update.
+
+#### Testing
+
+- Before building: bsd-mailx (8.1.2-0.20220412cvs, the Pi's version) given `a@example.com,b@example.net` as one argument, the way unattended-upgrades calls it, wrote `To: a@example.com,b@example.net` and called `sendmail -i -t`, so msmtp sends to every address on that line. The daily report uses the same `sendmail -t` path.
+- Helper: 1, 2 and 5 addresses written and read back by `apt-config`; 6 addresses, a trailing, leading or double comma, spaces, an injected command and a non-address refused.
+- Server: a list with extra spaces and a repeat saved as `mike@example.net, WIFE@example.com`; 6 addresses and a bad one refused; the test email's `To:` line lists both addresses. Page at 1024 × 600 fits; no page errors.
 
 ---
 

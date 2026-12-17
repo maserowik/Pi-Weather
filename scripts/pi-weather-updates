@@ -9,7 +9,8 @@
 #   /etc/apt/apt.conf.d/52unattended-upgrades-local
 #
 # Usage:
-#   pi-weather-updates set <updates on|off> <reboot on|off> <mail off|on-change|always> <address|->
+#   pi-weather-updates set <updates on|off> <reboot on|off> <mail off|on-change|always> <addresses|->
+#   (addresses: up to 5, separated by commas, no spaces: a@x.com,b@y.net)
 #   pi-weather-updates check      (prints "ok": used to test the sudo rule)
 set -euo pipefail
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -30,8 +31,15 @@ case "$updates" in on|off) ;; *) fail "updates must be on or off" ;; esac
 case "$reboot" in on|off) ;; *) fail "reboot must be on or off" ;; esac
 case "$mail" in off|on-change|always) ;; *) fail "mail must be off, on-change or always" ;; esac
 if [ "$address" != "-" ]; then
-  [ ${#address} -le 254 ] || fail "address too long"
-  [[ "$address" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$ ]] || fail "not an email address"
+  [ ${#address} -le 1300 ] || fail "address list too long"
+  IFS=, read -r -a parts <<< "$address"
+  [ ${#parts[@]} -ge 1 ] && [ ${#parts[@]} -le 5 ] || fail "use 1 to 5 addresses"
+  for a in "${parts[@]}"; do
+    [ ${#a} -le 254 ] || fail "address too long"
+    [[ "$a" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$ ]] || fail "not an email address"
+  done
+  # an empty part (a trailing or double comma) is not allowed
+  [[ "$address" != *,,* && "$address" != ,* && "$address" != *, ]] || fail "not an email address"
 fi
 if [ "$mail" != "off" ] && [ "$address" = "-" ]; then fail "an email address is needed for update emails"; fi
 

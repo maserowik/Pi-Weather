@@ -236,7 +236,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.23.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.24.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -296,7 +296,7 @@ On the settings page: temperature unit (°F/°C), wind unit (mph/m/s), rain unit
 ### Email and Updates Settings
 Settings → **EMAIL & UPDATES** (a button at the bottom of the settings page, behind the same PIN) opens a second page:
 
-- **Email address:** for the daily health email and the Pi's update emails
+- **Email addresses:** up to 5, separated by commas (e.g. `you@example.com, other@example.net`); every one gets both the daily health email and the Pi's update emails. Each address is checked on its own; spaces and repeats are tidied up when saved
 - **Daily health email:** Off or On, and the time in half-hour steps (see [Daily Health Email](#daily-health-email))
 - **Pi update email:** Off, When installed, or Every run (each 5 AM run, even when there is nothing to install)
 - **Automatic Pi updates (5 AM)** and **Reboot after an update that needs it:** On or Off
@@ -570,7 +570,7 @@ Check: it must print `ok` (`sudo -k` first, so a password typed a moment ago doe
 ```bash
 sudo -k; sudo -n /usr/local/sbin/pi-weather-updates check
 ```
-The helper accepts only on/off, the three email choices and a checked address, and writes only `20auto-upgrades` and `52unattended-upgrades-local`; the Raspberry Pi and trixie-updates origins are always kept. Saving on the page rewrites `52unattended-upgrades-local`, so changes made there by hand are replaced. Everything else still asks for the password. Undo: `sudo rm /etc/sudoers.d/pi-weather-updates /usr/local/sbin/pi-weather-updates`, then `sudo chgrp root /etc/msmtprc` and `sudo chmod 600 /etc/msmtprc`.
+The helper accepts only on/off, the three email choices and up to 5 checked addresses, and writes only `20auto-upgrades` and `52unattended-upgrades-local`; the Raspberry Pi and trixie-updates origins are always kept. Saving on the page rewrites `52unattended-upgrades-local`, so changes made there by hand are replaced. Everything else still asks for the password. Undo: `sudo rm /etc/sudoers.d/pi-weather-updates /usr/local/sbin/pi-weather-updates`, then `sudo chgrp root /etc/msmtprc` and `sudo chmod 600 /etc/msmtprc`.
 
 Check the morning run:
 ```bash
@@ -1041,7 +1041,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.23.0
+**Version:** 3.24.0
 
 ---
 
