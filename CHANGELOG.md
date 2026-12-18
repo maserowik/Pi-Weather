@@ -55,6 +55,7 @@ Version 3.29.1: the radar legend stays in view in a short browser window. Versio
 
 - All 13 tests pass on Node.js 26.15.1 (the Pi's version) and 22. With the old faults put back, the matching tests fail.
 - Page at 1024 × 600, old and new compared: the same apart from the map credit line (about 1 px taller) and the "Show weather here?" box (about 2 px shorter). With outside map and font sites blocked, the new page still draws its map layout, pin and font.
+- Confirmed on the Pi: updated Dec 18 at 11:06 AM, started with no errors, normal weather update at 11:10; kiosk screen and settings checked.
 
 ---
 
