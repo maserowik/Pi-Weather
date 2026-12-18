@@ -47,12 +47,6 @@
   flex: 1;
 }
 
-.labels {
-  display: flex;
-  font-size: 10px;
-  margin-top: 2px;
-}
-
 .ends {
   display: flex;
   justify-content: space-between;

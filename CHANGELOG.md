@@ -8,7 +8,19 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Version 3.29.1: the radar legend stays in view in a short browser window. Also the first night with all of yesterday's changes: checked in the morning; Node.js updated by hand; README: how to update Node.js.
+Version 3.29.1: the radar legend stays in view in a short browser window. Version 3.29.2 removes unused code and packages. Also the first night with all of yesterday's changes: checked in the morning; Node.js updated by hand; README: how to update Node.js.
+
+---
+
+### Page and Server (clean-up) — 3.29.2
+
+#### Changes
+
+- Removed code, styles and packages that nothing used: `convertLength`, `capitalizeFirstLetter`, `getCoordsFromBrowser`, `RAIN_GROUPS`, the old legend, stat and chart error styles, the commented-out livereload block, and the `livereload`, `connect-livereload` and `@iconify/icons-bx` packages. No change on screen.
+
+#### Testing
+
+- The built page differs from 3.29.1 only by the removed styles; same layout at nine window sizes; the server starts from a clean install.
 
 ---
 

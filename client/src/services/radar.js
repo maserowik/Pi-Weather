@@ -22,12 +22,6 @@ export const RAIN_COLORS = [
   "#ff4400", "#c10000", // heavy
   "#ffaaff", "#ff77ff", "#ffffff", // extreme / hail
 ];
-export const RAIN_GROUPS = [
-  { label: "Light", span: 4 },
-  { label: "Moderate", span: 2 },
-  { label: "Heavy", span: 2 },
-  { label: "Extreme", span: 3 },
-];
 export const SNOW_COLORS = [
   "#bfffff", "#9fdfff", "#7fbfff", "#5f9fff",
   "#3f7fff", "#1f5fff", "#003fff", "#000fff",

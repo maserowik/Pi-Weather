@@ -34,19 +34,6 @@ const DIST_DIR = "/../client/dist";
 const PORT = 8080;
 const app = express();
 
-// ***** dev only:
-// const livereload = require("livereload");
-// const connectLivereload = require("connect-livereload");
-// const liveReloadServer = livereload.createServer();
-// liveReloadServer.watch(path.join(`${__dirname}/${DIST_DIR}`));
-// liveReloadServer.server.once("connection", () => {
-//   setTimeout(() => {
-//     liveReloadServer.refresh("/");
-//   }, 100);
-// });
-// app.use(connectLivereload());
-// *****
-
 app.use(cors());
 app.use(bodyParser.json());
 // no-store: the kiosk browser (surf/WebKit) must never keep an old copy of the page

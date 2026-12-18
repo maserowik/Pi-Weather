@@ -64,36 +64,3 @@ export const convertSpeed = (speed, units) => {
     return null;
   }
 };
-
-/**
- * Converts mm to inches
- *
- * @param {Number} mm
- * @returns {Number} inches
- * @private
- */
-const mmToIn = (mm) => {
-  return mm / 25.4;
-};
-
-/**
- * Convert length
- *
- * @param {Number} len mm
- * @param {String} units in or mm
- * @returns {Number} converted length
- */
-export const convertLength = (len, units) => {
-  if (!len && len !== 0) {
-    console.log("missing input length!");
-    return null;
-  }
-  if (units && units.toLowerCase() === "in") {
-    return parseInt(mmToIn(len) * 100) / 100;
-  } else if (units && units.toLowerCase() === "mm") {
-    return len;
-  } else {
-    console.log("Missing / invalid target unit!", units);
-    return null;
-  }
-};

@@ -1,6 +1,6 @@
 {
   "name": "pi-weather-station",
-  "version": "3.29.1",
+  "version": "3.29.2",
   "description": "A weather station designed for the Raspberry Pi 7 inch touchscreen",
   "main": "index.js",
   "scripts": {
@@ -15,9 +15,5 @@
     "cors": "^2.8.5",
     "express": "^4.17.1",
     "open": "^7.1.0"
-  },
-  "devDependencies": {
-    "connect-livereload": "^0.6.1",
-    "livereload": "^0.9.1"
   }
 }

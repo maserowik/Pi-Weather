@@ -86,22 +86,6 @@
   margin: -1px;
 }
 
-.stat-item {
-  display: flex;
-}
-
-.stat-item > div:first-child {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-right: 5px;
-  width: 25px;
-}
-
-.uvi-label {
-  font-size: 12px;
-}
-
 .text-unit {
   display: flex;
   align-items: baseline;
