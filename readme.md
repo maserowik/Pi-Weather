@@ -479,6 +479,23 @@ Undo: `sudo systemctl revert apt-daily.timer apt-daily-upgrade.timer`
 
 Since Dec 16, 2026 the Pi installs its own system updates with `unattended-upgrades`, in the 5:00–5:20 AM `apt-daily-upgrade` run (screen off). It reboots right away only when an update asks for it, and emails a report only when something was installed. Node.js (the NodeSource repository) is not included, so the weather service's Node never changes on its own.
 
+**Updating Node.js by hand.** A new Node.js shows as 1 update waiting (`info.sh`, the info screen and the daily report), e.g. `nodejs/nodistro 26.15.1-1nodesource1 arm64 [upgradable from: 26.15.0-1nodesource1]` in:
+```bash
+apt list --upgradable 2>/dev/null | sed 1d
+```
+When it suits you (the weather app is down for a few seconds), install it, then restart the app so it runs on the new Node:
+```bash
+sudo apt install nodejs
+```
+```bash
+sudo systemctl restart pi-weather
+```
+Check: the new version, and the app started with no errors:
+```bash
+node -v; journalctl -u pi-weather -n 5 --no-pager | grep -E "started|Error|error"
+```
+"Detected old npm client, removing..." during the install is NodeSource's own installer tidying up. Done on Dec 18, 2026: 26.15.0 to 26.15.1, the app started again in 2 seconds.
+
 **1. Turn off 32-bit packages.** Raspberry Pi OS 64-bit lists every repository twice, 64-bit (arm64) and 32-bit (armhf), so apt loads two sets of package lists. Check that nothing 32-bit is installed (prints `armhf` and then `0`):
 ```bash
 dpkg --print-foreign-architectures; dpkg -l | grep -c ':armhf'

@@ -4,6 +4,34 @@ All notable changes to this project are documented in this file. Entries are org
 
 ---
 
+## [2026-12-18]
+
+### Overview
+
+No program change (still 3.29.0). First night with all of yesterday's changes: checked in the morning; Node.js updated by hand; README: how to update Node.js.
+
+---
+
+### Findings and Pi Setup
+
+#### Confirmed on the Pi
+
+- **Screen:** the app switched it off at 11:00 PM and on at 6:00 AM (`[screen-power]`). The two old crontab `xset` lines were still there and also ran; removed this morning (backup in `~/crontab.backup`), leaving `MAILTO=` and the 3:02 AM browser restart.
+- **First day record:** Dec 17 closed at 12:01 AM: low 3.1 °C, high 21.6 °C, 316 scheduled calls (a full day), 16 emails sent and 5 failed (the tests of Dec 17).
+- **Problem emails:** one real one: memory available fell to 49 MB at 1:11 AM (limit 50 MB) and was back at 1:21; both emails arrived. Left as is; to be watched over the next nights before changing the limit or the browser restart time.
+- **Automatic updates:** the 5:12–5:19 AM run installed bluez, cups-browsed, cups-filters, cups-filters-core-drivers, gstreamer1.0-plugins-bad, libbluetooth3, libcupsfilters1t64, libfontembed1t64, libgstreamer-plugins-bad1.0-0, libtalloc2 and libwbclient0, and emailed the report at 5:19; no reboot needed.
+- **Scheduled screenshot:** the 6:00 AM email was the day's first screenshot (107 KB), sent 2 seconds after the screen came on.
+- **Printing and Bluetooth:** `cups` and `cups-browsed` are inactive; `bluetoothd` is active but used 0 MB of RAM (all in swap). Not worth turning off for memory.
+
+#### Changes
+
+**1. Node.js Updated by Hand**
+
+- One update was left waiting: `nodejs` 26.15.0 to 26.15.1 from NodeSource, which is left out of automatic updates on purpose. Installed with `sudo apt install nodejs`, then `sudo systemctl restart pi-weather`; `node -v` gave v26.15.1 and the app started at 6:54:40 with no errors.
+- README (Automatic Pi Updates): how to spot a new Node.js, update it and check it.
+
+---
+
 ## [2026-12-17]
 
 ### Overview
