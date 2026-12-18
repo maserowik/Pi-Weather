@@ -15,11 +15,43 @@ const ENCODING = "utf8";
 function readSettingsFile({ successCb, errorCb }) {
   fs.readFile(FILE_PATH, (err, data) => {
     if (err) {
-      errorCb(err);
-    } else {
-      successCb(JSON.parse(data));
+      return errorCb(err);
     }
+    let settings;
+    try {
+      settings = JSON.parse(data);
+    } catch (e) {
+      console.log("[settings] settings.json is damaged and could not be read");
+      return errorCb({ message: "settings.json is damaged" });
+    }
+    return successCb(settings);
   });
+}
+
+/**
+ * Save settings.json: write a private temporary file, make sure it is on the
+ * card, then swap it in. A power cut leaves the old file or the new one, never
+ * half of one.
+ *
+ * @param {Object} contents
+ * @param {Function} cb called with an error, or null
+ */
+function writeSettingsFile(contents, cb) {
+  const tmp = `${FILE_PATH}.tmp`;
+  try {
+    const fd = fs.openSync(tmp, "w", 0o600);
+    try {
+      fs.writeFileSync(fd, JSON.stringify(contents), ENCODING);
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    fs.renameSync(tmp, FILE_PATH);
+  } catch (e) {
+    console.log(`[settings] could not save settings.json: ${e.message}`);
+    return cb({ message: "could not save settings.json" });
+  }
+  return cb(null);
 }
 
 /**
@@ -35,7 +67,7 @@ function createSettingsFile(req, res) {
   if (fs.existsSync(FILE_PATH)) {
     return res.status(409).json("settings file already exists").end();
   } else {
-    fs.writeFile(FILE_PATH, JSON.stringify(contents), ENCODING, (err) => {
+    writeSettingsFile(contents, (err) => {
       if (err) {
         return res.status(500).json(err).end();
       } else {
@@ -82,7 +114,7 @@ function setSetting(req, res) {
    * @param {Boolean} [newFile] If file is new
    */
   const writeContents = (newSettings, newFile) => {
-    fs.writeFile(FILE_PATH, JSON.stringify(newSettings), ENCODING, (err) => {
+    writeSettingsFile(newSettings, (err) => {
       if (err) {
         return res.status(500).json(err).end();
       } else {
@@ -133,7 +165,7 @@ function replaceSettings(req, res) {
   }
   const fileExists = fs.existsSync(FILE_PATH);
 
-  fs.writeFile(FILE_PATH, JSON.stringify(body), ENCODING, (err) => {
+  writeSettingsFile(body, (err) => {
     if (err) {
       return res.status(500).json(err).end();
     } else {
@@ -171,18 +203,13 @@ function deleteSetting(req, res) {
 
     delete currentSettings[key];
 
-    fs.writeFile(
-      FILE_PATH,
-      JSON.stringify(currentSettings),
-      ENCODING,
-      (err) => {
-        if (err) {
-          return res.status(500).json(err).end();
-        } else {
-          return res.status(200).json(currentSettings).end();
-        }
+    writeSettingsFile(currentSettings, (err) => {
+      if (err) {
+        return res.status(500).json(err).end();
+      } else {
+        return res.status(200).json(currentSettings).end();
       }
-    );
+    });
   };
 
   /**

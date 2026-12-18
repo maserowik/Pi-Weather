@@ -8,6 +8,9 @@ import React, {
 import { Map, TileLayer, AttributionControl, Marker } from "react-leaflet";
 import PropTypes from "prop-types";
 import L from "leaflet";
+import markerIcon from "leaflet/dist/images/marker-icon.png";
+import markerIcon2x from "leaflet/dist/images/marker-icon-2x.png";
+import markerShadow from "leaflet/dist/images/marker-shadow.png";
 import { AppContext } from "~/AppContext";
 import { RADAR_SCHEME, RADAR_OPTIONS } from "~/services/radar";
 import QuakeMarkers from "~/components/QuakeMarkers";
@@ -29,7 +32,10 @@ const MAP_VIEW_STORAGE_KEY = "mapView"; // remembered centre and zoom
 const FIT_ZOOM_SNAP = 0.25; // zoom steps when fitting the chosen area to another window size
 
 // home pin at 44% of Leaflet's 25 x 41, so it covers little of the radar
-const HOME_ICON = new L.Icon.Default({
+const HOME_ICON = L.icon({
+  iconUrl: markerIcon,
+  iconRetinaUrl: markerIcon2x,
+  shadowUrl: markerShadow,
   iconSize: [11, 18],
   iconAnchor: [5, 18],
   shadowSize: [18, 18],

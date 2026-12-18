@@ -1,0 +1,21 @@
+# Runs the server tests on every push and pull request. Reads the code only.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26 # same as the Pi
+      - run: npm ci
+      - run: npm test

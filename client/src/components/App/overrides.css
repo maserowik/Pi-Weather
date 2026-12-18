@@ -1,3 +1,9 @@
+/* Leaflet 1.9 blends map tiles (a fix for hairlines in Chrome); turned off to
+   spare the Pi the extra drawing. The map looks the same. */
+.map-container .leaflet-container img.leaflet-tile {
+  mix-blend-mode: normal;
+}
+
 .map-container.map-mouse-hide .leaflet-grab {
   cursor: none;
 }

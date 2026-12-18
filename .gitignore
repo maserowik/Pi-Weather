@@ -2,6 +2,7 @@ node_modules/
 
 # private: API keys, PIN hash, cached weather/location
 settings.json
+settings.json.tmp
 settings-auth.json
 weather-cache.json
 weather-cache.json.tmp

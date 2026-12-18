@@ -8,7 +8,53 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Version 3.29.1: the radar legend stays in view in a short browser window. Version 3.29.2 removes unused code and packages. Also the first night with all of yesterday's changes: checked in the morning; Node.js updated by hand; README: how to update Node.js.
+Version 3.29.1: the radar legend stays in view in a short browser window. Version 3.29.2 removes unused code and packages. Version 3.30.0 is a best-practice review: a stuck weather call no longer stops the updates, a damaged settings file no longer crashes the server, server packages updated, map files and font served from the Pi, and automatic tests. Also the first night with all of yesterday's changes: checked in the morning; Node.js updated by hand; README: how to update Node.js.
+
+---
+
+### Server (App) — 3.30.0
+
+#### Bug Fixes
+
+**1. One Weather Call That Never Answered Stopped Everything**
+
+- The Tomorrow.io request had no time limit. If a call was accepted but never answered, the weather updates and the 5-minute NWS alert checks stopped until a restart.
+- Tomorrow.io and the location lookup (ipapi.co) now give up after 20 seconds, and the next update runs as usual.
+
+**2. A Damaged settings.json Crashed the Server**
+
+- `settings.json` was written in place, so a power cut during a save could leave half a file, and the next settings change then crashed the server.
+- It is now written to a temporary file and swapped in. A file that cannot be read gives an error instead of a crash.
+
+#### Changes
+
+- **Other websites:** removed the `cors` package, which let any web page open on the home network read `/settings` (home location, Mapbox token). The app's own page does not need it.
+- **Packages:** axios 0.19.2 to 1.22.0, express 4.17.1 to 4.22.3, body-parser 1.19.0 to 1.20.9. `npm audit` on the server went from 10 known problems to 0. The Pi needs `npm ci --omit=dev` once.
+- **Removed `open`:** it tried to open a browser when the server started; the kiosk starts its own.
+
+---
+
+### Page (App) — 3.30.0
+
+#### Changes
+
+- The map styles and the Rubik font are now part of the page. Before, they came from unpkg.com and Google Fonts, with an old Leaflet 1.6.0 that the page did not use (it has 1.9.4 built in). Without those sites the map tiles and home pin did not draw correctly.
+- Leaflet 1.9's blending of map tiles is turned off, to spare the Pi the extra drawing.
+
+---
+
+### Tests, Service and README — 3.30.0
+
+#### Changes
+
+- **Tests:** `npm test` runs 13 tests (weather schedule, settings, PIN, hidden keys, every address, email list, screen hours and more). GitHub runs them on every push.
+- **Service:** `RestartSec=5`, so a fault cannot cause a rapid restart loop. README: how to add it to an existing install.
+- **README:** `npm ci` instead of `npm install`; the introduction now says the Mapbox token is the one key that browsers see.
+
+#### Testing
+
+- All 13 tests pass on Node.js 26.15.1 (the Pi's version) and 22. With the old faults put back, the matching tests fail.
+- Page at 1024 × 600, old and new compared: the same apart from the map credit line (about 1 px taller) and the "Show weather here?" box (about 2 px shorter). With outside map and font sites blocked, the new page still draws its map layout, pin and font.
 
 ---
 

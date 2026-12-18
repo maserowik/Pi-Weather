@@ -27,6 +27,8 @@ const SLOT_MS = parseInt(process.env.WEATHER_SLOT_MS, 10) || 5 * 60 * 1000;
 
 const HOUR_LIMIT = parseInt(process.env.WEATHER_HOUR_LIMIT, 10) || 22; // Tomorrow.io free: 25
 const DAY_LIMIT = parseInt(process.env.WEATHER_DAY_LIMIT, 10) || 470; // Tomorrow.io free: 500
+// without a limit, one answer that never comes would stop the whole schedule
+const TIMEOUT_MS = parseInt(process.env.WEATHER_TIMEOUT_MS, 10) || 20 * 1000;
 const CALL_SPACING_MS = 500; // stay well under 3 requests/second
 const AWAY_TTL_MS = 10 * 60 * 1000; // cache for map taps away from home
 const SLOT_DELAY_MS = 2000; // fetch 2 s after each 5 minute mark
@@ -151,7 +153,7 @@ async function getHome() {
   }
   if (!ipHome) {
     try {
-      const res = await axios.get("https://ipapi.co/json/");
+      const res = await axios.get("https://ipapi.co/json/", { timeout: TIMEOUT_MS });
       ipHome = { lat: res.data.latitude, lon: res.data.longitude };
     } catch (e) {
       log("could not get location from IP:", e.message);
@@ -236,7 +238,7 @@ async function callTomorrow(type, lat, lon, scheduled) {
   state.dayCount += 1;
   saveState();
   try {
-    const res = await spaced(() => axios.get(url));
+    const res = await spaced(() => axios.get(url, { timeout: TIMEOUT_MS }));
     return res.data;
   } catch (e) {
     if (e.response && e.response.status === 429) {

@@ -1,6 +1,6 @@
 # Pi Weather Station — Kiosk Edition
 
-A stand-alone weather kiosk for a Raspberry Pi Zero 2 W with a 7" 1024×600 HDMI touchscreen. Shows a live radar map, current conditions, four toggle charts, NWS alerts with full text, today at a glance, sun and moon, and a system information screen. Weather is fetched once on the Pi and shared with every screen, keeping usage inside the Tomorrow.io free plan. Settings are protected by a PIN, and API keys never leave the Pi. Based on [elewin/pi-weather-station](https://github.com/elewin/pi-weather-station) (MIT).
+A stand-alone weather kiosk for a Raspberry Pi Zero 2 W with a 7" 1024×600 HDMI touchscreen. Shows a live radar map, current conditions, four toggle charts, NWS alerts with full text, today at a glance, sun and moon, and a system information screen. Weather is fetched once on the Pi and shared with every screen, keeping usage inside the Tomorrow.io free plan. Settings are protected by a PIN, and the weather, place-name and air-quality API keys never leave the Pi (the Mapbox map token is the one exception, see [Security](#security)). Based on [elewin/pi-weather-station](https://github.com/elewin/pi-weather-station) (MIT).
 
 ---
 
@@ -140,8 +140,9 @@ Without an SSH key, use `https://github.com/maserowik/Pi-Weather.git` instead.
 ### Step 6 — Install Dependencies
 ```bash
 cd ~/pi-weather-station
-npm install
+npm ci --omit=dev
 ```
+`npm ci` installs exactly the tested versions listed in `package-lock.json`.
 
 > **Note:** The built page (`client/dist`) is included in the repository. There is no need to build it on the Pi.
 
@@ -158,6 +159,7 @@ User=weather
 WorkingDirectory=/home/weather/pi-weather-station
 ExecStart=/usr/bin/node /home/weather/pi-weather-station/server/index.js
 Restart=always
+RestartSec=5
 
 [Install]
 WantedBy=multi-user.target
@@ -167,6 +169,13 @@ Enable and start it:
 sudo systemctl daemon-reload
 sudo systemctl enable --now pi-weather
 ```
+`RestartSec=5` waits 5 seconds before a restart, so a fault cannot cause a rapid restart loop. To add it to an install from before version 3.30.0:
+```bash
+grep -q '^RestartSec=' /etc/systemd/system/pi-weather.service || sudo sed -i.bak '/^Restart=always/a RestartSec=5' /etc/systemd/system/pi-weather.service
+sudo systemctl daemon-reload
+systemctl show pi-weather -p RestartUSec
+```
+Expected: `RestartUSec=5s`.
 
 ### Step 8 — Kiosk Display
 Install a minimal display, window manager and browser:
@@ -236,7 +245,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.29.2 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.30.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -1001,6 +1010,8 @@ Emails a picture of what the kiosk screen shows, as often as set in Settings →
 - **Server lock:** once a PIN is set, the Pi refuses every settings change that does not come from an unlocked keypad.
 - **PIN storage:** stored only as a salted hash (scrypt) in `settings-auth.json`, never in plain text.
 - **Hidden keys:** the Tomorrow.io, LocationIQ and AirNow keys are shown as dots and are never sent to a browser. Place-name lookups go through the Pi.
+- **Other websites:** the server gives other websites no permission (no CORS headers) to read its answers or change settings from a browser on the home network.
+- **Safe saving:** `settings.json` is written to a temporary file and then swapped in, so a power cut cannot leave half a file.
 - **Private files:** `settings.json`, `settings-auth.json`, `weather-cache.json`, `mail-settings.json`, `health-report.json`, `screenshot-settings.json`, `screenshot-status.json`, `screenshot-latest.jpg`, `weather-history.json`, `problem-status.json` and `weekly-report.json` are readable only by the user running the app.
 - **Email password:** `/etc/msmtprc` is readable by root and the weather user only (`640 root:weather`), so the app can send its daily report. The Settings pages never show it.
 - **Update settings:** the weather user may run one root script without a password, `/usr/local/sbin/pi-weather-updates`, which only switches the automatic-update settings and checks every value. `sudo` still asks for the password for everything else.
@@ -1016,9 +1027,12 @@ Emails a picture of what the kiosk screen shows, as often as set in Settings →
 ```bash
 cd ~/pi-weather-station
 git pull
+npm ci --omit=dev                   # only if package-lock.json changed
 sudo systemctl restart pi-weather   # if anything under server/ changed
 sudo reboot                         # if the page (client/dist) changed
 ```
+
+`git pull` lists the files that changed. Run `npm ci` in the morning if you can, when the Pi has the most free memory.
 
 Pi system updates install themselves every morning at about 5 AM (see [Automatic Pi Updates](#automatic-pi-updates)). To install by hand, one at a time (`full-upgrade` already does everything `upgrade` does):
 ```bash
@@ -1037,10 +1051,18 @@ sudo apt full-upgrade
 Only needed after changing files under `client/src`. Build on a PC, not on a Pi Zero:
 ```bash
 cd client
-npm install
+npm ci
 npm run prod
 ```
-Commit the rebuilt `client/dist/bundle.min.js`, then update the Pi.
+Commit everything in the rebuilt `client/dist` (the page, the map styles and the font), then update the Pi.
+
+### Run the Tests
+From the main folder, on a PC:
+```bash
+npm ci
+npm test
+```
+Expected: `pass 13`, `fail 0`. The tests run a copy of the server in a temporary folder against a pretend weather service: they use no API calls and never touch your settings. GitHub runs them by itself on every push (the **Actions** tab).
 
 ---
 
@@ -1162,7 +1184,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.29.2
+**Version:** 3.30.0
 
 ---
 

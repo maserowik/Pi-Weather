@@ -1,8 +1,6 @@
 const express = require("express");
 const bodyParser = require("body-parser");
 const path = require("path");
-const cors = require("cors");
-const open = require("open");
 const ver = require("../package.json").version;
 const appName = require("../package.json").name;
 
@@ -31,10 +29,10 @@ const {
 const { getCoords } = geolocationCtrl;
 
 const DIST_DIR = "/../client/dist";
-const PORT = 8080;
+const PORT = Number(process.env.PORT) || 8080; // the override is for tests only; unset on the Pi
 const app = express();
 
-app.use(cors());
+// no CORS headers on purpose: only the page served from here may read the answers
 app.use(bodyParser.json());
 // no-store: the kiosk browser (surf/WebKit) must never keep an old copy of the page
 app.use(
@@ -42,8 +40,7 @@ app.use(
     setHeaders: (res) => res.set("Cache-Control", "no-store"),
   })
 );
-app.listen(PORT, async () => {
-  await open(`http://localhost:${PORT}`);
+app.listen(PORT, () => {
   console.log(`${appName} v${ver} has started on port ${PORT}`);
 });
 
