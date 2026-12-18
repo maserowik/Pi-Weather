@@ -128,6 +128,7 @@ const App = () => {
           panelScale !== 1
             ? {
                 gridTemplateColumns: `auto ${PANEL_W * panelScale}px`,
+                gridTemplateRows: "minmax(0, 1fr)", // the map stops at the window edge
                 overflow: "hidden", // the scaled panel's layout box must not add scrollbars
               }
             : undefined

@@ -8,7 +8,23 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-No program change (still 3.29.0). First night with all of yesterday's changes: checked in the morning; Node.js updated by hand; README: how to update Node.js.
+Version 3.29.1: the radar legend stays in view in a short browser window. Also the first night with all of yesterday's changes: checked in the morning; Node.js updated by hand; README: how to update Node.js.
+
+---
+
+### Page (App) — 3.29.1
+
+#### Bug Fixes
+
+**1. Radar Legend Cut Off in a Short Browser Window**
+
+- In a window less than about 600 px tall, the scaled-down side panel still took up its full 600 px in the layout. This stretched the map past the bottom of the window and cut off the radar legend.
+- The map now stops at the window edge.
+
+#### Testing
+
+- 958 × 496, 1024 × 500, 700 × 480 and 600 × 480: legend cut off before, in view now. 860 × 780, 1200 × 1100, 1920 × 950, 1920 × 1080 and the kiosk's 1024 × 600: same layout as before.
+- Confirmed in Chrome on the PC.
 
 ---
 
