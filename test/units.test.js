@@ -35,6 +35,20 @@ test("screen hours, across midnight", () => {
   assert.deepEqual(shotHours(0, night), []);
 });
 
+// 3.31.1: before it, they were counted from the screen's on time
+test("screenshot hours go by the time of day, not by when the screen comes on", () => {
+  const early = { mode: "schedule", offTime: "23:00", onTime: "05:00" };
+  assert.deepEqual(shotHours(6, early), [6, 12, 18]);
+  assert.deepEqual(shotHours(3, early), [6, 9, 12, 15, 18, 21]);
+  assert.deepEqual(shotHours(2, early), [6, 8, 10, 12, 14, 16, 18, 20, 22]);
+  assert.deepEqual(shotHours(4, early), [8, 12, 16, 20]);
+  assert.deepEqual(shotHours(8, early), [8, 16]);
+  assert.deepEqual(shotHours(12, early), [12]);
+  assert.equal(shotHours(1, early).length, 18);
+  assert.deepEqual(shotHours(6, { ...early, mode: "always" }), [0, 6, 12, 18]);
+  assert.deepEqual(shotHours(6, { ...early, offTime: "01:00", onTime: "07:30" }), [0, 12, 18]);
+});
+
 test("temperature trend over the last hour", () => {
   const now = new Date(2026, 0, 5, 15, 0).getTime();
   const tempHistory = [];

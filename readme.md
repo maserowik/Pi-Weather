@@ -245,7 +245,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.31.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.31.1 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -328,7 +328,7 @@ The app switches the screen itself with the same commands the crontab used (`xse
 ### Screenshot Settings
 Settings → **SCREENSHOTS** (next to EMAIL & UPDATES, behind the same PIN):
 
-- **Email a screenshot of the kiosk screen every:** Off, 1, 2, 3, 4, 6, 8 or 12 hours. The page lists the times, worked out from the screen hours (Settings → SCREEN), e.g. with the screen on 6 AM to 11 PM, every 3 hours: 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM
+- **Email a screenshot of the kiosk screen every:** Off, 1, 2, 3, 4, 6, 8 or 12 hours. The page lists the times: fixed times of day, without the hours the screen is off (Settings → SCREEN), e.g. with the screen on 6 AM to 11 PM, every 3 hours: 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM
 - **Also send one after a restart:** Off, Pi reboot (default), or Pi reboot or app restart
 - **Add the latest screenshot to the daily health email:** On or Off
 - **Take & send now** and **Save**; above them, where it is sent (the addresses from EMAIL & UPDATES) and when the last screenshot was taken and sent
@@ -979,7 +979,7 @@ It is built from one small record per day in `weather-history.json` (private, 14
 
 Emails a picture of what the kiosk screen shows, as often as set in Settings → **SCREENSHOTS**.
 
-- On the hour from the screen's on time, every 1, 2, 3, 4, 6, 8 or 12 hours, and never while the screen sleeps (Settings → SCREEN). With the default 6 AM to 11 PM, every 3 hours: 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM; with Always on, from 6 AM round the clock.
+- On the hour, every 1, 2, 3, 4, 6, 8 or 12 hours by the time of day (counted from midnight), and never while the screen sleeps (Settings → SCREEN). With the screen on 5 AM to 11 PM: every 3 hours is 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM; every 6 hours is 6 AM, noon, 6 PM; every 12 hours is noon only. Changing the screen times or restarting does not move them.
 - One email per shot to the addresses from EMAIL & UPDATES, subject e.g. "Pi-Weather screen 9:00 AM", with a JPEG attached (about 110 KB on the kiosk). A picture under 20 KB is marked as looking blank (usually the page was loading).
 - Taken with `scrot` by the weather app itself (it runs as the same user as the screen), at low CPU priority; no sudo. `scrot` must be installed (see [Screenshot of the Kiosk Screen](#screenshot-of-the-kiosk-screen)).
 - Only the latest picture is kept on the Pi (`screenshot-latest.jpg`, private, git-ignored).
@@ -1069,7 +1069,7 @@ From the main folder, on a PC:
 npm ci
 npm test
 ```
-Expected: `pass 21`, `fail 0`. The tests run a copy of the server in a temporary folder against a pretend weather service: they use no API calls and never touch your settings. GitHub runs them by itself on every push (the **Actions** tab).
+Expected: `pass 22`, `fail 0`. The tests run a copy of the server in a temporary folder against a pretend weather service: they use no API calls and never touch your settings. GitHub runs them by itself on every push (the **Actions** tab).
 
 ---
 
@@ -1191,7 +1191,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.31.0
+**Version:** 3.31.1
 
 ---
 

@@ -69,17 +69,14 @@ function isOffTime(d, s = readSettings()) {
 }
 
 /**
- * Whole hours a screenshot is due, every N hours from the on time while the
- * screen is on (Always on: from 6 AM, round the clock).
+ * Whole hours a screenshot is due: every N hours by the time of day, counted
+ * from midnight (every 6: 12 AM, 6 AM, noon, 6 PM), while the screen is on.
  */
 function shotHours(every, s = readSettings()) {
   if (!every) return [];
-  const start = s.mode === "always" ? 6 : Math.ceil(minutes(s.onTime) / 60) % 24;
   const out = [];
-  for (let k = 0; k * every < 24; k += 1) {
-    const h = (start + k * every) % 24;
+  for (let h = 0; h < 24; h += every) {
     if (!isOffTime(new Date(2000, 0, 1, h, 0), s)) out.push(h);
-    else if (s.mode !== "always" && k > 0) break; // reached the off hours
   }
   return out;
 }

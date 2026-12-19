@@ -4,6 +4,31 @@ All notable changes to this project are documented in this file. Entries are org
 
 ---
 
+## [2026-12-19]
+
+### Overview
+
+Version 3.31.1: scheduled screenshots go by the time of day.
+
+---
+
+### Scheduled Screenshots (App) — 3.31.1
+
+#### Bug Fixes
+
+**1. Screenshot Times Moved With the Screen's On Time**
+
+- The hours were counted from the time the screen comes on. With the screen on at 5 AM, every 6 hours gave 5 AM, 11 AM and 5 PM.
+- They are now counted from midnight: every 6 hours is 6 AM, noon and 6 PM, whatever the screen times are. Hours with the screen off are still skipped.
+- Other choices move too: every 4 hours is now 8 AM, noon, 4 PM, 8 PM; every 8 hours 8 AM, 4 PM; every 12 hours noon only (midnight too with Always on).
+
+#### Testing
+
+- New test for all the choices; it fails with the old rule. All 22 tests pass.
+- Not yet confirmed on the Pi.
+
+---
+
 ## [2026-12-18]
 
 ### Overview

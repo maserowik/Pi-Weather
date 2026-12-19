@@ -25,11 +25,11 @@ const hourLabel = (h) => {
   if (h === 12) return "noon";
   return `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "AM" : "PM"}`;
 };
-/** same rule as the Pi: from 6 AM every N hours, before 11 PM */
+/** same rule as the Pi: every N hours by the time of day, 6 AM to 11 PM */
 const slotsFor = (every) => {
   const out = [];
   if (!every) return out;
-  for (let h = 6; h < 23; h += every) out.push(h);
+  for (let h = 0; h < 23; h += every) if (h >= 6) out.push(h);
   return out;
 };
 const when = (iso) => {

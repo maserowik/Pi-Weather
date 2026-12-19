@@ -3,8 +3,8 @@
  *
  * - Settings > SCREENSHOTS: how often (off, or every 1, 2, 3, 4, 6, 8 or 12
  *   hours) and whether the daily health email gets the latest one.
- * - Shots are taken on the hour from 6 AM, and never from 11 PM to 6 AM while
- *   the screen sleeps. Every 3 hours: 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM.
+ * - Shots are taken on the hour by the time of day, and never while the screen
+ *   sleeps (Settings > SCREEN). Every 3 hours: 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM.
  * - Optional: one after a restart (off, Pi reboot, or Pi reboot and app
  *   restart), once the page has loaded. It is an extra: the hours stay the same.
  * - Taken with scrot as this user (the same user as the kiosk screen), at low
