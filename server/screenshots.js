@@ -33,6 +33,8 @@ const EVERY_CHOICES = [0, 1, 2, 3, 4, 6, 8, 12]; // 0 = off
 const SLOT_WINDOW_MIN = 15; // a missed hour is not sent later than this
 const RETRY_MS = 5 * 60 * 1000;
 const BLANK_BYTES = 20 * 1024; // a real screen is about 110 KB
+const BLANK_TRIES = 3;
+const BLANK_WAIT_MS = Number(process.env.SHOT_BLANK_WAIT_MS) || 10 * 1000;
 const NOW_GAP_MS = 30 * 1000;
 
 const AFTER_CHOICES = ["off", "reboot", "any"]; // any = Pi reboot or app restart
@@ -45,6 +47,7 @@ const NEAR_SLOT_MIN = 10; // this close before a due hour, one email covers both
 
 let status = null; // { lastSlot, lastShotAt, lastBytes, lastSentAt, lastError, lastErrorAt }
 let busy = false;
+let ticking = false; // one check at a time, or a slow one would be sent twice
 let retryAt = 0;
 let lastNowAt = 0;
 let restart = null; // "reboot" or "app" while its screenshot is still to come
@@ -142,6 +145,17 @@ function capture() {
   });
 }
 
+/** A dark screen gives a black picture until about 3 s after it wakes: try again */
+async function captureGood() {
+  let c = await capture();
+  for (let n = 1; n < BLANK_TRIES && c.ok && c.blank; n += 1) {
+    log(`screenshot looks blank (${Math.round(c.bytes / 1024)} KB); trying again`);
+    await new Promise((r) => setTimeout(r, BLANK_WAIT_MS)); // eslint-disable-line no-await-in-loop
+    c = await capture(); // eslint-disable-line no-await-in-loop
+  }
+  return c;
+}
+
 /** The saved latest screenshot, or null */
 function latest() {
   const st = loadStatus();
@@ -166,13 +180,13 @@ function attachmentFor(shot) {
 async function forReport(now) {
   if (!readSettings().inReport) return { attachment: null, line: null };
   if (inDayHours(now)) {
-    const c = await capture();
+    const c = await captureGood();
     if (!c.ok) log(c.error);
   }
   const shot = latest();
   if (!shot) return { attachment: null, line: "not available (no screenshot taken yet)" };
   const age = Math.round((now - shot.at) / 60000);
-  const blank = shot.data.length < BLANK_BYTES ? ", looks blank (page loading?)" : "";
+  const blank = shot.data.length < BLANK_BYTES ? ", looks blank (screen off or page loading?)" : "";
   return {
     attachment: attachmentFor(shot),
     line: `attached, taken ${fmtTime(shot.at)}${age > 5 ? ` (${age} min ago)` : ""}${blank}`,
@@ -183,7 +197,7 @@ async function forReport(now) {
 async function shootAndSend(reason, subject) {
   const to = mailSettings.readSettings().email;
   if (!to) return { ok: false, error: "no email address: set it on Settings > EMAIL & UPDATES" };
-  const c = await capture();
+  const c = await captureGood();
   if (!c.ok) {
     saveStatus({ lastError: c.error, lastErrorAt: new Date().toISOString() });
     return { ok: false, error: c.error };
@@ -193,7 +207,7 @@ async function shootAndSend(reason, subject) {
   const text =
     `Pi-Weather kiosk screen at ${when} (${reason}).\n` +
     `Picture: ${Math.round(c.bytes / 1024)} KB` +
-    `${c.blank ? " - looks blank: the page may have been loading" : ""}.\n\n` +
+    `${c.blank ? " - looks blank: the screen was off or the page was loading" : ""}.\n\n` +
     `Sent by ${os.hostname()}. Change how often or turn it off: Settings > SCREENSHOTS.\n`;
   const r = await mailer.send(to, subject || `Pi-Weather screen ${when}`, text, [attachmentFor(shot)]);
   if (r.ok) saveStatus({ lastSentAt: new Date().toISOString(), lastError: null, lastErrorAt: null });
@@ -356,8 +370,15 @@ async function sendNow(req, res) {
 
 function start() {
   noteStart();
-  setInterval(() => {
-    tick().catch((e) => log(`schedule error: ${e.message}`));
+  setInterval(async () => {
+    if (ticking) return;
+    ticking = true;
+    try {
+      await tick();
+    } catch (e) {
+      log(`schedule error: ${e.message}`);
+    }
+    ticking = false;
   }, TICK_MS);
 }
 

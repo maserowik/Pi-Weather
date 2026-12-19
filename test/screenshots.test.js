@@ -27,7 +27,7 @@ function setup(t, { after, every = 6, screen = { mode: "always" } } = {}) {
   };
   const env = {
     SHOT_SETTINGS_FILE: f("shots.json"), SHOT_STATUS_FILE: f("status.json"), SHOT_LATEST_FILE: f("latest.jpg"),
-    SHOT_SCROT_CMD: f("scrot"), SHOT_BOOT_ID_FILE: f("boot"), SHOT_TICK_MS: "200", SHOT_SETTLE_S: "1", SHOT_PAGE_WAIT_S: "4",
+    SHOT_SCROT_CMD: f("scrot"), SHOT_BOOT_ID_FILE: f("boot"), SHOT_TICK_MS: "200", SHOT_SETTLE_S: "1", SHOT_PAGE_WAIT_S: "4", SHOT_BLANK_WAIT_MS: "300",
     SCREEN_SETTINGS_FILE: f("screen.json"), SCREEN_XSET_CMD: f("xset"),
     MAIL_SETTINGS_FILE: f("mail.json"), MAIL_SENDMAIL_CMD: f("sendmail"), MAIL_MSMTPRC: f("msmtprc"),
   };
@@ -116,6 +116,28 @@ test("a failed send stays waiting", async (t) => {
   const log = await x.run(5000);
   assert.match(log, /trying again in 5 minutes/);
   assert.equal(x.saved().bootId, "boot-0");
+});
+
+// 3.31.2: before it, a picture taken while the screen was waking up was sent black
+test("a black picture is taken again until the screen is awake", async (t) => {
+  const x = setup(t);
+  // black the first time, then normal
+  fs.writeFileSync(x.f("scrot"), `#!/bin/sh\necho x >> ${x.f("tries")}\n[ $(wc -l < ${x.f("tries")}) -lt 2 ] && n=10355 || n=110000\nhead -c $n /dev/zero > "$4"\n`);
+  x.status({ bootId: "boot-0" });
+  const log = await x.run(6000);
+  assert.equal(x.sent().length, 1);
+  assert.match(log, /looks blank \(10 KB\); trying again/);
+  assert.match(log, /after the reboot sent \(107 KB\)/);
+});
+
+test("with the screen really off, the black picture is sent after 3 tries", async (t) => {
+  const x = setup(t);
+  fs.writeFileSync(x.f("scrot"), `#!/bin/sh\necho x >> ${x.f("tries")}\nhead -c 10355 /dev/zero > "$4"\n`);
+  x.status({ bootId: "boot-0" });
+  const log = await x.run(6000);
+  assert.equal(x.sent().length, 1);
+  assert.equal(fs.readFileSync(x.f("tries"), "utf8").trim().split("\n").length, 3);
+  assert.match(log, /after the reboot sent \(10 KB\)/);
 });
 
 test("one email covers a restart and a due hour close to it", (t) => {

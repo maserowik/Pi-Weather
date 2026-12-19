@@ -8,7 +8,28 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Version 3.31.1: scheduled screenshots go by the time of day.
+Version 3.31.1: scheduled screenshots go by the time of day. Version 3.31.2: no more black screenshot when the screen is just waking up.
+
+---
+
+### Scheduled Screenshots (App) — 3.31.2
+
+#### Bug Fixes
+
+**1. Black Screenshot When the Screen Had Just Come On**
+
+- The 5:00 AM screenshot of Dec 19 was black (10 KB instead of about 110 KB): the screen came on in the same minute, and the picture was taken before it was awake.
+- Measured on the Pi: 10 KB with the screen off and right after turning it on, 109 KB after 3 seconds.
+- A picture that looks blank is now taken again 10 seconds later, up to 3 times in all. If the screen really is off, the black picture is sent, and the email says so.
+
+**2. The Same Screenshot Could Be Sent Twice**
+
+- The check that runs every minute did not wait for the one before it. With a slow email, a second one could start and send the screenshot again. Only one check runs at a time now.
+
+#### Testing
+
+- 2 new tests (24 in all): screen waking up, and screen really off. They also fail if a screenshot is sent twice.
+- Not yet confirmed on the Pi.
 
 ---
 

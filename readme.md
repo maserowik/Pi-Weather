@@ -245,7 +245,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.31.1 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.31.2 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -980,7 +980,7 @@ It is built from one small record per day in `weather-history.json` (private, 14
 Emails a picture of what the kiosk screen shows, as often as set in Settings → **SCREENSHOTS**.
 
 - On the hour, every 1, 2, 3, 4, 6, 8 or 12 hours by the time of day (counted from midnight), and never while the screen sleeps (Settings → SCREEN). With the screen on 5 AM to 11 PM: every 3 hours is 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM; every 6 hours is 6 AM, noon, 6 PM; every 12 hours is noon only. Changing the screen times or restarting does not move them.
-- One email per shot to the addresses from EMAIL & UPDATES, subject e.g. "Pi-Weather screen 9:00 AM", with a JPEG attached (about 110 KB on the kiosk). A picture under 20 KB is marked as looking blank (usually the page was loading).
+- One email per shot to the addresses from EMAIL & UPDATES, subject e.g. "Pi-Weather screen 9:00 AM", with a JPEG attached (about 110 KB on the kiosk). A picture under 20 KB looks blank: it is taken again 10 seconds later, up to 3 times in all, because the screen gives a black picture until about 3 seconds after it wakes. If it is still blank (the screen is off, or the page is loading), it is sent and marked as blank.
 - Taken with `scrot` by the weather app itself (it runs as the same user as the screen), at low CPU priority; no sudo. `scrot` must be installed (see [Screenshot of the Kiosk Screen](#screenshot-of-the-kiosk-screen)).
 - Only the latest picture is kept on the Pi (`screenshot-latest.jpg`, private, git-ignored).
 - Once per hour slot: a restart never sends it twice (`screenshot-status.json`). A failed send is tried again 5 minutes later, within 15 minutes of the hour; after that the slot is skipped. The reason is shown on the settings page.
@@ -1069,7 +1069,7 @@ From the main folder, on a PC:
 npm ci
 npm test
 ```
-Expected: `pass 22`, `fail 0`. The tests run a copy of the server in a temporary folder against a pretend weather service: they use no API calls and never touch your settings. GitHub runs them by itself on every push (the **Actions** tab).
+Expected: `pass 24`, `fail 0`. The tests run a copy of the server in a temporary folder against a pretend weather service: they use no API calls and never touch your settings. GitHub runs them by itself on every push (the **Actions** tab).
 
 ---
 
@@ -1191,7 +1191,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.31.1
+**Version:** 3.31.2
 
 ---
 
