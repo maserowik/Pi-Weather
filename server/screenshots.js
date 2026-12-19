@@ -5,6 +5,8 @@
  *   hours) and whether the daily health email gets the latest one.
  * - Shots are taken on the hour from 6 AM, and never from 11 PM to 6 AM while
  *   the screen sleeps. Every 3 hours: 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM.
+ * - Optional: one after a restart (off, Pi reboot, or Pi reboot and app
+ *   restart), once the page has loaded. It is an extra: the hours stay the same.
  * - Taken with scrot as this user (the same user as the kiosk screen), at low
  *   CPU priority; about 110 KB each. Only the latest one is kept on the Pi.
  * - Sent to the email list from Settings > EMAIL & UPDATES.
@@ -33,10 +35,21 @@ const RETRY_MS = 5 * 60 * 1000;
 const BLANK_BYTES = 20 * 1024; // a real screen is about 110 KB
 const NOW_GAP_MS = 30 * 1000;
 
+const AFTER_CHOICES = ["off", "reboot", "any"]; // any = Pi reboot or app restart
+const BOOT_ID_FILE = process.env.SHOT_BOOT_ID_FILE || "/proc/sys/kernel/random/boot_id"; // new at every boot
+const SETTLE_S = Number(process.env.SHOT_SETTLE_S) || 60; // for the page to finish drawing
+const PAGE_WAIT_S = Number(process.env.SHOT_PAGE_WAIT_S) || 5 * 60; // no page by then: take it anyway
+const GIVE_UP_S = 20 * 60;
+const APP_GAP_MS = 30 * 60 * 1000; // app restarts: at most one email in this time
+const NEAR_SLOT_MIN = 10; // this close before a due hour, one email covers both
+
 let status = null; // { lastSlot, lastShotAt, lastBytes, lastSentAt, lastError, lastErrorAt }
 let busy = false;
 let retryAt = 0;
 let lastNowAt = 0;
+let restart = null; // "reboot" or "app" while its screenshot is still to come
+let restartRetryS = 0;
+let pageAtS = null; // when the kiosk page last loaded, in process.uptime() seconds
 
 function log(...args) {
   console.log("[screen]", ...args);
@@ -61,6 +74,7 @@ function readSettings() {
   return {
     every: EVERY_CHOICES.includes(s.every) ? s.every : 0,
     inReport: s.inReport === true,
+    after: AFTER_CHOICES.includes(s.after) ? s.after : "reboot",
   };
 }
 
@@ -166,7 +180,7 @@ async function forReport(now) {
 }
 
 /** Take one and email it. Resolves { ok, error, bytes } */
-async function shootAndSend(reason) {
+async function shootAndSend(reason, subject) {
   const to = mailSettings.readSettings().email;
   if (!to) return { ok: false, error: "no email address: set it on Settings > EMAIL & UPDATES" };
   const c = await capture();
@@ -181,13 +195,91 @@ async function shootAndSend(reason) {
     `Picture: ${Math.round(c.bytes / 1024)} KB` +
     `${c.blank ? " - looks blank: the page may have been loading" : ""}.\n\n` +
     `Sent by ${os.hostname()}. Change how often or turn it off: Settings > SCREENSHOTS.\n`;
-  const r = await mailer.send(to, `Pi-Weather screen ${when}`, text, [attachmentFor(shot)]);
+  const r = await mailer.send(to, subject || `Pi-Weather screen ${when}`, text, [attachmentFor(shot)]);
   if (r.ok) saveStatus({ lastSentAt: new Date().toISOString(), lastError: null, lastErrorAt: null });
   else saveStatus({ lastError: r.error, lastErrorAt: new Date().toISOString() });
   return { ...r, bytes: c.bytes };
 }
 
+function bootId() {
+  try {
+    return fs.readFileSync(BOOT_ID_FILE, "utf8").trim() || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/** At start: was it the Pi or only the app? The first run ever only notes the boot */
+function noteStart() {
+  const id = bootId();
+  const known = loadStatus().bootId;
+  if (id && known) restart = known === id ? "app" : "reboot";
+  else if (id) saveStatus({ bootId: id });
+}
+
+/** The kiosk page reports each load (index.js) */
+function kioskLoaded() {
+  pageAtS = process.uptime();
+}
+
+/** The due hour that a shot at this time also covers, or null */
+function coveredSlot(now, every) {
+  const hours = slotHours(every);
+  if (now.getMinutes() < SLOT_WINDOW_MIN && hours.includes(now.getHours())) return slotKey(now);
+  const soon = new Date(now.getTime() + NEAR_SLOT_MIN * 60000);
+  return soon.getHours() !== now.getHours() && hours.includes(soon.getHours()) ? slotKey(soon) : null;
+}
+
+/** Done with this restart. The boot is noted only now, so a crash before the email does not lose it */
+function restartDone(why, patch) {
+  if (why) log(`no screenshot after the ${restart === "app" ? "app restart" : "reboot"}: ${why}`);
+  restart = null;
+  saveStatus({ bootId: bootId(), ...patch });
+}
+
+/** The screenshot after a restart. Resolves true while the scheduled ones must wait for it */
+async function restartTick() {
+  if (!restart) return false;
+  const s = readSettings();
+  const now = new Date();
+  const up = process.uptime(); // not the clock: it can jump after a boot
+  const isApp = restart === "app";
+  if (!s.every || s.after === "off" || (isApp && s.after !== "any")) {
+    restartDone(null);
+    return false;
+  }
+  const sinceLast = now - new Date(loadStatus().lastAppRestartAt || 0);
+  if (isApp && sinceLast >= 0 && sinceLast < APP_GAP_MS) {
+    restartDone("one was sent less than 30 minutes ago");
+    return false;
+  }
+  // after a reboot the browser has to open the page; after an app restart it is still open
+  const ready = isApp ? up >= SETTLE_S : up >= PAGE_WAIT_S || (pageAtS !== null && up - pageAtS >= SETTLE_S);
+  if (!ready || up < restartRetryS || busy) return true;
+  if (!inDayHours(now)) {
+    restartDone("the screen is off at this time");
+    return false;
+  }
+  const at = fmtTime(new Date(now - (isApp ? up : os.uptime()) * 1000));
+  const r = await shootAndSend(
+    isApp ? `the weather app restarted at ${at}` : `the Pi rebooted at ${at}`,
+    isApp ? `Pi-Weather app restarted ${at}` : `Pi-Weather rebooted ${at}`
+  );
+  if (r.ok) {
+    log(`screenshot after the ${isApp ? "app restart" : "reboot"} sent (${Math.round(r.bytes / 1024)} KB)`);
+    const slot = coveredSlot(now, s.every);
+    restartDone(null, { ...(slot ? { lastSlot: slot } : {}), ...(isApp ? { lastAppRestartAt: now.toISOString() } : {}) });
+  } else if (up >= GIVE_UP_S) {
+    restartDone(`${r.error}; gave up`);
+  } else {
+    restartRetryS = up + RETRY_MS / 1000;
+    log(`screenshot after the ${isApp ? "app restart" : "reboot"} not sent: ${r.error}; trying again in 5 minutes`);
+  }
+  return true;
+}
+
 async function tick() {
+  if (await restartTick()) return;
   const s = readSettings();
   if (!s.every) return;
   const now = new Date();
@@ -229,21 +321,22 @@ function getShotSettings(req, res) {
   res.status(200).json({ ...s, slots: slotHours(s.every), choices: EVERY_CHOICES, ...pageExtras(), ...emailState(), status: publicStatus() });
 }
 
-/** PUT /screenshot-settings { every, inReport } */
+/** PUT /screenshot-settings { every, inReport, after } */
 function putShotSettings(req, res) {
   res.set("Cache-Control", "no-store");
   const b = req.body || {};
-  if (!EVERY_CHOICES.includes(b.every) || typeof b.inReport !== "boolean") {
+  const after = b.after === undefined ? readSettings().after : b.after;
+  if (!EVERY_CHOICES.includes(b.every) || typeof b.inReport !== "boolean" || !AFTER_CHOICES.includes(after)) {
     return res.status(400).json({ message: "Choose how often and whether to add it to the daily report" });
   }
   if ((b.every || b.inReport) && !mailSettings.readSettings().email) {
     return res.status(400).json({ message: "Set an email address on EMAIL & UPDATES first" });
   }
-  writeJson(SETTINGS_FILE, { every: b.every, inReport: b.inReport });
+  writeJson(SETTINGS_FILE, { every: b.every, inReport: b.inReport, after });
   const hours = slotHours(b.every);
   log(
     `settings saved: ${b.every ? `every ${b.every} h (${hours.map((h) => fmtTime(new Date(2000, 0, 1, h))).join(", ")})` : "off"}; ` +
-      `daily report ${b.inReport ? "with" : "without"} screenshot`
+      `daily report ${b.inReport ? "with" : "without"} screenshot; after a restart: ${after}`
   );
   const s = readSettings();
   return res.status(200).json({ ...s, slots: hours, choices: EVERY_CHOICES, ...pageExtras(), ...emailState(), status: publicStatus(), saved: true });
@@ -262,7 +355,7 @@ async function sendNow(req, res) {
 }
 
 function start() {
-  loadStatus();
+  noteStart();
   setInterval(() => {
     tick().catch((e) => log(`schedule error: ${e.message}`));
   }, TICK_MS);
@@ -270,9 +363,10 @@ function start() {
 
 module.exports = {
   start,
+  kioskLoaded,
   forReport,
   getShotSettings,
   putShotSettings,
   sendNow,
-  _test: { slotHours, tick, readSettings, EVERY_CHOICES },
+  _test: { slotHours, tick, readSettings, EVERY_CHOICES, coveredSlot },
 };

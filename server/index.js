@@ -95,6 +95,7 @@ app.get("/page-loaded", (req, res) => {
   const addr = req.socket.remoteAddress || "";
   const who = LOCAL.has(addr) ? "kiosk" : addr.replace(/^::ffff:/, "");
   const reason = String(req.query.reason || "start").slice(0, 20).replace(/[^a-z ]/gi, "");
+  if (who === "kiosk") screenshots.kioskLoaded();
   const now = Date.now();
   const key = `${who}|${reason}`;
   if (key !== lastPageLog.key || now - lastPageLog.at > 5000) {

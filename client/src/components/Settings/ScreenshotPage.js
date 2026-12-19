@@ -15,6 +15,12 @@ const EVERY = [
   [12, "12 H"],
 ];
 
+const AFTER = [
+  ["off", "OFF"],
+  ["reboot", "PI REBOOT"],
+  ["any", "PI REBOOT OR APP RESTART"],
+];
+
 const hourLabel = (h) => {
   if (h === 12) return "noon";
   return `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "AM" : "PM"}`;
@@ -67,6 +73,7 @@ const ScreenshotPage = ({ onBack }) => {
   const [loaded, setLoaded] = useState(null);
   const [every, setEvery] = useState(0);
   const [inReport, setInReport] = useState(false);
+  const [after, setAfter] = useState("reboot");
   const [message, setMessage] = useState("Loading...");
   const [busy, setBusy] = useState(false);
 
@@ -74,6 +81,7 @@ const ScreenshotPage = ({ onBack }) => {
     setLoaded(d);
     setEvery(d.every || 0);
     setInReport(Boolean(d.inReport));
+    setAfter(d.after || "reboot");
   };
 
   useEffect(() => {
@@ -104,7 +112,7 @@ const ScreenshotPage = ({ onBack }) => {
     setBusy(true);
     setMessage("Saving...");
     axios
-      .put("/screenshot-settings", { every, inReport }, { headers })
+      .put("/screenshot-settings", { every, inReport, after }, { headers })
       .then((res) => {
         apply(res.data);
         setMessage("Saved");
@@ -139,6 +147,11 @@ const ScreenshotPage = ({ onBack }) => {
             ? `At ${slots.map(hourLabel).join(", ")}. ${night}`
             : "No scheduled screenshots."}
         </div>
+      </div>
+
+      <div className={styles.settingsItem}>
+        <div className={styles.label}>ALSO SEND ONE AFTER A RESTART</div>
+        <Choice options={AFTER} val={after} cb={setAfter} />
       </div>
 
       <div className={styles.settingsItem}>

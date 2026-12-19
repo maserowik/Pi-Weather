@@ -245,7 +245,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.30.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.31.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -329,6 +329,7 @@ The app switches the screen itself with the same commands the crontab used (`xse
 Settings → **SCREENSHOTS** (next to EMAIL & UPDATES, behind the same PIN):
 
 - **Email a screenshot of the kiosk screen every:** Off, 1, 2, 3, 4, 6, 8 or 12 hours. The page lists the times, worked out from the screen hours (Settings → SCREEN), e.g. with the screen on 6 AM to 11 PM, every 3 hours: 6 AM, 9 AM, noon, 3 PM, 6 PM, 9 PM
+- **Also send one after a restart:** Off, Pi reboot (default), or Pi reboot or app restart
 - **Add the latest screenshot to the daily health email:** On or Off
 - **Take & send now** and **Save**; above them, where it is sent (the addresses from EMAIL & UPDATES) and when the last screenshot was taken and sent
 
@@ -983,6 +984,12 @@ Emails a picture of what the kiosk screen shows, as often as set in Settings →
 - Taken with `scrot` by the weather app itself (it runs as the same user as the screen), at low CPU priority; no sudo. `scrot` must be installed (see [Screenshot of the Kiosk Screen](#screenshot-of-the-kiosk-screen)).
 - Only the latest picture is kept on the Pi (`screenshot-latest.jpg`, private, git-ignored).
 - Once per hour slot: a restart never sends it twice (`screenshot-status.json`). A failed send is tried again 5 minutes later, within 15 minutes of the hour; after that the slot is skipped. The reason is shown on the settings page.
+- **After a restart** (Settings → SCREENSHOTS): one extra, subject e.g. "Pi-Weather rebooted 3:02 PM" or "Pi-Weather app restarted 3:02 PM". The hours above stay the same.
+  - After a reboot it waits until the kiosk page has been loaded for a minute, so it arrives a few minutes later. If the page does not load, it is sent after about 5 minutes anyway.
+  - Within 10 minutes before a due hour, or 15 minutes after one not sent yet, one email covers both.
+  - App restarts: at most one email in 30 minutes. Reboots are not held back.
+  - Not sent when screenshots are Off or while the screen is off. A failed send is tried again every 5 minutes, for about 20 minutes.
+  - The first start after updating to 3.31.0 only notes the current boot and sends nothing.
 - **Take & send now** sends one at any time (at most once every 30 seconds).
 - Log: `journalctl -u pi-weather --no-pager | grep "\[screen\]"`
 
@@ -1062,7 +1069,7 @@ From the main folder, on a PC:
 npm ci
 npm test
 ```
-Expected: `pass 13`, `fail 0`. The tests run a copy of the server in a temporary folder against a pretend weather service: they use no API calls and never touch your settings. GitHub runs them by itself on every push (the **Actions** tab).
+Expected: `pass 21`, `fail 0`. The tests run a copy of the server in a temporary folder against a pretend weather service: they use no API calls and never touch your settings. GitHub runs them by itself on every push (the **Actions** tab).
 
 ---
 
@@ -1184,7 +1191,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.30.0
+**Version:** 3.31.0
 
 ---
 

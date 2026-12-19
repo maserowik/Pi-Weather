@@ -8,7 +8,29 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Version 3.29.1: the radar legend stays in view in a short browser window. Version 3.29.2 removes unused code and packages. Version 3.30.0 is a best-practice review: a stuck weather call no longer stops the updates, a damaged settings file no longer crashes the server, server packages updated, map files and font served from the Pi, and automatic tests. Also the first night with all of yesterday's changes: checked in the morning; Node.js updated by hand; README: how to update Node.js.
+Version 3.29.1: the radar legend stays in view in a short browser window. Version 3.29.2 removes unused code and packages. Version 3.30.0 is a best-practice review: a stuck weather call no longer stops the updates, a damaged settings file no longer crashes the server, server packages updated, map files and font served from the Pi, and automatic tests. Version 3.31.0 can email a screenshot after a Pi reboot or app restart. Also the first night with all of yesterday's changes: checked in the morning; Node.js updated by hand; README: how to update Node.js.
+
+---
+
+### Scheduled Screenshots (App) — 3.31.0
+
+#### New Features
+
+**1. A Screenshot After a Restart**
+
+- Settings → SCREENSHOTS has a new choice, **Also send one after a restart**: Off, Pi reboot (default), or Pi reboot or app restart. The subject says which it was and when. The scheduled hours do not move.
+- It waits until the kiosk page has been loaded for a minute, sends one email when a due hour is close, and sends nothing while the screen is off or screenshots are Off. App restarts send at most one email in 30 minutes.
+- A reboot is recognized by the boot ID that Linux makes at every start.
+
+#### Bug Fixes
+
+- A scheduled screenshot due right after a reboot did not wait for the page and could show it half loaded. It now waits for the restart screenshot, when that is on.
+
+#### Testing
+
+- 8 new tests (21 in all) with a pretend camera and mail program: reboot, app restart, page not loading, 30-minute limit, screen off, crash before the email, failed send, due hour close by.
+- Settings page checked at 1024 × 600: the new row fits.
+- Not yet confirmed on the Pi.
 
 ---
 
