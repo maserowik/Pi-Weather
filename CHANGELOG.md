@@ -31,7 +31,7 @@ Version 3.31.3: the weekly summary's counts survive a reboot. Version 3.31.4: th
 
 - 86 checks in a real browser with pretend map and radar pictures: 5 window sizes, animation on and off, the Pi answering at once and after 0.9 and 2.5 seconds, shrink, refresh, maximize, and the saved view. All pass; 3.31.3 fails 26 of them.
 - Kiosk size (1024 × 600): same map, same radar level and same number of map tiles as before.
-- Not yet confirmed on the Pi.
+- Confirmed on the Pi (Dec 20, 2026): the owner checked the radar in a smaller browser window on the PC. Kiosk page loaded normally. A tab left open since before the update must be refreshed once to get the fix.
 
 ---
 
