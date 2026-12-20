@@ -8,7 +8,30 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Version 3.31.3: the weekly summary's counts survive a reboot.
+Version 3.31.3: the weekly summary's counts survive a reboot. Version 3.31.4: the radar stays in the right place in a smaller browser window.
+
+---
+
+### Map (WeatherMap) — 3.31.4
+
+#### Bug Fixes
+
+**1. Radar in the Wrong Place in a Smaller Window**
+
+- With the radar animation playing, making the browser window smaller put the radar in the wrong place and at the wrong size. The kiosk was not affected.
+- The map is zoomed to keep the chosen area in view, which can give an in-between zoom such as 2.75. Leaflet rounds it when it places the tiles, but not when a layer gets a new address, as on every animation frame. The radar then asked for level 2.75, and RainViewer sends level 2 pictures for that (checked on the Pi: same size and checksum).
+- The level is now always rounded.
+
+**2. Chosen Area Not Shown After a Refresh**
+
+- The fit to the window ran 0.3 seconds after the page opened. If the Pi took longer to answer, the map was not there yet, and it stayed at the zoom of the larger window. This is also why a refresh seemed to cure the radar.
+- The fit now waits for the map. A refresh of a small window shows the whole chosen area.
+
+#### Testing
+
+- 86 checks in a real browser with pretend map and radar pictures: 5 window sizes, animation on and off, the Pi answering at once and after 0.9 and 2.5 seconds, shrink, refresh, maximize, and the saved view. All pass; 3.31.3 fails 26 of them.
+- Kiosk size (1024 × 600): same map, same radar level and same number of map tiles as before.
+- Not yet confirmed on the Pi.
 
 ---
 

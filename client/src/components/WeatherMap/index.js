@@ -28,6 +28,17 @@ import debounce from "debounce";
 import axios from "axios";
 import styles from "./styles.css";
 
+// Leaflet 1.9.4 rounds the zoom when it places tiles, but not when a layer gets
+// a new address (each radar animation frame). At an in-between zoom like 2.75
+// the radar then asked for level 2.75; RainViewer sends level 2 pictures for
+// that, which landed in the wrong place. Whole levels only, as everywhere else.
+const clampZoom = L.GridLayer.prototype._clampZoom;
+L.GridLayer.include({
+  _clampZoom(z) {
+    return clampZoom.call(this, Math.round(z));
+  },
+});
+
 const MAP_VIEW_STORAGE_KEY = "mapView"; // remembered centre and zoom
 const FIT_ZOOM_SNAP = 0.25; // zoom steps when fitting the chosen area to another window size
 
@@ -81,6 +92,14 @@ const WeatherMap = ({ zoom, dark }) => {
     earthquakes,
   } = useContext(AppContext);
   const mapRef = useRef();
+  // the map is drawn only once home and the map key have come from the Pi
+  const mapReady = !!(
+    browserGeo &&
+    hasVal(browserGeo.latitude) &&
+    hasVal(browserGeo.longitude) &&
+    zoom &&
+    mapApiKey
+  );
 
   // Remember the map's centre and zoom in the browser, so a reload or reboot
   // (including the nightly 3 AM reload) opens the map where it was left.
@@ -138,9 +157,11 @@ const WeatherMap = ({ zoom, dark }) => {
   }, []);
 
   // Show the remembered area when the window is not the size it was chosen
-  // at: on load and whenever the window is resized. At the same size (always,
-  // on the kiosk) the saved centre and zoom are used as they are.
+  // at: once the map is there and whenever the window is resized. At the same
+  // size (always, on the kiosk) the saved centre and zoom are used as they are.
   useEffect(() => {
+    if (!mapReady) return undefined;
+    quietUntilRef.current = Date.now() + 1500; // the first fit is not a choice
     const fitArea = () => {
       const map = mapRef.current && mapRef.current.leafletElement;
       const v = areaRef.current;
@@ -148,6 +169,10 @@ const WeatherMap = ({ zoom, dark }) => {
       map.invalidateSize({ pan: false }); // the panel may have changed width
       if (v.w === window.innerWidth && v.h === window.innerHeight) {
         map.options.zoomSnap = 1; // back to whole steps (the kiosk always is)
+        const c = map.getCenter();
+        if (v.zoom === map.getZoom() && Math.abs(c.lat - v.lat) < 1e-6 && Math.abs(c.lng - v.lng) < 1e-6) {
+          return; // already showing it: no need to draw the tiles again
+        }
         map.setView([v.lat, v.lng], v.zoom, { animate: false });
         return;
       }
@@ -174,7 +199,7 @@ const WeatherMap = ({ zoom, dark }) => {
       clearTimeout(t);
       window.removeEventListener("resize", onResize);
     };
-  }, []);
+  }, [mapReady]);
 
   // A tap only asks "Show weather here?"; the pin moves (and weather is
   // fetched) only after the check mark is tapped. Stops stray touches.
@@ -270,7 +295,7 @@ const WeatherMap = ({ zoom, dark }) => {
     }
   }, [currentMapTimestampIdx, animateWeatherMap, mapTimestamps]);
 
-  if (!hasVal(latitude) || !hasVal(longitude) || !zoom || !mapApiKey) {
+  if (!mapReady) {
     return (
       <div className={`${styles.noMap} ${dark ? styles.dark : styles.light}`}>
         <div>Cannot retrieve map data.</div>
