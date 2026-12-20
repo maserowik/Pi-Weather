@@ -26,7 +26,7 @@ Version 3.31.3: the weekly summary's counts survive a reboot.
 #### Testing
 
 - 4 new tests (28 in all): reboot mid-day, app restart, first start after the update, and midnight.
-- Not yet confirmed on the Pi.
+- Confirmed on the Pi (Dec 20, 2026): the first start picked up the whole morning from the log (114 current calls). After a reboot the counts carried on to 116, with 3 app starts and 5 emails, while the log itself held only 2 checks.
 
 ---
 
