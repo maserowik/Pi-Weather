@@ -245,7 +245,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.31.2 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.31.3 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -966,10 +966,11 @@ On the weekday chosen in Settings → EMAIL & UPDATES → **Weekly summary**, at
 - **Weather calls:** the week's scheduled calls, the daily average (a full day is 316) and each day's count
 - **Email:** sent and failed
 
-It is built from one small record per day in `weather-history.json` (private, 14 days kept), so a reboot during the week loses nothing:
+It is built from one small record per day in `weather-history.json` (private, 14 days kept), so a reboot loses at most the last 10 minutes of counts:
 
 - Every 10 minutes the app notes home's low and high so far, the worst AQI, the alerts in force and whether the Pi started that day, all from data it already has.
-- Just after midnight it closes the day with one read of that day's logs: scheduled calls by kind and app starts, msmtp's sends and failures, and packages from the update log.
+- Scheduled calls and app starts are counted as they happen, and emails every 10 minutes from msmtp's log. The Pi's log is kept in memory and a reboot clears it, so nothing is left to count at midnight. (Before 3.31.3 it was: days with a reboot show too few calls, app starts and emails.)
+- Just after midnight it closes the day and adds the packages from the update log.
 - A day when the app was not running at midnight shows "no record"; days before the first record show "not recorded yet". The first summaries cover only the days since this version was installed.
 - Temperatures are in °F with °C in brackets: the units setting is kept in each browser, not on the Pi.
 - **Weekly test** on the settings page sends this week's summary now (at most once every 30 seconds).
@@ -1191,7 +1192,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.31.2
+**Version:** 3.31.3
 
 ---
 

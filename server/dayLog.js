@@ -4,11 +4,14 @@
  * - Every 10 minutes it samples what the app already has, with no extra
  *   calls: home's temperature (low/high so far), the worst AQI, the NWS alerts
  *   in force, and whether the Pi started that day.
- * - Just after midnight it closes the day: one read of that day's log for the
- *   scheduled weather calls and app starts, msmtp's log for emails sent and
- *   failed, and the update log for packages installed.
+ * - Scheduled weather calls and app starts are counted as they happen, and
+ *   each sample adds the new emails from msmtp's log. The Pi's log is kept in
+ *   memory, so counting a whole day from it at midnight missed everything
+ *   before a reboot.
+ * - Just after midnight it closes the day, with the packages installed from
+ *   the update log.
  * - Saved in weather-history.json (private, git-ignored) after every sample,
- *   so a restart or reboot keeps the day so far. A day when the Pi was off at
+ *   so a reboot loses 10 minutes of counts at most. A day when the Pi was off at
  *   midnight is closed when the app next starts.
  */
 const fs = require("fs");
@@ -28,6 +31,9 @@ const KEEP_DAYS = 14;
 
 let state = null; // { current: {...}, days: [...] }
 let busy = false;
+let recovered = false;
+const early = []; // counted before recover() ran
+const PROCESS_START = Date.now() - process.uptime() * 1000;
 
 function log(...args) {
   console.log("[days]", ...args);
@@ -49,10 +55,16 @@ function load() {
   }
   if (!Array.isArray(state.days)) state.days = [];
   if (!state.current || !state.current.date) state.current = fresh(dayKey(new Date()));
+  const [y, m, d] = state.current.date.split("-").map(Number);
+  const midnight = new Date(y, m - 1, d).getTime();
+  if (!state.tallies) state.tallies = {}; // date -> counts; none before 3.31.3
+  if (!state.countedTo) state.countedTo = midnight; // ms: app log counted up to here
+  if (!state.mailTo) state.mailTo = midnight / 1000; // s: last email counted
   return state;
 }
 
 function save() {
+  if (recovered) state.countedTo = Date.now();
   try {
     const tmp = `${FILE}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(state, null, 2), { mode: 0o600 });
@@ -70,40 +82,81 @@ function run(cmd, args) {
   });
 }
 
-function nextDay(date) {
-  const [y, m, d] = date.split("-").map(Number);
-  return dayKey(new Date(y, m - 1, d + 1));
-}
-
 const lower = (a, b) => (a === null || a === undefined ? b : b === null || b === undefined ? a : Math.min(a, b));
 const higher = (a, b) => (a === null || a === undefined ? b : b === null || b === undefined ? a : Math.max(a, b));
 
-/** Close a day: read that day's logs once */
-async function finalize(cur) {
-  const since = `${cur.date} 00:00:00`;
-  const until = `${nextDay(cur.date)} 00:00:00`;
-  const [app, mail] = await Promise.all([
-    run(JOURNALCTL, ["-u", "pi-weather", "--since", since, "--until", until, "-o", "cat", "--no-pager", "-q"]),
-    run(JOURNALCTL, ["-t", "msmtp", "--since", since, "--until", until, "-o", "cat", "--no-pager", "-q"]),
-  ]);
-  let api = null;
-  let appStarts = null;
-  if (app !== null) {
-    api = { current: 0, hourly: 0, daily: 0 };
-    appStarts = 0;
-    app.split("\n").forEach((l) => {
-      const m = l.match(/tick done \(([a-z, ]+)\)/);
-      if (m) m[1].split(",").map((k) => k.trim()).forEach((k) => { if (k in api) api[k] += 1; });
-      const s = l.match(/scheduled (current|hourly|daily) fetch skipped: .*budget/i);
-      if (s) api[s[1]] = Math.max(0, api[s[1]] - 1);
-      if (/has started on port/.test(l)) appStarts += 1;
-    });
+/** The counts for one day, made when first needed */
+function tally(date) {
+  const st = load();
+  if (!st.tallies[date]) st.tallies[date] = { api: { current: 0, hourly: 0, daily: 0 }, appStarts: 0, emails: null };
+  return st.tallies[date];
+}
+
+/** Count scheduled weather calls (kinds) or an app start, on the day it happened */
+function count(event) {
+  if (!recovered) {
+    early.push(event); // not saved yet, so recover() never counts it twice
+    return;
   }
-  let emails = null;
-  if (mail !== null) {
-    const sends = mail.split("\n").filter((l) => /\bexitcode=/.test(l));
-    emails = { ok: sends.filter((l) => /exitcode=EX_OK\b/.test(l)).length, failed: sends.filter((l) => !/exitcode=EX_OK\b/.test(l)).length };
-  }
+  const t = tally(dayKey(new Date(event.at)));
+  if (event.start) t.appStarts += 1;
+  (event.calls || []).forEach((k) => { if (k in t.api) t.api[k] += 1; });
+}
+
+/** Log lines after a time (seconds), as { at, text }; null if not readable */
+async function readLog(which, after) {
+  const out = await run(JOURNALCTL, [...which, "--since", `@${Math.floor(after)}`, "-o", "short-unix", "--no-pager", "-q"]);
+  if (out === null) return null;
+  return out
+    .split("\n")
+    .map((l) => ({ at: parseFloat(l), text: l }))
+    .filter((l) => l.at > after);
+}
+
+/**
+ * Once per start: count what the app did between its last save and this start.
+ * After an app restart the log still has it. After a reboot it is gone, which
+ * is at most the last 10 minutes. The first start of 3.31.3 has no save yet and
+ * counts the whole day so far.
+ */
+async function recover() {
+  if (recovered) return;
+  const st = load();
+  const lines = await readLog(["-u", "pi-weather"], st.countedTo / 1000);
+  recovered = true;
+  (lines || []).forEach((l) => {
+    const at = l.at * 1000;
+    if (at >= PROCESS_START) return; // this run counts its own
+    const m = l.text.match(/tick done \(([a-z, ]+)\)/);
+    if (m) count({ at, calls: m[1].split(",").map((k) => k.trim()) });
+    const s = l.text.match(/scheduled (current|hourly|daily) fetch skipped: .*budget/i);
+    if (s) tally(dayKey(new Date(at))).api[s[1]] -= 1;
+    if (/has started on port/.test(l.text)) count({ at, start: true });
+  });
+  early.splice(0).forEach(count);
+}
+
+/** Add the emails sent or failed since the last look, from msmtp's log */
+async function countEmails(today) {
+  const st = load();
+  const lines = await readLog(["-t", "msmtp"], st.mailTo);
+  if (lines === null) return;
+  [st.current.date, today].forEach((d) => {
+    const t = tally(d);
+    if (!t.emails) t.emails = { ok: 0, failed: 0 };
+  });
+  lines.forEach((l) => {
+    if (!/\bexitcode=/.test(l.text)) return;
+    const t = tally(dayKey(new Date(l.at * 1000)));
+    if (!t.emails) t.emails = { ok: 0, failed: 0 };
+    t.emails[/exitcode=EX_OK\b/.test(l.text) ? "ok" : "failed"] += 1;
+    st.mailTo = Math.max(st.mailTo, l.at);
+  });
+}
+
+/** Close a day: its counts, and the packages from the update log */
+function finalize(cur) {
+  const { api, appStarts, emails } = tally(cur.date);
   let updates = null;
   try {
     updates = fs
@@ -137,8 +190,10 @@ async function sample(now = new Date()) {
   try {
     const st = load();
     const today = dayKey(now);
+    await recover();
+    await countEmails(today);
     if (st.current.date !== today) {
-      const done = await finalize(st.current);
+      const done = finalize(st.current);
       st.days = st.days.filter((d) => d.date !== done.date).concat(done).slice(-KEEP_DAYS);
       log(
         `day ${done.date} closed: ${done.lowC === null ? "no temperatures" : `low ${done.lowC} °C, high ${done.highC} °C`}, ` +
@@ -146,6 +201,7 @@ async function sample(now = new Date()) {
           `${done.emails ? `${done.emails.ok} emails sent, ${done.emails.failed} failed` : "emails ?"}`
       );
       st.current = fresh(today);
+      Object.keys(st.tallies).forEach((d) => { if (d !== today) delete st.tallies[d]; });
     }
     const cur = st.current;
     const trend = await weatherCache.homeTrend().catch(() => null);
@@ -189,8 +245,10 @@ function recent(n = 7) {
 
 function start() {
   load();
+  count({ at: Date.now(), start: true });
+  weatherCache.setCallListener((calls) => count({ at: Date.now(), calls }));
   setTimeout(() => sample(), 20 * 1000);
   setInterval(() => sample(), TICK_MS);
 }
 
-module.exports = { start, sample, recent, countProblemEmail, _test: { finalize, fresh, dayKey } };
+module.exports = { start, sample, recent, countProblemEmail, _test: { count, load } };

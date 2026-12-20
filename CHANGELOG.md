@@ -4,6 +4,32 @@ All notable changes to this project are documented in this file. Entries are org
 
 ---
 
+## [2026-12-20]
+
+### Overview
+
+Version 3.31.3: the weekly summary's counts survive a reboot.
+
+---
+
+### Weekly Summary (App) — 3.31.3
+
+#### Bug Fixes
+
+**1. Too Few Calls, App Starts and Emails on Days With a Reboot**
+
+- The first weekly summary showed 316 weather calls for Thursday, but 75 for Friday and 214 for Saturday. No calls were missed: the day was counted from the log at midnight, and the Pi's log is kept in memory, so a reboot had cleared everything before it.
+- Scheduled calls and app starts are now counted as they happen, and emails every 10 minutes. They are saved with the day's temperatures in `weather-history.json`, so a reboot loses 10 minutes at most.
+- After an app restart without a reboot, the few counts not yet saved are read from the log, so nothing is lost or counted twice.
+- The first start of this version counts the day so far from the log. The missing counts of Dec 18 and 19 cannot be recovered.
+
+#### Testing
+
+- 4 new tests (28 in all): reboot mid-day, app restart, first start after the update, and midnight.
+- Not yet confirmed on the Pi.
+
+---
+
 ## [2026-12-19]
 
 ### Overview

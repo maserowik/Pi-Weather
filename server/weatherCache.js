@@ -110,6 +110,7 @@ let alertMode = "5min";
 let ipHome = null;
 let callChain = Promise.resolve();
 const inFlight = {};
+let onScheduledCalls = null; // dayLog counts the scheduled calls per day
 
 function log(...args) {
   console.log("[weather]", ...args);
@@ -510,16 +511,20 @@ async function tick() {
   if (topOfHour || age("hourly") > 65 * 60 * 1000) wanted.push("hourly");
   if (sixHourMark || age("daily") > (6 * 60 + 5) * 60 * 1000) wanted.push("daily");
 
+  const called = [...wanted];
   for (const type of wanted) {
     try {
       await fetchInto(type, home.lat, home.lon, true);
     } catch (e) {
+      if (e.budget) called.splice(called.indexOf(type), 1);
       log(`scheduled ${type} fetch skipped: ${e.message}`);
     }
   }
   await refreshAlerts(home);
   prune(key);
   saveState();
+  // right beside the log line: dayLog recovers from that line after a restart
+  if (onScheduledCalls) onScheduledCalls(called);
   log(
     `tick done (${wanted.join(", ")}); this hour ${state.hourCount}/${HOUR_LIMIT}, today ${state.dayCount}/${DAY_LIMIT}; NWS alerts ${activeAlerts().length}`
   );
@@ -647,6 +652,7 @@ function activeAlertNames() {
 }
 
 module.exports = {
+  setCallListener: (fn) => { onScheduledCalls = fn; },
   start,
   getWeather,
   getAlerts,
