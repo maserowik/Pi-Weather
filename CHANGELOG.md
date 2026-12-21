@@ -8,7 +8,37 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Version 3.31.3: the weekly summary's counts survive a reboot. Version 3.31.4: the radar stays in the right place in a smaller browser window.
+Version 3.31.3: the weekly summary's counts survive a reboot. Version 3.31.4: the radar stays in the right place in a smaller browser window. Version 3.32.0: the NWS alert banner puts alerts of the same kind together and shows when each one starts.
+
+---
+
+### NWS Alert Banner (AlertBanner) — 3.32.0
+
+#### Improvements
+
+**1. Same Alert Shown Three Times**
+
+- The NWS issued three Freeze Watches for Northwest Pinal County on Dec 20, 2026, one for each night (Tue night, Wed night and Thu night, midnight to 9 AM). They are separate alerts (VTEC FZ.A.0005, 0006 and 0007, separate ids, no references between them), so the banner showed "Freeze Watch, Until Wed 9:00 AM" three times as "1 of 3", "2 of 3", "3 of 3".
+- Alerts with the same event, issuing office and severity are now one banner entry. The full view (tap to read) still pages through each one, ‹ 1 of 3 ›.
+- A merged entry pulses while any of its alerts is still within the Alert & frost pulse time, so a newly added night pulses again.
+
+**2. Alerts in Time Order**
+
+- Alerts of the same severity kept the NWS order, which was Wed, Fri, Thu for the three watches. They are now sorted by start time (most severe first, as before). Inside a merged entry, and in the full view, the nights run in order.
+
+**3. Start Time on the Banner**
+
+- The banner's second line only gave the end time, so alerts that had not started looked alike. It now gives when the alert is in force and the time to its start, or to its end once it has started:
+  - Several: "Wed, Thu, Fri · 12:00 AM – 9:00 AM · starts in 2 d 4 h" (or "2 times: Wed 12:00 AM – Thu 10:00 AM · …" when the hours differ)
+  - One, not started: "Wed 12:00 AM – 9:00 AM · starts in 2 d 4 h"
+  - One, in force: "Until Wed 9:00 AM · ends in 6 h 0 m" (as before)
+- New file `client/src/components/AlertBanner/group.js`. The server, `/alerts`, the `[nws]` log, the day log, the weekly report, the warning frame and the full view are unchanged.
+
+#### Testing
+
+- 12 checks of the grouping and the banner text: the three real watches (before they start, during the first night, after it), one alert not started and in force, one crossing midnight, no times, mixed severities, and different hours. All pass.
+- In a real browser at 1024 × 600 with a pretend NWS feed copied from the Pi's: 3.31.4 shows "Until Wed 9:00 AM · ends in 2 d 13 h … 1 of 3"; 3.32.0 shows one entry with the line above, and the full view goes Wed, Thu, Fri. With a Wind Advisory added: "1 of 2", Freeze Watch first.
+- `npm test`: pass 28, fail 0 (the README said 24; corrected).
 
 ---
 

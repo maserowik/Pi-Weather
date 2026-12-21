@@ -2,19 +2,15 @@ import React, { useContext, useEffect, useState } from "react";
 import { AppContext } from "~/AppContext";
 import { InlineIcon } from "@iconify/react";
 import warningAlt from "@iconify/icons-carbon/warning-alt";
-import { format } from "date-fns";
 import styles from "./styles.css";
 import AlertDetail from "./AlertDetail";
-import { endsIn } from "./timeLeft";
+import { groupAlerts, groupLine } from "./group";
 import { ALERT_PULSE_STEPS } from "~/services/alertPulse";
 
 // Several alerts take turns: urgent ones stay up longer
 const URGENT_MS = 12 * 1000; // Extreme, Severe
 const OTHER_MS = 5 * 1000; // Moderate, Minor, unknown
 
-// Most severe first; same severity keeps the NWS order
-const SEVERITY_RANK = { Extreme: 0, Severe: 1, Moderate: 2, Minor: 3 };
-const rank = (a) => (a.severity in SEVERITY_RANK ? SEVERITY_RANK[a.severity] : 4);
 const isUrgent = (a) => a.severity === "Extreme" || a.severity === "Severe";
 const keyOf = (a) => a.id || `${a.event}|${a.ends}`;
 // A warning means act now (a watch only means it might happen)
@@ -49,16 +45,18 @@ const AlertBanner = () => {
     return () => clearInterval(timer);
   }, []);
 
-  const active = (weatherAlerts || [])
-    .filter((a) => {
+  // Same kind of alert from the same office (e.g. a Freeze Watch for each
+  // night) is one banner entry; most severe first, then the earliest start
+  const groups = groupAlerts(
+    (weatherAlerts || []).filter((a) => {
       if (!a.ends) return true;
       const t = Date.parse(a.ends);
       return Number.isNaN(t) || t > now;
     })
-    .map((a, i) => ({ a, i }))
-    .sort((x, y) => rank(x.a) - rank(y.a) || x.i - y.i)
-    .map((x) => x.a);
-  const count = active.length;
+  );
+  // every alert on its own, in banner order (the full view pages through these)
+  const active = groups.flatMap((g) => g.parts);
+  const count = groups.length;
   const signature = active.map((a) => `${a.event}|${a.ends}`).join(";");
 
   // New or changed list: start again from the most severe
@@ -69,7 +67,7 @@ const AlertBanner = () => {
   const shown = Math.min(index, Math.max(count - 1, 0));
   useEffect(() => {
     if (count < 2 || detailKey) return undefined; // paused while reading
-    const ms = isUrgent(active[shown]) ? URGENT_MS : OTHER_MS;
+    const ms = isUrgent(groups[shown]) ? URGENT_MS : OTHER_MS;
     const timer = setTimeout(() => setIndex((shown + 1) % count), ms);
     return () => clearTimeout(timer);
   }, [shown, count, signature, detailKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -77,7 +75,8 @@ const AlertBanner = () => {
   if (!count) {
     return null;
   }
-  const alert = active[shown];
+  const group = groups[shown];
+  const [alert] = group.parts;
   // Severe/Extreme pulse for the time set in Settings after the alert first
   // appeared (checked every 5 s), then stay solid; "Constant" never stops
   const t = Date.now();
@@ -87,23 +86,18 @@ const AlertBanner = () => {
   const pulseMs = (ALERT_PULSE_STEPS[alertPulse] || ALERT_PULSE_STEPS[ALERT_PULSE_STEPS.length - 1]).ms;
   const pulsing = (a) => pulseMs === Infinity || t - firstSeen.get(keyOf(a)) < pulseMs;
   const still = (a) => (pulsing(a) ? "" : ` ${styles.still}`);
-  const cls = styles[SEVERITY_CLASS[alert.severity] || "minor"] + still(alert);
+  // a group pulses while any of its alerts still does (a new night re-pulses it)
+  const cls =
+    styles[SEVERITY_CLASS[group.severity] || "minor"] +
+    (group.parts.some(pulsing) ? "" : ` ${styles.still}`);
   // screen frame while any warning is active, in the most severe warning's colour
   const warning = active.find(isWarning);
   const frameCls = warning
     ? styles[`frame-${SEVERITY_CLASS[warning.severity] || "minor"}`]
     : "";
-  let until = "";
-  if (alert.ends) {
-    const d = new Date(alert.ends);
-    if (!Number.isNaN(d.getTime())) {
-      until = `Until ${format(d, "EEE h:mm a")}`;
-      const left = endsIn(alert.ends, now);
-      if (left) until += ` \u00B7 ${left}`;
-    }
-  }
-  // line 2: time left; line 3: who sent it, and which of several
-  const source = [alert.sender, count > 1 ? `${shown + 1} of ${count}` : ""]
+  // line 2: when, and the time to the start or end; line 3: who sent it, and which of several
+  const until = groupLine(group, now);
+  const source = [group.sender, count > 1 ? `${shown + 1} of ${count}` : ""]
     .filter(Boolean)
     .join(" · ");
 
@@ -124,7 +118,7 @@ const AlertBanner = () => {
           <InlineIcon icon={warningAlt} />
         </div>
         <div className={styles.text}>
-          <div className={styles.event}>{alert.event}</div>
+          <div className={styles.event}>{group.event}</div>
           {until ? <div className={styles.details}>{until}</div> : null}
           {source ? <div className={styles.details}>{source}</div> : null}
         </div>
@@ -136,7 +130,8 @@ const AlertBanner = () => {
           index={detailIndex}
           setIndex={(i) => {
             setDetailKey(keyOf(active[i]));
-            setIndex(i); // banner shows the same alert when the view closes
+            // banner shows the same alert's group when the view closes
+            setIndex(groups.findIndex((g) => g.parts.includes(active[i])));
           }}
           onClose={() => setDetailKey(null)}
           severityClass={
