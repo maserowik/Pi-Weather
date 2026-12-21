@@ -39,6 +39,7 @@ Version 3.31.3: the weekly summary's counts survive a reboot. Version 3.31.4: th
 - 12 checks of the grouping and the banner text: the three real watches (before they start, during the first night, after it), one alert not started and in force, one crossing midnight, no times, mixed severities, and different hours. All pass.
 - In a real browser at 1024 × 600 with a pretend NWS feed copied from the Pi's: 3.31.4 shows "Until Wed 9:00 AM · ends in 2 d 13 h … 1 of 3"; 3.32.0 shows one entry with the line above, and the full view goes Wed, Thu, Fri. With a Wind Advisory added: "1 of 2", Freeze Watch first.
 - `npm test`: pass 28, fail 0 (the README said 24; corrected).
+- Confirmed on the Pi (Dec 21, 2026): v3.32.0 running, kiosk loaded the new page at 3:02 AM. Overnight the NWS reissued the three watches with new ids (logged as three NEW and three ENDED at 1:42 AM, same nights). The owner checked the kiosk: one Freeze Watch banner with no "1 of 3", and the full view pages Wed Dec 23, Thu Dec 24, Fri Dec 25, each 12:00 AM to 9:00 AM.
 
 ---
 
