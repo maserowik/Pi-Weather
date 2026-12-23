@@ -27,6 +27,7 @@ Version 3.33.0: the right-hand panel stands out more, with a bold coloured tempe
 - Seven window sizes from 700 × 480 to 1920 × 1080, dark and light mode, with a warning and with a watch: buttons clear of the frame, charts clear of the buttons, no page errors. Also with the two-line frost risk note.
 - A warning that ends while the page is open: the panel goes back to full height by itself.
 - `npm test` passes.
+- Confirmed on the Pi on Dec 23, 2026, with the Freeze Warning active: the whole button row shows above the frame.
 
 ---
 
