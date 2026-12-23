@@ -1,4 +1,5 @@
 body {
     font-family: Rubik;  
+    font-weight: 300; /* the text weight so far; 500 is only for the big temperature and labels that ask for it */
     margin: 0px;    
   }

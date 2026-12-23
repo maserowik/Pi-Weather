@@ -26,3 +26,10 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
+
+/* icon in front of each part: text size, a touch dimmer than the words */
+.icon {
+  vertical-align: -2px;
+  margin-right: 2px;
+  opacity: 0.85;
+}

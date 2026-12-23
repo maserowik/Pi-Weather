@@ -14,8 +14,10 @@
   flex-direction: column; /* trend goes under the number, not beside it */
   justify-content: center;
   align-items: center;
-  font-size: 52px;
-  line-height: 56px;
+  font-size: 60px;
+  line-height: 58px;
+  font-weight: 500;
+  letter-spacing: -1px;
 }
 
 /* rising/falling mark under the big temperature, right-aligned; same colour,
@@ -77,7 +79,7 @@
 
 .stat-label {
   font-size: 12px; /* was 10; fits now that the trend sits under the temperature */
-  opacity: 0.7;
+  opacity: 0.6;
 }
 
 /* wind direction arrow: a bit larger than the other icons, it is mostly padding */
@@ -183,4 +185,34 @@
 
 @media (prefers-reduced-motion: reduce) {
   .aqi-unhealthy, .aqi-very, .aqi-hazardous { animation: none; }
+}
+
+/* 100° and up (or -10 and below): a bit smaller, so the stats keep one line each */
+.current-temp.wide {
+  font-size: 52px;
+  letter-spacing: -2px;
+}
+.stat-label {
+  white-space: nowrap;
+}
+/* a changed number fades in once (0.4 s), then nothing runs */
+.fade-in {
+  animation: fade-in 0.4s ease-out;
+}
+@keyframes fade-in {
+  from { opacity: 0.15; }
+  to { opacity: 1; }
+}
+
+/* temperature beat today's forecast high: three soft glows (about 4 s), then still */
+.beat-high {
+  animation: beat-high 1.3s ease-in-out 3;
+}
+@keyframes beat-high {
+  0%, 100% { text-shadow: none; }
+  50% { text-shadow: 0 0 14px currentColor; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-in, .beat-high { animation: none; }
 }

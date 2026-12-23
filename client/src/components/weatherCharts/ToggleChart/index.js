@@ -81,6 +81,23 @@ const mouseOnly = {
   beforeEvent: (chart, e) => e.type === "mouseout" || lastPointerIsMouse,
 };
 
+// soft fade under the main line, top to bottom of the plot; made once per
+// layout (data update or resize), never per frame
+const hexA = (hex, a) =>
+  `rgba(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}, ${a})`;
+const areaFill = {
+  afterLayout: (chart) => {
+    const area = chart.chartArea;
+    chart.data.datasets.forEach((ds) => {
+      if (!ds.fillFrom || !area) return;
+      const g = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+      g.addColorStop(0, hexA(ds.fillFrom, 0.38));
+      g.addColorStop(1, hexA(ds.fillFrom, 0));
+      ds.backgroundColor = g;
+    });
+  },
+};
+
 // value suffix in the hover box
 const unitText = (unit, { speedUnit }) =>
   unit === "temp" ? "°" : unit === "speed" ? (speedUnit === "mph" ? " mph" : " m/s") : unit === "percent" ? "%" : "";
@@ -142,6 +159,7 @@ const chartOptions = ({ kind, range, units, darkMode, leftBounds, pixelRatio }) 
   const tickStyle = {
     fontColor: fontColor(darkMode),
     fontFamily: "Rubik, sans-serif",
+    fontStyle: "300", // canvas text weight, as before the 500 font was added
     fontSize: 12, // readable from a few feet away (was 10)
   };
   return {
@@ -295,8 +313,9 @@ const ToggleChart = ({ kind, range, onTap, onHover }) => {
           yAxisID: "y-axis-1",
           borderColor: lineColors(darkMode).main,
           backgroundColor: lineColors(darkMode).main,
+          fillFrom: lineColors(darkMode).main,
           borderWidth: 2,
-          fill: false,
+          fill: "start",
         },
         ...(lowData
           ? [
@@ -382,7 +401,7 @@ const ToggleChart = ({ kind, range, onTap, onHover }) => {
       <div className={styles.chartBox}>
         <Line
           key={pixelRatio}
-          plugins={[mouseOnly]}
+          plugins={[mouseOnly, areaFill]}
           data={chartData}
           options={chartOptions({ kind, range, units, darkMode, leftBounds, pixelRatio })}
         />

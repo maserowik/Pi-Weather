@@ -3,6 +3,15 @@ import { AppContext } from "~/AppContext";
 import { format } from "date-fns";
 import { convertTemp, convertSpeed } from "~/services/conversions";
 import styles from "./styles.css";
+import { InlineIcon } from "@iconify/react";
+import thermometerIcon from "@iconify/icons-wi/thermometer";
+import raindropIcon from "@iconify/icons-wi/raindrop";
+import snowflakeIcon from "@iconify/icons-wi/snowflake-cold";
+import windIcon from "@iconify/icons-wi/strong-wind";
+import cloudIcon from "@iconify/icons-wi/cloud";
+import clearIcon from "@iconify/icons-wi/night-clear";
+import raindropsIcon from "@iconify/icons-wi/raindrops";
+import quakeIcon from "@iconify/icons-wi/earthquake";
 import { ALERT_PULSE_STEPS } from "~/services/alertPulse";
 
 // thresholds in the API's units (m/s, %)
@@ -65,6 +74,7 @@ const Glance = () => {
       {parts.map((p, i) => (
         <React.Fragment key={i}>
           {i ? " · " : null}
+          {partIcon(p) ? <InlineIcon icon={partIcon(p)} className={styles.icon} /> : null}
           {p.startsWith("frost risk") ? (
             <span className={frostPulsing ? styles.frost : `${styles.frost} ${styles.still}`}>{p}</span>
           ) : (
@@ -75,6 +85,26 @@ const Glance = () => {
     </div>
   );
 };
+
+/**
+ * Small icon in front of each part of the line, so it can be read at a glance
+ * from across the room; the words still say it all.
+ *
+ * @param {String} p one part of the line
+ * @returns {Object|null} icon
+ */
+export function partIcon(p) {
+  if (/^(High |Tonight: )/.test(p)) return thermometerIcon;
+  if (p.startsWith("frost risk")) return snowflakeIcon;
+  if (/^snow |% chance of snow/.test(p)) return snowflakeIcon;
+  if (/^rain |% chance of rain/.test(p)) return raindropIcon;
+  if (/^gusts to |^breezy|^light wind/.test(p)) return windIcon;
+  if (p === "clear") return clearIcon;
+  if (/^(partly cloudy|cloudy)$/.test(p)) return cloudIcon;
+  if (p.startsWith("monsoon")) return raindropsIcon;
+  if (/^M\d.* quake /.test(p)) return quakeIcon;
+  return null;
+}
 
 /**
  * @param {Array} intervals hourly intervals {startTime, values}

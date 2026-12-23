@@ -245,7 +245,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.32.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.33.0 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -341,7 +341,7 @@ Stored on the Pi in `screenshot-settings.json` (private, git-ignored). See [Sche
 
 ### Kiosk Screen Layout
 - **Left:** radar map, with the NWS alert banner across the top and a compact radar legend at the bottom right (a **Rain** bar and a **Snow** bar, light … extreme; it follows the Radar overlay setting, and taps pass through it to the map)
-- **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with seconds (smaller, e.g. "2:49:23 PM" with the :23 small; read from the Pi's clock, which keeps itself right over the internet) with the sun arc and moon phase; place name (with ⚠ and the age when the weather is over 15 minutes old; see [Stale Data Warning](#stale-data-warning)) and current conditions (temperature tinted blue when cold and orange when hot, with a small ↑ or ↓ and the change under it when it has risen or fallen 1° or more in the last hour, e.g. "62°" over "↓3°" (averages of the readings about an hour ago and of the last 10 minutes, so one odd reading cannot swing it); labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like only when it is 3°F or more away from the temperature, UV and AQI); today at a glance; three charts (solid orange main line, dashed blue second line)
+- **Right, top to bottom, each in a square frame, on a sky-coloured background** (dawn, day, dusk, night, or grey when cloudy or wet; see [Sky Background](#sky-background)): date and time with seconds (smaller, e.g. "2:49:23 PM" with the :23 small; read from the Pi's clock, which keeps itself right over the internet) with the sun arc and moon phase; place name (with ⚠ and the age when the weather is over 15 minutes old; see [Stale Data Warning](#stale-data-warning)) and current conditions (big bold temperature coloured by how hot it is, see [Temperature Colour](#temperature-colour), with a small ↑ or ↓ and the change under it when it has risen or fallen 1° or more in the last hour, e.g. "62°" over "↓3°" (averages of the readings about an hour ago and of the last 10 minutes, so one odd reading cannot swing it); labelled rain, clouds, wind and humidity, with an arrow showing which way the wind blows and where it comes from, e.g. "SW wind"; feels-like only when it is 3°F or more away from the temperature, UV and AQI); today at a glance; three charts (solid orange main line with a soft fill under it, dashed blue second line)
 - **Earthquakes on the map:** a ring for each M2.5+ earthquake of the past day (up to 20, nearest home first), sized by magnitude, with the magnitude beside it; see [Earthquakes](#earthquakes)
 - **On other screens (a PC or laptop browser):** the side panel keeps the kiosk's shape at any window size: it is scaled as a whole to the window height, but at most a third of the width (and at least 75%). When the width limits it, the space under the panel is left plain, so the charts are never stretched; the map takes the rest. It follows window resizing and browser zoom. The page works down to 600 px wide (narrower windows are cut off on the right). On the 1024 × 600 kiosk screen nothing changes
 - **Bottom buttons, left to right:** return home · show/hide pin (a small pin, 11 × 18 px, so it covers little of the radar) · play/stop radar animation · dark/light mode · system info (ⓘ) · settings (gear)
@@ -833,6 +833,8 @@ Three charts, each switching between 24 hours and 5 days (tap, or automatically 
 - Wind / gusts
 - UV index / cloud cover
 
+The main line has a soft fade of its own colour under it (strongest at the top of the chart, clear at the bottom), so the shape reads from across the room. It is drawn with the chart, once per update; the charts have no animation.
+
 **Mouse over a chart** (PC or laptop browser): point anywhere in a column for one line with every value at that time, e.g. *"Thu: High 71° · Low 39° · Precip 0%"*. The charts do not switch while the mouse is over one. On the kiosk touchscreen a tap only switches the chart (no box, no pause).
 
 The dew point / humidity chart was removed in 3.17.0 so the other three have more room (66 px each instead of about 50). Humidity is still in the stats, and the dew point is still read for the monsoon note in the glance line.
@@ -841,6 +843,8 @@ Text is sized to read from a few feet away: 12 px axis labels and 13 px titles. 
 
 ### Today at a Glance
 One plain-words line from the hourly forecast. What needs action comes first (frost, then rain or snow timing, then wind), then the high, then quiet items, e.g. *"rain 2–6 PM (70%) · gusts to 40 mph · High 78° at 3 PM"* or *"High 78° at 3 PM · light wind · no rain"*. From 5 PM it describes the night, and "Tonight: low ..." stays first because the low is the key fact, e.g. *"Tonight: low 33° · frost risk · clear · no rain"*.
+
+**Icons:** each part of the line starts with a small icon in the text colour: thermometer for the high or tonight's low, raindrop for rain, snowflake for snow or frost, wind for breezy and gusts, cloud or clear sky for the sky, raindrops for monsoon moisture, and a quake symbol for earthquakes. The words still say it all; the icons only make the line quicker to scan.
 
 **Monsoon moisture:** from June 15 to September 30 (the Arizona monsoon season), when this hour's dew point is 55 °F or higher, the line ends with e.g. *"monsoon moisture (dew pt 61°)"*. Only for places the North American monsoon reaches (about 31–38° N, 103–116° W: Arizona, New Mexico, southern Nevada, Utah and Colorado, west Texas and the border), so a humid summer day elsewhere is not called monsoon. It follows the map location, like the rest of the line. Outside the season nothing is added, whatever the dew point. It uses the hourly forecast the page already has; no extra calls.
 
@@ -878,6 +882,13 @@ One plain-words line from the hourly forecast. What needs action comes first (fr
 - Home only; a map tap away from home shows no arrow. After a fresh install the arrow appears once an hour of readings exists
 - Same colour as the temperature, so it reads by its shape. On a PC, hover over it for e.g. "down 3° in the last 61 min"
 
+### Temperature Colour
+- The big temperature is in bold Rubik (500), larger than the rest of the panel; 100° and up (or -10° and below) is a little smaller so the stats beside it keep one line each
+- Its colour follows the temperature in °F: icy blue at 20° and below, blue, white from 62° to 68°, then gold, orange, and red-orange at 110° and up (darker shades of the same in light mode)
+- It goes blue to orange with no green, and gets brighter or darker along the way, so it reads with red-green colour blindness. The number always carries the meaning; the colour only adds to it
+- When a number changes (the temperature, rain, clouds, wind or humidity), the new number fades in once over 0.4 seconds. Nothing moves between updates
+- **Beat the forecast:** the first time in a day the temperature goes above today's forecast high (between 9 AM and 7 PM), the number glows softly three times, about 4 seconds in all, then stays still. On a PC, hover over it while it glows for "Warmer than today's forecast high". No glow with reduced motion
+
 ### Earthquakes
 
 From the U.S. Geological Survey (USGS), free, no key: earthquakes of magnitude 2.5 and up in the past day, worldwide.
@@ -891,7 +902,8 @@ From the U.S. Geological Survey (USGS), free, no key: earthquakes of magnitude 2
 ### Sky Background
 - A soft gradient behind the right-hand panel follows the sky: **dawn** (45 minutes either side of sunrise, purple into amber), **day** (blue), **dusk** (45 minutes either side of sunset, rose into orange) and **night** (deep navy)
 - During the day it turns **grey** when the cloud cover is over 70%, or with fog, rain, snow, ice or storms
-- Dark mode uses deep, muted colours and light mode pale ones, so text contrast stays as before. The colour only sets the mood; it carries no information
+- Dark mode uses deep colours (3.33.0: richer blue by day, purple into orange at dawn and dusk, deep navy at night) and light mode pale ones. The colour only sets the mood; it carries no information
+- Each panel is a card: slightly darker than the sky in dark mode (lighter in light mode) with rounded corners, so the sky shows round the cards and text and chart lines stay crisp on top
 - It uses the sunrise and sunset times and current conditions the page already has (no extra API calls), checks once a minute, and only redraws itself. It is static, with no animation
 
 ### Radar Animation and Nightly Refresh
@@ -1193,7 +1205,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.32.0
+**Version:** 3.33.0
 
 ---
 

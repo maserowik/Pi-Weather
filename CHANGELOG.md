@@ -4,6 +4,57 @@ All notable changes to this project are documented in this file. Entries are org
 
 ---
 
+## [2026-12-23]
+
+### Overview
+
+Version 3.33.0: the right-hand panel stands out more, with a bold coloured temperature, filled chart lines, icons in the glance line, richer skies and card-style panels. Idle CPU use is the same as 3.32.0.
+
+---
+
+### Right-Hand Panel Look (CurrentWeather, Glance, Charts, Sky Background) — 3.33.0
+
+#### Improvements
+
+**1. Temperature Colour**
+
+- The big temperature was tinted only a little blue when cold and a little orange when hot. It now runs icy blue (20 °F and below), blue, white (62–68 °F), gold, orange and red-orange (110 °F and up), with darker shades in light mode.
+- Blue to orange with no green, and the brightness changes along the way, so it reads with red-green colour blindness.
+
+**2. Bigger, Bolder Temperature**
+
+- 60 px in Rubik 500 (was 52 px in Rubik 300); stat labels slightly dimmer. 100° and up uses 52 px so "SW wind" and the other stats stay on one line each (found in testing: at 101° the wind label wrapped).
+- Rubik 500 is now bundled (about 11 KB). The page's body text is set to 300 so everything else looks as before. Labels that already asked for 500 (the "24 Hour" chart titles, the alert detail) now show it, since before that weight was not loaded. Chart axis text stays 300.
+
+**3. Chart Fills**
+
+- A soft fade of the main line's colour under it, top to bottom of the plot. Made once per chart update (the charts have no animation).
+
+**4. Glance Line Icons**
+
+- A small icon in front of each part: thermometer, raindrop, snowflake, wind, cloud or clear sky, raindrops (monsoon), quake. Text colour, so they carry no colour meaning.
+
+**5. Richer Skies and Card Panels**
+
+- Deeper sky gradients (blue day, purple into orange at dawn and dusk, navy night). Panels are now cards, a little darker than the sky (lighter in light mode) with rounded corners, so the sky shows round them and text stays crisp.
+
+**6. Number Fade**
+
+- A changed number (temperature, rain, clouds, wind, humidity) fades in once over 0.4 s. Nothing runs between updates.
+
+**7. Beat-the-Forecast Glow**
+
+- The first time each day (9 AM – 7 PM) the temperature goes above today's forecast high, the number glows softly three times (about 4 s), then stays still. No glow with reduced motion.
+
+#### Testing
+
+- In a real browser at 1024 × 600 with a pretend weather service: day, dusk, night and light mode, at 101 °F, 69 °F and 34 °F, before and after screenshots compared.
+- Glow: on at 86 °F against an 84 °F forecast high, gone by itself within 6 s; never on when the temperature is below the forecast high.
+- Idle CPU over one minute in the browser, twice each: 3.32.0 256–295 ms, 3.33.0 261–270 ms (the same within noise).
+- Lint: 54 warnings before and after (all old), no errors. `npm test` passes.
+
+---
+
 ## [2026-12-20]
 
 ### Overview

@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
 import { AppContext } from "~/AppContext";
 import styles from "./styles.css";
 import { convertTemp, convertSpeed } from "~/services/conversions";
@@ -80,7 +80,13 @@ const CurrentWeather = () => {
     sunsetTime,
     darkMode,
     airQuality,
+    dailyWeatherData,
   } = useContext(AppContext);
+  const [glowing, endGlow] = useBeatForecastGlow(
+    currentWeatherData?.data?.timelines?.[0]?.intervals?.[0]?.values?.temperature,
+    dailyWeatherData,
+    tempUnit
+  );
   const weatherData =
     currentWeatherData?.data?.timelines?.[0]?.intervals[0]?.values;
   if (weatherData) {
@@ -117,10 +123,17 @@ const CurrentWeather = () => {
     return (
       <div className={styles.container}>
         <div
-          className={styles.currentTemp}
+          className={`${styles.currentTemp} ${glowing ? styles.beatHigh : ""} ${
+            String(convertTemp(temperature, tempUnit)).length >= 3 ? styles.wide : ""
+          }`}
           style={{ color: tempColor(temperature, darkMode) }}
+          title={glowing ? "Warmer than today's forecast high" : undefined}
+          onAnimationEnd={(e) => e.target === e.currentTarget && endGlow()}
         >
-          {convertTemp(temperature, tempUnit)}°
+          {/* key: a new number fades in once; nothing runs between updates */}
+          <span key={convertTemp(temperature, tempUnit)} className={styles.fadeIn}>
+            {convertTemp(temperature, tempUnit)}°
+          </span>
           {trend ? (
             <span className={styles.trend} title={trend.label}>
               {trend.text}
@@ -147,10 +160,10 @@ const CurrentWeather = () => {
             <span className={styles.statLabel}>
               {precipitationType === 2 ? "Snow" : "Rain"}
             </span>
-            <span>{precipitationProbability}%</span>
+            <span key={`r${precipitationProbability}`} className={styles.fadeIn}>{precipitationProbability}%</span>
             <InlineIcon icon={cloudIcon} />
             <span className={styles.statLabel}>Clouds</span>
-            <span>{parseInt(cloudCover)}%</span>
+            <span key={`c${parseInt(cloudCover)}`} className={styles.fadeIn}>{parseInt(cloudCover)}%</span>
             {wind ? (
               <InlineIcon
                 icon={directionUp}
@@ -164,13 +177,13 @@ const CurrentWeather = () => {
             <span className={styles.statLabel}>
               {wind ? `${wind.name} wind` : "Wind"}
             </span>
-            <span className={styles.textUnit}>
+            <span key={`w${convertSpeed(windSpeed, speedUnit)}`} className={`${styles.textUnit} ${styles.fadeIn}`}>
               {convertSpeed(windSpeed, speedUnit)}
               <span>{speedUnit === "mph" ? " mph" : " m/s"}</span>
             </span>
             <InlineIcon icon={humidityAlt} />
             <span className={styles.statLabel}>Humid</span>
-            <span>{parseInt(humidity)}%</span>
+            <span key={`h${parseInt(humidity)}`} className={styles.fadeIn}>{parseInt(humidity)}%</span>
           </div>
         </div>
         <div className={styles.description}>
@@ -206,27 +219,88 @@ const CurrentWeather = () => {
   }
 };
 
+const TEMP_STOPS = {
+  dark: [
+    [20, [110, 160, 255]],
+    [40, [140, 190, 245]],
+    [55, [200, 222, 246]],
+    [62, [246, 246, 244]],
+    [68, [246, 246, 244]],
+    [78, [252, 214, 120]],
+    [90, [247, 160, 70]],
+    [100, [240, 115, 60]],
+    [110, [232, 80, 60]],
+  ],
+  light: [
+    [20, [20, 70, 170]],
+    [40, [30, 95, 165]],
+    [55, [70, 110, 150]],
+    [62, [58, 57, 56]],
+    [68, [58, 57, 56]],
+    [78, [150, 105, 10]],
+    [90, [186, 100, 20]],
+    [100, [180, 70, 20]],
+    [110, [165, 45, 30]],
+  ],
+};
+
 /**
- * Big temperature tint: blue when cold, plain from 50-60 °F, warming to
- * orange by 90 °F. Blue and orange only (no red/green), and the number
- * itself always carries the meaning.
+ * Big temperature colour, by °F: icy blue (20 and below), blue, white
+ * (60-68), gold, orange, red-orange (110 and up). Blue to orange only, no
+ * green, and the brightness changes along the way, so it reads with red-green
+ * colour blindness; the number itself always carries the meaning.
  *
  * @param {Number} celsius temperature from the API
  * @param {Boolean} darkMode dark or light panel
  * @returns {String} css colour
  */
-function tempColor(celsius, darkMode) {
-  if (celsius === undefined || celsius === null) return undefined;
+export function tempColor(celsius, darkMode) {
+  if (typeof celsius !== "number") return undefined;
   const f = (celsius * 9) / 5 + 32;
-  const cold = darkMode ? [133, 183, 235] : [24, 95, 165];
-  const plain = darkMode ? [246, 246, 244] : [58, 57, 56];
-  const hot = darkMode ? [240, 160, 75] : [186, 117, 23];
-  const mix = (a, b, t) =>
-    a.map((v, i) => Math.round(v + (b[i] - v) * Math.min(1, Math.max(0, t))));
-  let c = plain;
-  if (f < 50) c = mix(plain, cold, (50 - f) / 10);
-  else if (f > 60) c = mix(plain, hot, (f - 60) / 30);
-  return `rgb(${c.join(", ")})`;
+  const stops = TEMP_STOPS[darkMode ? "dark" : "light"];
+  if (f <= stops[0][0]) return `rgb(${stops[0][1].join(", ")})`;
+  for (let i = 1; i < stops.length; i += 1) {
+    const [f1, c1] = stops[i];
+    if (f <= f1) {
+      const [f0, c0] = stops[i - 1];
+      const t = (f - f0) / (f1 - f0);
+      return `rgb(${c0.map((v, j) => Math.round(v + (c1[j] - v) * t)).join(", ")})`;
+    }
+  }
+  return `rgb(${stops[stops.length - 1][1].join(", ")})`;
+}
+
+const GLOW_FROM_HOUR = 9; // the afternoon high, not a warm night
+const GLOW_UNTIL_HOUR = 19;
+
+/**
+ * True for one short glow when the temperature first beats today's forecast
+ * high (shown units, whole degrees), once per day, 9 AM - 7 PM.
+ *
+ * @param {Number} tempC current temperature
+ * @param {Object} daily 5 day data; the first day's temperature is today's high
+ * @param {String} tempUnit
+ * @returns {Array} [glowing, endGlow]
+ */
+function useBeatForecastGlow(tempC, daily, tempUnit) {
+  const glowedDay = useRef(null);
+  const [glowing, setGlowing] = useState(false);
+  const today = daily?.data?.timelines?.[0]?.intervals?.[0];
+  const highC = today?.values?.temperature;
+  const todayStart = today?.startTime;
+  useEffect(() => {
+    if (typeof tempC !== "number" || typeof highC !== "number" || !todayStart) return;
+    const now = new Date();
+    const day = now.toDateString();
+    if (new Date(todayStart).toDateString() !== day) return;
+    if (now.getHours() < GLOW_FROM_HOUR || now.getHours() >= GLOW_UNTIL_HOUR) return;
+    if (glowedDay.current === day) return;
+    if (Number(convertTemp(tempC, tempUnit)) > Number(convertTemp(highC, tempUnit))) {
+      glowedDay.current = day;
+      setGlowing(true);
+    }
+  }, [tempC, highC, todayStart, tempUnit]);
+  return [glowing, () => setGlowing(false)];
 }
 
 /**

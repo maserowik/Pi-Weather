@@ -11,15 +11,15 @@
 
 /* Dark mode: deep, muted skies, about as dark as the plain #3a3938 they
    replace, so white text keeps its contrast */
-.dark-night { background: linear-gradient(#1d2436, #2b2d36); }
-.dark-dawn { background: linear-gradient(#3f3150, #5a4033); }
-.dark-day { background: linear-gradient(#20405f, #2c3a47); }
-.dark-dusk { background: linear-gradient(#4a2d48, #5b3a2a); }
-.dark-grey { background: linear-gradient(#44484d, #36393c); }
+.dark-night { background: linear-gradient(#0e1630, #1b2240 60%, #262a3c); }
+.dark-dawn { background: linear-gradient(#3a2a5a, #6a3d52 60%, #7a4a2e); }
+.dark-day { background: linear-gradient(#1a4c82, #24456a 55%, #2b3c4e); }
+.dark-dusk { background: linear-gradient(#35204e, #6a2c48 55%, #8a4720); }
+.dark-grey { background: linear-gradient(#4b5058, #383b40); }
 
 /* Light mode: pale pastels, so dark text keeps its contrast */
-.light-night { background: linear-gradient(#dfe3ee, #eceef3); }
-.light-dawn { background: linear-gradient(#ecdff0, #f7e6d6); }
-.light-day { background: linear-gradient(#d6e8f7, #eef5fb); }
-.light-dusk { background: linear-gradient(#f3dbe2, #f7e5d3); }
-.light-grey { background: linear-gradient(#e3e5e8, #eff0f2); }
+.light-night { background: linear-gradient(#d3d9ea, #e8ebf3); }
+.light-dawn { background: linear-gradient(#e6d3ef, #f8dfc8); }
+.light-day { background: linear-gradient(#c4def5, #eaf3fb); }
+.light-dusk { background: linear-gradient(#efcbd8, #f8dcc2); }
+.light-grey { background: linear-gradient(#dcdfe3, #eceef0); }

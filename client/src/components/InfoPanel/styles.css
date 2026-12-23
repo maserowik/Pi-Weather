@@ -47,13 +47,15 @@
 }
 
 .dark :global(.panel-frame) {
-  border-color: rgba(246, 246, 244, 0.28);
-  background-color: rgba(255, 255, 255, 0.03);
+  border-color: rgba(246, 246, 244, 0.22);
+  background-color: rgba(0, 0, 0, 0.22); /* sky shows round the cards; text and lines stay crisp on top */
+  border-radius: 4px;
 }
 
 .light :global(.panel-frame) {
-  border-color: rgba(58, 57, 56, 0.25);
-  background-color: rgba(0, 0, 0, 0.02);
+  border-color: rgba(58, 57, 56, 0.2);
+  background-color: rgba(255, 255, 255, 0.45);
+  border-radius: 4px;
 }
 
 .dark .controls{
