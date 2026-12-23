@@ -245,7 +245,7 @@ sudo reboot
 systemctl is-active pi-weather
 journalctl -u pi-weather -b | grep started
 ```
-Expected: `active`, then `pi-weather-station v3.33.0 has started on port 8080`.
+Expected: `active`, then `pi-weather-station v3.33.1 has started on port 8080`.
 
 ### Page Check
 ```bash
@@ -821,7 +821,7 @@ After `shutdown`, wait until the green light stops blinking before unplugging th
 - Banner across the top of the map (left of the radar time), three lines: the alert, when it is in force with the time to its start or end, and the issuing office ("1 of 2" with several). Sorted by severity, then the earliest start; several alerts take turns (Extreme/Severe 12 s, others 5 s)
 - The same kind of alert from the same office is one banner entry. The NWS often issues a separate alert for each night (e.g. three Freeze Watches): the banner shows "Wed, Thu, Fri · 12:00 AM – 9:00 AM · starts in 2 d 4 h", and the full view pages through each night
 - Extreme and Severe alerts pulse: for as long as set in Settings → **Alert & frost pulse** after the alert first appears, then the banner stays solid in its colour (default Constant; after a page reload, e.g. the nightly one, an alert still showing pulses again for that time)
-- While a **Warning** is active (any alert whose name ends in "Warning" or "Emergency", e.g. Dust Storm, Flash Flood, Severe Thunderstorm, Extreme Heat, Tornado), a thick frame with a thin white inner line goes around the whole screen, in the most severe warning's colour. Watches, advisories and statements get no frame, even when NWS rates them "Severe". The frame is static (no extra load on the Pi), taps pass through it, and it leaves when the last warning ends
+- While a **Warning** is active (any alert whose name ends in "Warning" or "Emergency", e.g. Dust Storm, Flash Flood, Severe Thunderstorm, Extreme Heat, Tornado), a thick frame with a thin white inner line goes around the whole screen, in the most severe warning's colour. Watches, advisories and statements get no frame, even when NWS rates them "Severe". The frame is static (no extra load on the Pi), taps pass through it, and it leaves when the last warning ends. The side panel ends 10 px higher while the frame is up, so the buttons at its bottom stay in full view
 - Tap the banner for the full text: severity, urgency, certainty, areas, times, description, "what to do", and issuing office
 - The banner shows how long until the next start or end ("starts in 2 d 4 h", "ends in 31 h 6 m"), the full view how long each alert has left; the full view shows "Closes in 1:55" and closes itself after 2 minutes untouched
 - The Pi checks every 5 minutes, and every minute while an alert is active
@@ -1205,7 +1205,7 @@ For issues or questions:
 All changes are recorded in [CHANGELOG.md](CHANGELOG.md).
 
 **Last Updated:** December 2026  
-**Version:** 3.33.0
+**Version:** 3.33.1
 
 ---
 

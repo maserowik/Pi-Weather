@@ -27,6 +27,7 @@ const PANEL_W = 300;
 const PANEL_H = 600;
 const PANEL_MAX_SHARE = 1 / 3; // never more than a third of the width
 const PANEL_MIN_SCALE = 0.75; // small windows: a bit smaller, never tiny
+const FRAME_PX = 10; // warning frame: 8 px border + 2 px white line (AlertBanner/styles.css)
 
 /**
  * @param {Number} w window width
@@ -64,6 +65,7 @@ const App = () => {
     weatherAlerts,
     panelScale,
     setPanelScale,
+    warningFrame,
   } = useContext(AppContext);
 
   // http://<pi>:8080/status shows only the info screen
@@ -112,6 +114,10 @@ const App = () => {
     loadStoredData();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // while the warning frame is up, the panel ends above it, so the buttons at
+  // its bottom are not covered (the frame does not scale, the panel does)
+  const panelSpace = `${100 / panelScale}vh - ${warningFrame ? FRAME_PX / panelScale : 0}px`;
+
   if (statusPage) {
     return <InfoScreen standalone />;
   }
@@ -157,10 +163,12 @@ const App = () => {
                   width: `${PANEL_W}px`,
                   boxSizing: "border-box", // its 1 px left border inside the 300 px
                   // the kiosk's 600 px, or the window height if that is less
-                  height: `min(${PANEL_H}px, ${100 / panelScale}vh)`,
+                  height: `min(${PANEL_H}px, ${panelSpace})`,
                   transform: `scale(${panelScale})`,
                   transformOrigin: "top left",
                 }
+              : warningFrame
+              ? { height: `calc(${panelSpace})` }
               : undefined
           }
         >

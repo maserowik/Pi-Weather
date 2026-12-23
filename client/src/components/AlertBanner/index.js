@@ -34,7 +34,7 @@ const SEVERITY_CLASS = {
  * @returns {JSX.Element|null} banner
  */
 const AlertBanner = () => {
-  const { weatherAlerts, mouseHide, alertPulse } = useContext(AppContext);
+  const { weatherAlerts, mouseHide, alertPulse, setWarningFrame } = useContext(AppContext);
   const [index, setIndex] = useState(0);
   const [detailKey, setDetailKey] = useState(null); // alert open in full view
   const [now, setNow] = useState(Date.now());
@@ -72,6 +72,14 @@ const AlertBanner = () => {
     return () => clearTimeout(timer);
   }, [shown, count, signature, detailKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // screen frame while any warning is active, in the most severe warning's
+  // colour; the side panel makes room for it (App)
+  const warning = active.find(isWarning);
+  const framed = Boolean(warning);
+  useEffect(() => {
+    setWarningFrame(framed);
+  }, [framed]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!count) {
     return null;
   }
@@ -90,8 +98,6 @@ const AlertBanner = () => {
   const cls =
     styles[SEVERITY_CLASS[group.severity] || "minor"] +
     (group.parts.some(pulsing) ? "" : ` ${styles.still}`);
-  // screen frame while any warning is active, in the most severe warning's colour
-  const warning = active.find(isWarning);
   const frameCls = warning
     ? styles[`frame-${SEVERITY_CLASS[warning.severity] || "minor"}`]
     : "";

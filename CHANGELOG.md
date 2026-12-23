@@ -8,7 +8,25 @@ All notable changes to this project are documented in this file. Entries are org
 
 ### Overview
 
-Version 3.33.0: the right-hand panel stands out more, with a bold coloured temperature, filled chart lines, icons in the glance line, richer skies and card-style panels. Idle CPU use is the same as 3.32.0.
+Version 3.33.0: the right-hand panel stands out more, with a bold coloured temperature, filled chart lines, icons in the glance line, richer skies and card-style panels. Idle CPU use is the same as 3.32.0. Version 3.33.1: the warning frame no longer covers the bottom of the button row.
+
+---
+
+### Warning Frame and Button Row (App, AlertBanner) — 3.33.1
+
+#### Bug Fixes
+
+**1. Buttons Cut Off by the Warning Frame**
+
+- Seen on Dec 23, 2026 during a Freeze Warning: the frame hid the bottom of the six buttons under the side panel. The frame is drawn over the outer 10 px of the screen (8 px colour, 2 px white line) and nothing made room for it, since 3.12.0.
+- While the frame is up, the side panel now ends 10 px higher, so the whole row sits above it. Each of the three charts gives up about 4 px. The panel returns to full height when the last warning ends. With no warning the layout is unchanged.
+
+#### Testing
+
+- In a real browser at 1024 × 600 with a pretend Freeze Warning: icons ended at 593.5 px before, behind the frame that starts at 590 px; now 583.5 px.
+- Seven window sizes from 700 × 480 to 1920 × 1080, dark and light mode, with a warning and with a watch: buttons clear of the frame, charts clear of the buttons, no page errors. Also with the two-line frost risk note.
+- A warning that ends while the page is open: the panel goes back to full height by itself.
+- `npm test` passes.
 
 ---
 

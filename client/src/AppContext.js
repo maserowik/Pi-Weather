@@ -74,6 +74,7 @@ export function AppContextProvider({ children }) {
   const [customLon, setCustomLon] = useState(null);
   const [mouseHide, setMouseHide] = useState(false);
   const [panelScale, setPanelScale] = useState(1); // side panel size: 1 on the 1024 x 600 kiosk
+  const [warningFrame, setWarningFrame] = useState(false); // frame round the screen (AlertBanner)
   const [sunriseTime, setSunriseTime] = useState(null);
   const [sunsetTime, setSunsetTime] = useState(null);
   const [weatherAlerts, setWeatherAlerts] = useState([]);
@@ -744,6 +745,8 @@ export function AppContextProvider({ children }) {
     earthquakes,
     panelScale,
     setPanelScale,
+    warningFrame,
+    setWarningFrame,
     getReverseGeoApiKey,
     mapApiKey,
     getMapApiKey,
