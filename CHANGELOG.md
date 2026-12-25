@@ -4,6 +4,35 @@ All notable changes to this project are documented in this file. Entries are org
 
 ---
 
+## [2026-12-25]
+
+### Overview
+
+Version 3.34.0: a line under the sun arc shows how much daylight today has gained or lost since yesterday.
+
+---
+
+### Daylight Gained or Lost (SunRiseSet) — 3.34.0
+
+#### Improvements
+
+**1. Gaining or Losing Daylight**
+
+- New line under the sun arc: "▲ Gaining 10 s/day" from winter to summer, "▼ Losing 2 m 2 s/day" from summer to winter, and "Shortest day of the year" or "Longest day of the year" on the solstices, for that one day. It reads by the arrow and the word, not by colour.
+- The sunrise/sunset service only gives today's times, so the change is calculated in the page from the date and the latitude and longitude. No API calls. It goes by the place on the map, like the sunrise and sunset times, and is worked out again once a minute with the rest of the sun and moon rows.
+- Near the poles, when the sun does not rise or does not set, the line is left out.
+- The line takes 15 px: the sections below move down and each of the three charts gives up 5 px (71 to 66 px at 1024 × 600). Beside the arc there was not enough room; the sunrise time wrapped onto two lines.
+- New file `client/src/services/daylight.js`, with its own sun position. The one in `moon.js` is for the sky of the year 2000, which put the shortest day on Dec 22 instead of Dec 21, 2026 (found in testing). The moon phase does not need that accuracy and is unchanged.
+
+#### Testing
+
+- Compared with the Astral astronomy library for San Tan Valley, every day of 2027: within 0.4 s.
+- 3 new tests in `test/daylight.test.js`: solstices, both halves of the year, south of the equator, near the poles. `npm test` passes (31 of 31).
+- In a real browser with a pretend weather service, dark and light mode at 1024 × 600, and six other window sizes from 700 × 480 to 1920 × 1080: nothing cut off or wrapped, no page errors.
+- Not yet confirmed on the Pi.
+
+---
+
 ## [2026-12-23]
 
 ### Overview

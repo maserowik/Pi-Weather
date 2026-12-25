@@ -13,6 +13,11 @@
   height: 22px;
 }
 
+.change {
+  white-space: nowrap;
+  opacity: 0.85;
+}
+
 .arc {
   margin: 0 6px;
 }

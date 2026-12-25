@@ -3,6 +3,7 @@ import { AppContext } from "~/AppContext";
 import { InlineIcon } from "@iconify/react";
 import { format } from "date-fns";
 import { moonPhase } from "~/services/moon";
+import { daylightChange, daylightText } from "~/services/daylight";
 import styles from "./styles.css";
 
 import mNew from "@iconify/icons-wi/moon-alt-new";
@@ -47,12 +48,13 @@ const DAY_MS = 86400000;
 /**
  * Sun arc (where the sun is between sunrise and sunset, daylight left or
  * time to sunrise) and the moon phase. No API calls: sunrise/sunset are the
- * ones already fetched; the moon is calculated here.
+ * ones already fetched; the moon and the daylight gained or lost since
+ * yesterday are calculated here.
  *
  * @returns {JSX.Element|null} sun and moon rows
  */
 const SunRiseSet = () => {
-  const { sunriseTime, sunsetTime, clockTime, darkMode } = useContext(AppContext);
+  const { sunriseTime, sunsetTime, clockTime, darkMode, mapGeo } = useContext(AppContext);
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
@@ -81,6 +83,10 @@ const SunRiseSet = () => {
   }
 
   const moon = moonPhase(new Date(now));
+  // same place as the sunrise and sunset times
+  const change = mapGeo
+    ? daylightChange(new Date(now), mapGeo.latitude, mapGeo.longitude)
+    : null;
   const sunColor = darkMode ? "#fac775" : "#ba7517";
   const trackColor = darkMode ? "#8a8984" : "#b4b2a9";
 
@@ -131,6 +137,7 @@ const SunRiseSet = () => {
         </svg>
         <span>{fmt(set)}</span>
       </div>
+      {change ? <div className={styles.change}>{daylightText(change)}</div> : null}
       <div className={styles.infoRow}>
         <span>{note}</span>
         <span className={styles.sep}>|</span>
