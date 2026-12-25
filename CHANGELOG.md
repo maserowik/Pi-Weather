@@ -29,7 +29,7 @@ Version 3.34.0: a line under the sun arc shows how much daylight today has gaine
 - Compared with the Astral astronomy library for San Tan Valley, every day of 2027: within 0.4 s.
 - 3 new tests in `test/daylight.test.js`: solstices, both halves of the year, south of the equator, near the poles. `npm test` passes (31 of 31).
 - In a real browser with a pretend weather service, dark and light mode at 1024 × 600, and six other window sizes from 700 × 480 to 1920 × 1080: nothing cut off or wrapped, no page errors.
-- Not yet confirmed on the Pi.
+- Confirmed on the Pi on Dec 25, 2026, with a screenshot of the kiosk: "▲ Gaining 10 s/day" under the arc, the times on one line each, and all three charts clear of the buttons with the two-line frost risk note showing.
 
 ---
 
