@@ -208,7 +208,7 @@ Version 3.31.1: scheduled screenshots go by the time of day. Version 3.31.2: no 
 #### Testing
 
 - 2 new tests (24 in all): screen waking up, and screen really off. They also fail if a screenshot is sent twice.
-- Not yet confirmed on the Pi.
+- On the Pi, Dec 19–25, 2026: the screenshots checked (scheduled, after a restart, and Take & send now) all showed the full screen. None came out black, so the retake itself has only been seen in the automatic tests.
 
 ---
 
@@ -225,7 +225,7 @@ Version 3.31.1: scheduled screenshots go by the time of day. Version 3.31.2: no 
 #### Testing
 
 - New test for all the choices; it fails with the old rule. All 22 tests pass.
-- Not yet confirmed on the Pi.
+- Confirmed on the Pi on Dec 19–20, 2026: sent at noon, 6 PM and 6 AM, with none at 5 AM, 11 AM or 5 PM.
 
 ---
 
@@ -255,7 +255,7 @@ Version 3.29.1: the radar legend stays in view in a short browser window. Versio
 
 - 8 new tests (21 in all) with a pretend camera and mail program: reboot, app restart, page not loading, 30-minute limit, screen off, crash before the email, failed send, due hour close by.
 - Settings page checked at 1024 × 600: the new row fits.
-- Not yet confirmed on the Pi.
+- Confirmed on the Pi on Dec 19–20, 2026: one screenshot sent after a Pi reboot and one after an app restart, both showing the full weather screen.
 
 ---
 
